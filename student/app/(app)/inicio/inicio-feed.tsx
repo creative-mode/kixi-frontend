@@ -9,6 +9,7 @@ import { RefreshError } from '@/components/refresh-error';
 import { PostCard } from '@/components/post-card';
 import { UserAvatar } from '@/components/user-avatar';
 import { EmptyState } from '@/components/states';
+import { LinkSchoolCard } from '@/components/link-school-card';
 import Link from 'next/link';
 import { useMe } from '@/lib/me-context';
 import { fullName, photoUrl } from '@/lib/profile';
@@ -148,7 +149,10 @@ export function InicioFeed({
       {feedError ? (
         <div><RefreshError title="Não foi possível carregar as publicações" message={feedError} /></div>
       ) : !classId ? (
-        <EmptyState title="Matricula-te para veres o feed" message="As publicações da tua turma aparecem aqui depois da matrícula." />
+        <LinkSchoolCard
+          title="O feed é da tua turma"
+          message="Liga-te à tua escola com o código de matrícula para veres e partilhares publicações com a turma. Entretanto, as simulações estão abertas."
+        />
       ) : shown.length === 0 ? (
         <EmptyState title="Ainda não há nada por aqui" message="Sê o primeiro a partilhar uma dúvida ou um tema com a turma." />
       ) : (

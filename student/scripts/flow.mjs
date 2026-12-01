@@ -227,7 +227,7 @@ async function main() {
     const quem = `ana.verde.${process.pid}`;
     const cadastro = await (await fetch(`${BASE}/aluno/cadastro`)).text();
     await passo(
-      'o registo leva ao onboarding, com o basePath',
+      'o registo leva direto ao início (sem código da escola), com o basePath',
       'POST', '/aluno/cadastro',
       {
         form: camposDoForm(cadastro, {
@@ -236,10 +236,10 @@ async function main() {
         }),
         seguir: true,
       },
-      (r, final, status) => destinoOk(final, '/aluno/onboarding', status),
+      (r, final, status) => destinoOk(final, '/aluno/inicio', status),
     );
 
-    // 2 · onboarding: só o código. O ecrã é estático e a turma vem do código (kixi#255),
+    // 2 · ligar à escola (opcional, chega-se por escolha): só o código. O ecrã é estático e a turma vem do código (kixi#255),
     // por isso não há passos de escola/curso/turma para percorrer.
     const onboarding = await pedir('GET', '/aluno/onboarding');
     const corpo = await onboarding.resposta.text();

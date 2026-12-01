@@ -938,7 +938,14 @@ test.describe('jornadas críticas do Kixi', () => {
     await page.locator('#password').fill(PASSWORD);
     await page.locator('#confirm').fill(PASSWORD);
     await page.getByTestId('aluno-cadastro-submeter').click();
+    // Sem código: entra no início, que convida a ligar-se à escola, e as salas de prova ficam fechadas.
+    await expect(page).toHaveURL(/\/aluno\/inicio/);
+    await expect(page.getByRole('region', { name: 'Ligar à escola' })).toBeVisible();
+    await page.goto('/aluno/provas?aba=salas');
+    await expect(page.getByText('As salas de prova são da tua escola')).toBeVisible();
+    await page.getByRole('link', { name: 'Ligar à escola' }).click();
     await expect(page).toHaveURL(/\/aluno\/onboarding/);
+    await expect(page.getByRole('link', { name: 'Agora não' })).toBeVisible();
     const code = page.getByLabel('Código de matrícula');
     await expect(page.getByRole('button', { name: 'Terminar sessão' })).toBeVisible();
     await page.getByRole('button', { name: 'Entrar na turma' }).click();
@@ -1070,9 +1077,7 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await page.locator('#password').fill(PASSWORD);
     await page.locator('#confirm').fill(PASSWORD);
     await page.getByTestId('aluno-cadastro-submeter').click();
-    await expect(page).toHaveURL(/\/aluno\/onboarding/);
-    await page.getByLabel('Código de matrícula').fill('TESTE1234');
-    await page.getByRole('button', { name: 'Entrar na turma' }).click();
+    // Criar conta não pede o código da escola: o aluno cai no início e simula sem vínculo.
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
     await page.goto('/aluno/provas');
@@ -1202,9 +1207,7 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await page.locator('#password').fill(PASSWORD);
     await page.locator('#confirm').fill(PASSWORD);
     await page.getByTestId('aluno-cadastro-submeter').click();
-    await expect(page).toHaveURL(/\/aluno\/onboarding/);
-    await page.getByLabel('Código de matrícula').fill('TESTE1234');
-    await page.getByRole('button', { name: 'Entrar na turma' }).click();
+    // Criar conta não pede o código da escola: o aluno cai no início e simula sem vínculo.
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
     await page.goto('/aluno/provas');
