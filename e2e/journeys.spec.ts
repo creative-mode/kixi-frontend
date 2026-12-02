@@ -1116,9 +1116,7 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await page.locator('#password').fill(PASSWORD);
     await page.locator('#confirm').fill(PASSWORD);
     await page.getByTestId('aluno-cadastro-submeter').click();
-    await expect(page).toHaveURL(/\/aluno\/onboarding/);
-    await page.getByLabel('Código de matrícula').fill('TESTE1234');
-    await page.getByRole('button', { name: 'Entrar na turma' }).click();
+    // Criar conta não pede o código da escola: o aluno cai no início e simula sem vínculo.
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
     await page.goto('/aluno/provas');
