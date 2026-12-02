@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { criarHistorico, desfazer, podeDesfazer, podeRefazer, refazer, registar } from '@/lib/exam/historico';
 import { toast } from 'sonner';
 import { reportActionError } from '@/lib/notify-session-expired';
 import { approveStatement, createManualStatement, getStatementForReview, getStatementFull, listTerms, myInstitutions, publishManualStatement, reviewChoices, setStatementVisible, updateManualStatement, type ReviewChoices, type StatementInput } from '@/app/actions/crud';
@@ -66,7 +67,18 @@ async function attachMissingFigures(statementId: number, figures: ReturnType<typ
 export function useExamBuilder({ openImport = false, donationId = null }: { openImport?: boolean; donationId?: number | null }) {
   const [schools, setSchools] = useState<School[]>([]);
   const [subjectIds, setSubjectIds] = useState<Record<string, number>>({});
-  const [draft, setDraft] = useState<ExamDraft>(EMPTY_DRAFT);
+  const [draft, setDraftState] = useState<ExamDraft>(EMPTY_DRAFT);
+  /** Desfazer e refazer: toda a alteração do rascunho passa por `setDraft`, que a regista (as seguidas fundem-se). */
+  const historico = useRef(criarHistorico<ExamDraft>(EMPTY_DRAFT));
+  const setDraft = useCallback((next: ExamDraft | ((d: ExamDraft) => ExamDraft)) => {
+    const proximo = typeof next === 'function' ? next(historico.current.presente) : next;
+    historico.current = registar(historico.current, proximo, Date.now());
+    setDraftState(proximo);
+  }, []);
+  const desfazerPasso = () => { historico.current = desfazer(historico.current); setDraftState(historico.current.presente); };
+  const refazerPasso = () => { historico.current = refazer(historico.current); setDraftState(historico.current.presente); };
+  const podeDesfazerPasso = podeDesfazer(historico.current);
+  const podeRefazerPasso = podeRefazer(historico.current);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [admin, setAdmin] = useState<boolean | null>(null);
@@ -173,7 +185,7 @@ export function useExamBuilder({ openImport = false, donationId = null }: { open
       setReady(true);
     });
     return () => { if (task !== undefined) window.clearTimeout(task); };
-  }, []);
+  }, [setDraft]);
   // Um rascunho vazio não se guarda: assim «começar do zero» deixa a chave mesmo
   // limpa, em vez de a reescrever vazia no instante a seguir ao aviso.
   useEffect(() => {
@@ -197,7 +209,7 @@ export function useExamBuilder({ openImport = false, donationId = null }: { open
       if (!schools.some((option) => option.id === String(linked))) return current;
       return { ...current, schoolId: String(linked) };
     });
-  }, [donation, ready, schools]);
+  }, [donation, ready, schools, setDraft]);
   useEffect(() => { fetchCurrentUser().then((u) => setAdmin(!!u?.roles.includes('ADMIN'))); }, []);
 
   const school = useMemo(() => schools.find((s) => s.id === draft.schoolId) ?? schools[0], [schools, draft.schoolId]);
@@ -220,7 +232,7 @@ export function useExamBuilder({ openImport = false, donationId = null }: { open
       setDraft((d) => (d.subject && !r.data.subjects.some((y) => y.label === d.subject) ? { ...d, subject: '' } : d));
     });
     return () => { alive = false; };
-  }, [schoolId, admin]);
+  }, [schoolId, admin, setDraft]);
 
   // Só as disciplinas do currículo da turma escolhida (ou de qualquer turma, enquanto não há turma).
   const subjectOptions = choices ? subjectChoices(choices, classId ? Number(classId) : null) : [];
@@ -552,6 +564,10 @@ export function useExamBuilder({ openImport = false, donationId = null }: { open
   const describePublish = [parts.toSave && 'construtor-faltas', parts.toPublish && 'construtor-problemas', blocker && 'construtor-estado'].filter(Boolean).join(' ') || undefined;
 
   return {
+    desfazerPasso,
+    refazerPasso,
+    podeDesfazerPasso,
+    podeRefazerPasso,
     schools,
     draft,
     setDraft,
