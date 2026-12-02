@@ -245,10 +245,12 @@ async function main() {
       'sem escola, o início mostra o «Para ti» e o convite para se ligar',
       'GET', '/aluno/inicio', {},
       async (r) => {
-        const html = textoLegivel(await r.text());
-        const falta = ['Liga-te à tua escola', 'Para ti'].find((t) => !html.includes(t) && !html.includes('Ainda não há sugestões'));
+        const bruto = await r.text();
+        const html = textoLegivel(bruto);
         if (html.includes('O feed é da tua turma')) return 'ainda mostra só o ecrã «O feed é da tua turma»';
-        return falta ? `não encontrei "${falta}"` : null;
+        if (!html.includes('Liga-te à tua escola')) return 'não encontrei o convite «Liga-te à tua escola»';
+        // Cada item recomendado traz o motivo (`data-reason`); sem itens, o estado vazio do «Para ti».
+        return bruto.includes('data-reason') || html.includes('Ainda não há sugestões para ti') ? null : 'não há itens recomendados nem o estado vazio do «Para ti»';
       },
     );
     await passo(
