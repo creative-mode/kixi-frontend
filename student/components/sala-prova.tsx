@@ -28,6 +28,7 @@ import {
 } from '@/lib/exam-rules';
 import type { QuestionImage, RoomData } from '@/lib/exam';
 import { TreinoCorrecao } from '@/components/treino-correcao';
+import { MathText } from '@/lib/shared/math-text';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -958,7 +959,7 @@ export function SalaProva({ data, extraTime }: { data: RoomData; extraTime: bool
             </Card>
           )}
 
-          <Card className="gap-5 p-5 md:p-6" aria-labelledby="q-text">
+          <Card className="min-w-0 gap-5 p-5 md:p-6" aria-labelledby="q-text">
             <div className="flex justify-between gap-3 text-[13px] font-semibold text-muted-foreground">
               {/* Uma alínea lê-se «3a», não «a 7.ª de 10»: o número interno nunca aparece. */}
               <span>Questão {displayNumber(current)} <span className="font-normal">({index + 1} de {questions.length})</span></span>
@@ -968,12 +969,12 @@ export function SalaProva({ data, extraTime }: { data: RoomData; extraTime: bool
               // O enunciado comum da questão: o aluno lê-o acima de cada alínea, sem ter de voltar atrás.
               <div className="grid gap-1 rounded-lg border border-dashed bg-secondary/60 px-4 py-3" data-testid="enunciado-comum">
                 <p className="text-xs font-semibold text-muted-foreground">Questão {current.parentNumber ?? ''}</p>
-                <p className="max-w-[60ch] text-[15px] leading-relaxed">{current.parentText}</p>
+                <p className="max-w-[60ch] text-[15px] leading-relaxed"><MathText text={current.parentText} /></p>
               </div>
             ) : null}
             <p id="q-text" ref={enunciado} tabIndex={-1} className="max-w-[60ch] scroll-mt-16 text-[17px] leading-relaxed outline-none md:text-[19px]">
               {current.label ? <span className="mr-2 font-semibold text-muted-foreground">{current.label})</span> : null}
-              {current.text}
+              <MathText text={current.text} formulas={current.formulas} blocks={current.blocks} />
             </p>
 
             {isChoice(current) ? (
@@ -996,7 +997,7 @@ export function SalaProva({ data, extraTime }: { data: RoomData; extraTime: bool
                     <span className="grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-input text-[13px] font-bold text-muted-foreground peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">
                       {option.optionLabel?.trim() || String.fromCharCode(65 + i)}
                     </span>
-                    <span className="tabular-nums">{option.optionText}</span>
+                    <span className="tabular-nums"><MathText text={option.optionText} /></span>
                   </label>
                 ))}
               </fieldset>
