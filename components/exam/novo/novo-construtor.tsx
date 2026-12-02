@@ -4,6 +4,7 @@ import { useMemo, useState, useSyncExternalStore, type KeyboardEvent } from 'rea
 import Link from 'next/link';
 import { ImageIcon, ListChecks, Plus, Settings, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Confirm } from '@/components/crud/confirm';
 import { EMPTY_DRAFT, emptyQuestion, type ExamItem } from '@/lib/exam/schools';
@@ -67,6 +68,7 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
   const [escolhido, setEsquerda] = useState<PainelId | null | undefined>(undefined);
   const esquerda = escolhido === undefined ? (largo ? 'indice' : null) : escolhido;
   const [direita, setDireita] = useState<PainelId | null>(null);
+  const [seccaoDefinicoes, setSeccaoDefinicoes] = useState<'escola' | 'cabecalho' | 'regras'>('escola');
   const items = draft.items;
   /** Abaixo de 2xl só cabe um painel ao lado da folha: abrir um fecha o da outra lateral. */
   const alterarEsquerda = (id: PainelId | null) => { setEsquerda(id); if (id && !largo) setDireita(null); };
@@ -137,9 +139,16 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
     {
       id: 'definicoes', rotulo: 'Definições', icone: <Settings size={18} aria-hidden />, conteudo: (
         <div className="grid gap-4">
-          <EscolaDisciplinaCard ready={ready} schools={schools} schoolId={school?.id} choices={choices} chosenClassId={chosenClassId} subject={subject} subjectOptions={subjectOptions} classOptions={classOptions} admin={admin} onSchool={(value) => set('schoolId', value)} onSubject={(value) => set('subject', value)} onClass={setClassId} terms={terms} termId={termId} onTerm={setTermId} />
-          <CabecalhoCard draft={draft} onPatch={patchDraft} subject={subject} />
-          <RegrasCard draft={draft} onPatch={patchDraft} />
+          <div role="group" aria-label="Secções das definições" className="sticky top-0 z-10 grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+            {([['escola', 'Escola'], ['cabecalho', 'Cabeçalho'], ['regras', 'Regras']] as const).map(([id, rotulo]) => (
+              <button key={id} type="button" aria-pressed={seccaoDefinicoes === id} onClick={() => setSeccaoDefinicoes(id)} className={cn('min-h-10 rounded-md px-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', seccaoDefinicoes === id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+                {rotulo}
+              </button>
+            ))}
+          </div>
+          {seccaoDefinicoes === 'escola' && <EscolaDisciplinaCard ready={ready} schools={schools} schoolId={school?.id} choices={choices} chosenClassId={chosenClassId} subject={subject} subjectOptions={subjectOptions} classOptions={classOptions} admin={admin} onSchool={(value) => set('schoolId', value)} onSubject={(value) => set('subject', value)} onClass={setClassId} terms={terms} termId={termId} onTerm={setTermId} />}
+          {seccaoDefinicoes === 'cabecalho' && <CabecalhoCard draft={draft} onPatch={patchDraft} subject={subject} />}
+          {seccaoDefinicoes === 'regras' && <RegrasCard draft={draft} onPatch={patchDraft} />}
         </div>
       ),
     },

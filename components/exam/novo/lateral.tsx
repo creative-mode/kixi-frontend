@@ -38,7 +38,7 @@ export function Lateral({ lado, paineis, aberto, onAlterar }: {
   return (
     <>
       {painel && <button type="button" aria-label="Fechar o painel" className="fixed inset-0 z-30 bg-black/30 xl:hidden print:hidden" onClick={() => onAlterar(null)} />}
-      <div className={cn('sticky top-36 flex shrink-0 self-start print:hidden xl:top-24', esquerda ? 'flex-row' : 'flex-row-reverse')}>
+      <div className={cn('sticky top-36 flex shrink-0 self-start print:hidden xl:top-24', painel && 'z-40', esquerda ? 'flex-row' : 'flex-row-reverse')}>
         <nav aria-label={esquerda ? 'Painéis da esquerda' : 'Painéis da direita'} className="flex w-12 flex-col md:w-[4.5rem] items-stretch gap-1 border-border bg-card p-1.5 [&:not(:last-child)]:border-r">
           {paineis.map((p) => (
             <button
