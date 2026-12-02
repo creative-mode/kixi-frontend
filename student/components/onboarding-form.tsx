@@ -21,7 +21,8 @@ function Submit({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** O código é a única coisa que o aluno envia: é ele que resolve a turma e o ano letivo
+/** Ligar à escola é opcional: o ecrã oferece sempre a saída para o início («Agora não»), onde
+ *  as simulações já estão abertas. O código é a única coisa que o aluno envia: é ele que resolve a turma e o ano letivo
  *  no backend (`EnrollmentService#resolveBySelfEnrollCode`, kixi#255). O ecrã deixou de
  *  pedir escola/curso/turma — escolhas que o servidor ignorava na auto-matrícula — e
  *  ficou com um campo. A server action devolve o erro na própria resposta, por isso o
@@ -83,9 +84,12 @@ export function OnboardingForm() {
       </form>
 
       <div className="grid gap-3 text-sm text-muted-foreground">
-        <p>Ainda não tens código? Pede-o à tua escola ou ao teu professor. É a escola que o emite.</p>
+        <p>Ainda não tens código? Pede-o à tua escola ou ao teu professor. É a escola que o emite. Sem ele podes fazer simulações; as salas de prova abrem depois de te ligares.</p>
+        <Button asChild variant="outline" className="w-full">
+          <Link href="/inicio">Agora não</Link>
+        </Button>
         <form action={sairAction}>
-          <Button type="submit" variant="outline" className="w-full">Terminar sessão</Button>
+          <Button type="submit" variant="ghost" className="w-full">Terminar sessão</Button>
         </form>
       </div>
     </div>
