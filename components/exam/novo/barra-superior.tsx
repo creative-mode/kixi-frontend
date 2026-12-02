@@ -7,7 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 
 /**
  * A barra de cima do novo construtor, numa faixa: o nome e o estado da prova, as ferramentas da questão em foco
- * e as acções da prova. Em ecrãs estreitos as ferramentas passam para uma segunda linha.
+ * e as acções da prova. As ferramentas ficam numa segunda linha, como a barra de ferramentas de um editor.
  */
 export function BarraSuperior({ titulo, estado, ferramentas, onImportar, onGuardar, onPublicar, onImprimir, guardarDesativado, publicarDesativado, imprimirDesativado, aGuardar, motivo }: {
   titulo: string;
@@ -27,20 +27,20 @@ export function BarraSuperior({ titulo, estado, ferramentas, onImportar, onGuard
   return (
     <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur print:hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
-        <div className="min-w-0 max-w-[16rem] shrink">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold" title={titulo}>{titulo}</p>
           {estado && <p className="text-xs text-muted-foreground" role="status">{estado}</p>}
         </div>
-        <div className="order-last flex w-full flex-wrap items-center gap-1 lg:order-none lg:w-auto lg:flex-1">{ferramentas}</div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={onImportar}><ScanText aria-hidden /> Importar</Button>
-          <Button type="button" variant="outline" size="sm" onClick={onImprimir} disabled={imprimirDesativado}><Printer aria-hidden /> Imprimir</Button>
-          <Button type="button" variant="outline" size="sm" onClick={onGuardar} disabled={guardarDesativado} aria-describedby={motivo ? 'novo-motivo' : undefined}><Save aria-hidden /> Guardar</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={onImportar}><ScanText aria-hidden /> <span className="max-md:sr-only">Importar</span></Button>
+          <Button type="button" variant="outline" size="sm" onClick={onImprimir} disabled={imprimirDesativado}><Printer aria-hidden /> <span className="max-md:sr-only">Imprimir</span></Button>
+          <Button type="button" variant="outline" size="sm" onClick={onGuardar} disabled={guardarDesativado} aria-describedby={motivo ? 'novo-motivo' : undefined}><Save aria-hidden /> <span className="max-md:sr-only">Guardar</span></Button>
           <Button type="button" size="sm" onClick={onPublicar} disabled={publicarDesativado} aria-describedby={motivo ? 'novo-motivo' : undefined}>
-            {aGuardar ? <Spinner className="size-4" /> : <Check aria-hidden />} Publicar
+            {aGuardar ? <Spinner className="size-4" /> : <Check aria-hidden />} <span className="max-md:sr-only">Publicar</span>
           </Button>
         </div>
       </div>
+      <div role="toolbar" aria-label="Ferramentas da questão" className="flex flex-wrap items-center gap-1 border-t px-3 py-1.5">{ferramentas}</div>
       {motivo && <p id="novo-motivo" className="border-t bg-warning-soft px-3 py-1 text-xs text-warning">{motivo}</p>}
     </header>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useMemo, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { ImageIcon, ListChecks, Plus, Settings, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,19 @@ import { Lateral, type PainelDaLateral } from './lateral';
 import { FerramentasQuestao } from './ferramentas-questao';
 import { PropriedadesQuestao } from './propriedades-questao';
 
+/** Segue uma media query do ecrã; no servidor assume `false`. */
+function useMedia(consulta: string) {
+  return useSyncExternalStore(
+    (aviso) => { const m = window.matchMedia(consulta); m.addEventListener('change', aviso); return () => m.removeEventListener('change', aviso); },
+    () => window.matchMedia(consulta).matches,
+    () => false,
+  );
+}
+/** Em ecrã muito largo o painel abre ao lado da folha; abaixo disso é uma gaveta que só abre a pedido. */
+const MUITO_LARGO = '(min-width: 1536px)';
+/** Abaixo disto a folha é estreita demais para editar no papel: o editor abre numa janela. */
+const MEDIO = '(min-width: 768px)';
+
 const SAVED_AT = new Intl.DateTimeFormat('pt-PT', { timeZone: 'Africa/Luanda', hour: '2-digit', minute: '2-digit' });
 
 /**
@@ -47,12 +60,19 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
   } = b;
 
   /** A questão em foco (posição em `draft.items`); a folha em branco abre com a primeira questão em foco. */
-  const [focoBruto, setFoco] = useState<number | null>(0);
-  const [esquerda, setEsquerda] = useState<PainelId | null>('indice');
+  const [focoBruto, setFoco] = useState<number | null | undefined>(undefined);
+  const largo = useMedia(MUITO_LARGO);
+  const noPapel = useMedia(MEDIO);
+  /** `undefined` até o professor escolher: aí vale o que for por omissão no tamanho do ecrã. */
+  const [escolhido, setEsquerda] = useState<PainelId | null | undefined>(undefined);
+  const esquerda = escolhido === undefined ? (largo ? 'indice' : null) : escolhido;
   const [direita, setDireita] = useState<PainelId | null>(null);
   const items = draft.items;
   // Uma questão apagada ou uma prova nova não deixam o foco numa posição que já não existe.
-  const foco = focoBruto !== null && focoBruto < items.length ? focoBruto : null;
+  // Sem escolha ainda, a folha em branco abre com a primeira questão em foco, mas só no papel (num telemóvel o editor é uma janela e não deve abrir sozinho).
+  const inicial = noPapel && !items.some((x) => x.text.trim()) ? 0 : null;
+  const escolhida = focoBruto === undefined ? inicial : focoBruto;
+  const foco = escolhida !== null && escolhida < items.length ? escolhida : null;
   const item = foco !== null ? items[foco] ?? null : null;
 
   // O painel que pede atenção abre quando chega (notas do OCR, páginas originais).
@@ -61,7 +81,8 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
   const [vistos, setVistos] = useState({ notas: false, originais: false });
   if (vistos.notas !== temNotas || vistos.originais !== temOriginais) {
     setVistos({ notas: temNotas, originais: temOriginais });
-    if (temNotas || temOriginais) setEsquerda(painelInicial(temOriginais, temNotas));
+    // Só em ecrã muito largo: noutros, o painel é uma gaveta sobre a folha e não deve abrir sozinho.
+    if ((temNotas || temOriginais) && largo) setEsquerda(painelInicial(temOriginais, temNotas));
   }
 
   const estados = useMemo(() => questionStatuses(items), [items]);
@@ -188,7 +209,7 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
             <ExamSheet
               school={school}
               draft={draft}
-              foco={foco !== null ? {
+              foco={foco !== null && noPapel ? {
                 indice: foco,
                 renderizar: (i) => (
                   <QuestionEditor
@@ -204,6 +225,22 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
               } : null}
               onQuestao={setFoco}
             />
+            {foco !== null && !noPapel && (
+              <Dialog open onOpenChange={(aberto) => { if (!aberto) setFoco(null); }}>
+                <DialogContent className="max-h-[90dvh] overflow-y-auto p-3">
+                  <DialogHeader><DialogTitle>Questão {foco + 1}</DialogTitle></DialogHeader>
+                  <QuestionEditor
+                    item={items[foco]}
+                    index={foco}
+                    total={items.length}
+                    onChange={(patch) => alterarQuestao(foco, patch)}
+                    onRemove={() => apagarQuestao(foco)}
+                    onMove={(direcao) => moverQuestao(foco, direcao)}
+                    onOpenOriginal={temOriginais ? abrirOriginal : undefined}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
             <Button type="button" variant="outline" size="sm" className="justify-self-start bg-card print:hidden" onClick={acrescentarQuestao}><Plus aria-hidden /> Questão</Button>
           </div>
         </main>
