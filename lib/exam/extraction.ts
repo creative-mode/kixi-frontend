@@ -392,7 +392,7 @@ export function draftFromExtraction(extraction: ExamExtraction, ctx: ExtractionC
     notes.unshift({ text: quality?.message ?? 'A imagem pode estar ilegível. Tente fotografar de novo com mais luz e sem tremer.' });
   }
   if (figureCount > 0) nota(`${figureCount} figura(s), tabela(s) ou fórmula(s) ficaram ligadas às questões. Confirme se cada uma está na questão certa; pode retirá-la.`, { question: primeiraFigura });
-  if (cropOptions > 0) nota(`${cropOptions} opção(ões) são só fórmula e vieram como recorte do original: escreva cada uma (botão Σ) com o recorte ao lado.`, { question: items.findIndex((q) => q.options.some((o) => o.image)) + 1 });
+  if (cropOptions > 0) nota(`${cropOptions} opção(ões) são só fórmula e vieram como recorte do original: escreva cada uma (botão de fórmula) com o recorte ao lado.`, { question: items.findIndex((q) => q.options.some((o) => o.image)) + 1 });
   if (reviewCount > 0) nota(`${reviewCount} questão(ões) ficaram marcadas «rever»: o texto pode ter erros de leitura.`, { question: primeiraRever });
   if (items.some(isTF)) {
     nota('Marque Verdadeiro ou Falso em cada afirmação: o OCR não adivinha o gabarito.', { question: primeiraTF });

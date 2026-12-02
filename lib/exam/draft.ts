@@ -407,7 +407,7 @@ export function problemDetails(questions: DraftQuestion[]): ProblemDetail[] {
     const fromCrop = optionsEmpty.flatMap((l) => l.options.filter((o) => o.image && o.text.trim().length === 0).map((o) => `${l.label}${o.label}`));
     out.push({
       message: fromCrop.length > 0
-        ? `Há opções por escrever. As ${fromCrop.join(', ')} só têm o recorte do original: escreva a fórmula (Σ).`
+        ? `Há opções por escrever. As ${fromCrop.join(', ')} só têm o recorte do original: escreva a fórmula.`
         : 'Há opções por escrever. Cada opção precisa de texto.',
       targets: leafTargets(optionsEmpty),
     });
