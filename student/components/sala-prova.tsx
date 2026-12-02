@@ -959,7 +959,7 @@ export function SalaProva({ data, extraTime }: { data: RoomData; extraTime: bool
             </Card>
           )}
 
-          <Card className="gap-5 p-5 md:p-6" aria-labelledby="q-text">
+          <Card className="min-w-0 gap-5 p-5 md:p-6" aria-labelledby="q-text">
             <div className="flex justify-between gap-3 text-[13px] font-semibold text-muted-foreground">
               {/* Uma alínea lê-se «3a», não «a 7.ª de 10»: o número interno nunca aparece. */}
               <span>Questão {displayNumber(current)} <span className="font-normal">({index + 1} de {questions.length})</span></span>
