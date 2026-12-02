@@ -59,12 +59,12 @@ Escolhida pelo responsável do produto: **B**, com a barra de ferramentas **numa
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
-│ KIXI  Teste de Física · 12ª   Guardado às 21:40 │ ↶ ↷ │ Questão▾ Σ ▣ ✓ Cotação │ Imprimir  [Publicar] │
+│ KIXI  Teste de Física · 12ª   Guardado às 21:40 │ desf. refaz │ Questão▾ Fórmula Figura Resposta Cotação │ Imprimir  [Publicar] │
 ├────────────┬──────────────────────────────────────────────┬───────────────┤
-│ ☰ Índice   │                                              │ Questão 2     │
-│ ▤ Originais│              folha A4 (centro)               │ Escolha mult. │
-│ ✦ Notas OCR│       a questão em foco tem o contorno       │ 3 valores     │
-│ ⚙ Definições│      verde e abre o seu editor no papel     │ Resposta: C   │
+│ Índice      │                                              │ Questão 2     │
+│ Originais│              folha A4 (centro)               │ Escolha mult. │
+│ Notas OCR│       a questão em foco tem o contorno       │ 3 valores     │
+│ Definições│      verde e abre o seu editor no papel     │ Resposta: C   │
 └────────────┴──────────────────────────────────────────────┴───────────────┘
 ```
 
@@ -76,7 +76,7 @@ Escolhida pelo responsável do produto: **B**, com a barra de ferramentas **numa
 ### Edição no papel
 
 - Clicar numa questão torna-a "em foco": o seu bloco troca da vista impressa para o editor. As outras continuam a vista impressa. Só uma questão em foco de cada vez.
-- Tecla Esc ou clicar fora devolve a vista impressa; Tab/Shift+Tab movem entre campos; setas ↑↓ com Alt movem de questão.
+- Tecla Esc ou clicar fora devolve a vista impressa; Tab/Shift+Tab movem entre campos; as setas para cima e para baixo com Alt movem de questão.
 - Primeira folha vazia: cabeçalho da escola em modo "Definições por preencher" e uma questão vazia já em foco. Nada bloqueia a escrita.
 - "Guardar" e "Publicar" continuam a exigir escola, disciplina e turma; o motivo aparece junto ao botão e abre "Definições" com um clique.
 
@@ -88,7 +88,7 @@ Verde Kixi (`primary`), cantos redondos, tipografia do manager, fundo quente atr
 
 1. **Estrutura:** rota `/manager/exam-builder/novo`, barra superior de uma faixa, laterais recolhíveis com Índice e Definições (o conteúdo actual dos cartões), folha ao centro só de leitura. Sem edição no papel ainda.
 2. **Edição no papel:** questão em foco com o editor no próprio papel; barra e lateral direita agem nela; teclado; impressão intacta.
-3. **Ajudantes:** Páginas originais ao lado do campo, Notas do OCR accionáveis, fórmulas (Σ) e figuras a partir da barra.
+3. **Ajudantes:** Páginas originais ao lado do campo, Notas do OCR accionáveis, fórmulas e figuras a partir da barra.
 4. **Passagem:** feedback do teach leader; decidir se substitui o builder actual.
 
 Cada fase é uma PR, com capturas antes/depois e o CI verde.
