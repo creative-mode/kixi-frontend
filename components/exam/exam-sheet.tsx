@@ -34,7 +34,10 @@ function Options({ options, mode }: { options: DraftOption[]; mode: KeyMode }) {
       {options.map((o) => (
         <li key={o.label} className={`flex gap-2 ${showKey && o.correct ? `font-semibold text-green-700 ${keyClass(mode)}`.trim() : ''}`}>
           <span className="font-semibold">{o.label})</span>
-          <MathText text={o.text} />
+          {o.text.trim() || !o.image
+            ? <MathText text={o.text} />
+            // Sem texto, o recorte do papel segura o lugar (e a publicação fica bloqueada até a opção ser escrita).
+            : <img src={o.image.dataUrl} alt={`Recorte do original da opção ${o.label}`} className="max-h-8 object-contain opacity-70" />}
           {showKey && o.correct && <b className={`whitespace-nowrap ${keyClass(mode)}`}>correcta</b>}
         </li>
       ))}

@@ -349,3 +349,35 @@ test('as linhas de cotação do enunciado original não entram: a cotação é c
   const out = draftFromExtraction(ex, { subjects: ['Matemática'] });
   assert.deepEqual(out.patch.rules, ['Leia atentamente.', 'Sem livros nem apontamentos.']);
 });
+
+const CROP = (n: number) => `data:image/png;base64,AAAA${n}`;
+
+test('opções que o OCR leu como [fórmula] ficam ligadas ao seu recorte e sem texto (#874)', () => {
+  const { items, notes } = draftFromExtraction({
+    questions: [{
+      number: '2', type: 'multipla_escolha', text: 'O módulo da velocidade é, aproximadamente:', confidence: 0.9,
+      options: ['A', 'B', 'C', 'D'].map((l) => ({ option_label: l, option_text: '[fórmula]' })),
+    }],
+    images_to_upload: [1, 2, 3, 4].map((n) => ({ region: 'questao_2', kind: 'formula', description: `Fórmula da questão 2`, data_url: CROP(n) })),
+  }, { subjects: SUBJECTS });
+  const q = items[0];
+  assert.deepEqual(q.options.map((o) => o.text), ['', '', '', '']);
+  assert.deepEqual(q.options.map((o) => o.image?.dataUrl), [1, 2, 3, 4].map(CROP));
+  assert.equal(q.images, undefined, 'os recortes das opções não ficam duplicados nas figuras da questão');
+  assert.ok(notes.some((n) => /4 opção\(ões\) são só fórmula/.test(n.text)));
+  assert.match(problems(items).join(' '), /As 1A, 1B, 1C, 1D só têm o recorte/);
+  assert.ok(!JSON.stringify(toRequest(items)).includes('[fórmula]'));
+});
+
+test('com mais recortes do que opções por preencher valem os últimos, e o resto fica como figura', () => {
+  const { items } = draftFromExtraction({
+    questions: [{
+      number: '1', type: 'multipla_escolha', text: 'Calcule', confidence: 0.9,
+      options: [{ option_label: 'A', option_text: '[fórmula]' }, { option_label: 'B', option_text: '5 m' }],
+    }],
+    images_to_upload: [{ region: 'questao_1', kind: 'formula', data_url: CROP(1) }, { region: 'questao_1', kind: 'formula', data_url: CROP(2) }],
+  }, { subjects: SUBJECTS });
+  assert.equal(items[0].options[0].image?.dataUrl, CROP(2));
+  assert.equal(items[0].options[1].image, undefined);
+  assert.deepEqual(items[0].images?.map((i) => i.dataUrl), [CROP(1)]);
+});
