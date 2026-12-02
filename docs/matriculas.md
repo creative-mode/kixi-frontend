@@ -7,7 +7,15 @@ reduzida ao código no onboarding do aluno e à gestão de códigos no Manager.
 
 ## Aluno
 
-O onboarding do aluno tem um único campo, o código. A turma e o ano letivo vêm do
+**O código é opcional.** Criar conta não o pede: o aluno entra no início e pode fazer
+simulações. O vínculo à escola — a matrícula por código — é o que abre o que é da
+escola: o feed e o ranking da turma e as **salas de prova**. O backend também o exige
+(`ExamRoomService.join` e `studentView` recusam com `403` quem já não está matriculado
+na turma da sala). Sem vínculo, o início, a turma, o ranking, o perfil e as salas de
+prova mostram um convite («Ligar à escola») para `/onboarding`, que tem a saída
+«Agora não».
+
+O ecrã de ligação tem um único campo, o código. A turma e o ano letivo vêm do
 código (`EnrollmentService.resolveBySelfEnrollCode`, kixi#255); o ecrã deixou de
 pedir escola/curso/turma, escolhas que o servidor ignorava na auto-matrícula. Um
 código inexistente, expirado, revogado ou esgotado devolve o mesmo `400` — o

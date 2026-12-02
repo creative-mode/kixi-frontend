@@ -227,7 +227,7 @@ async function main() {
     const quem = `ana.verde.${process.pid}`;
     const cadastro = await (await fetch(`${BASE}/aluno/cadastro`)).text();
     await passo(
-      'o registo leva ao onboarding, com o basePath',
+      'o registo leva direto ao início (sem código da escola), com o basePath',
       'POST', '/aluno/cadastro',
       {
         form: camposDoForm(cadastro, {
@@ -236,10 +236,10 @@ async function main() {
         }),
         seguir: true,
       },
-      (r, final, status) => destinoOk(final, '/aluno/onboarding', status),
+      (r, final, status) => destinoOk(final, '/aluno/inicio', status),
     );
 
-    // 2 · onboarding: só o código. O ecrã é estático e a turma vem do código (kixi#255),
+    // 2 · ligar à escola (opcional, chega-se por escolha): só o código. O ecrã é estático e a turma vem do código (kixi#255),
     // por isso não há passos de escola/curso/turma para percorrer.
     const onboarding = await pedir('GET', '/aluno/onboarding');
     const corpo = await onboarding.resposta.text();
@@ -542,18 +542,14 @@ async function main() {
     const oculta = await fetch(`${BASE}/aluno/api/tutor/sessions`, { method: 'POST', headers: json, body: JSON.stringify({ statementId: 4 }) });
     registar('uma prova por publicar não abre sessão', oculta.status === 404 ? null : `veio ${oculta.status}`);
 
-    // 4c · salas de prova (#25, passos trazidos do #125; linha discreta desde o #795). A
-    // conta deste fluxo acabou de se registar e não tem salas: o Início mostra a linha
-    // discreta «Salas de prova» a apontar para a aba das salas, e não o bloco de cartões
-    // (o `id="salas"`). As salas semeadas são da conta 3.
+    // 4c · o Início já não mostra as salas de prova (as salas vivem em /provas?aba=salas):
+    // o feed e o compositor abrem logo no topo.
     await passo(
-      'sem salas, o início mostra a linha discreta das salas',
+      'o início não traz o bloco das salas de prova',
       'GET', '/aluno/inicio', {},
       async (r) => {
         const html = await r.text();
-        if (!html.includes('Salas de prova')) return 'a linha discreta não apareceu';
-        if (!html.includes('/provas?aba=salas')) return 'a linha não aponta para a aba das salas';
-        return html.includes('id="salas"') ? 'o bloco de salas apareceu sem haver salas' : null;
+        return html.includes('id="salas"') ? 'o bloco de salas apareceu no início' : null;
       },
     );
 
@@ -629,7 +625,7 @@ async function main() {
     const quem2 = `bruno.codigo.${process.pid}`;
     const cadastro2 = await (await fetch(`${BASE}/aluno/cadastro`)).text();
     await passo(
-      'o segundo registo entra no onboarding',
+      'o segundo registo entra direto no início, sem código da escola',
       'POST', '/aluno/cadastro',
       {
         form: camposDoForm(cadastro2, {
@@ -638,7 +634,7 @@ async function main() {
         }),
         seguir: true,
       },
-      (r, final, status) => destinoOk(final, '/aluno/onboarding', status),
+      (r, final, status) => destinoOk(final, '/aluno/inicio', status),
     );
 
     const onboarding2 = await (await fetch(`${BASE}/aluno/onboarding`, { headers: cabecalhos() })).text();

@@ -18,6 +18,8 @@ import { Calendario } from '@/components/calendario';
 import { DonateLink } from '@/components/donate-link';
 import { Ico } from '@/components/ui/ico';
 import { appOrigin } from '@/lib/origin';
+import { LinkSchoolCard } from '@/components/link-school-card';
+import { getProfile } from '@/lib/me';
 
 export const metadata = { title: 'Provas · Kixi' };
 
@@ -209,7 +211,9 @@ export default async function Provas({ searchParams }: { searchParams: Params })
   };
   const page = Math.max(0, (Number(one(params.pagina)) || 1) - 1);
 
-  const [names, invResult] = await Promise.all([getCatalogNames(), listInvitations()]);
+  const [names, invResult, profile] = await Promise.all([getCatalogNames(), listInvitations(), getProfile()]);
+  // Sem vínculo à escola só há simulações: as salas de prova são de alunos matriculados.
+  const linked = profile.kind !== 'ok' || !!profile.me.currentClass;
   const invitations = invResult.ok ? invResult.data : [];
   const invitationsError = invitationsErrorOf(invResult);
   // #795: quem tem uma prova a decorrer cai na aba das salas, que é por onde se entra.
@@ -233,7 +237,12 @@ export default async function Provas({ searchParams }: { searchParams: Params })
         <Column className="gap-5">
           <PageHeader title="Provas" description="Simula provas anteriores e vê onde precisas de reforçar." />
           {abas}
-          {invitations.length === 0 && !invitationsError ? (
+          {!linked ? (
+            <LinkSchoolCard
+              title="As salas de prova são da tua escola"
+              message="Para fazeres provas numa sala, liga-te à tua escola com o código de matrícula. Os enunciados continuam abertos para simulares."
+            />
+          ) : invitations.length === 0 && !invitationsError ? (
             <EmptyState
               title="Ainda não tens salas de prova"
               message="Quando um professor te convidar para uma prova controlada, a sala aparece aqui."
