@@ -151,8 +151,9 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
   const estado = saved ? (changedSinceSave ? 'Alterações por guardar' : `Guardado às ${SAVED_AT.format(new Date(saved.savedAt))}`) : null;
   const motivo = [parts.toSave, parts.toPublish, blocker].filter(Boolean).join(' ') || null;
 
+  // Fundo da mesa de trabalho: cinzento-esverdeado do verde Kixi com pontos subtis, para a folha branca se destacar.
   return (
-    <div className="min-h-dvh bg-[#ece8de]">
+    <div className="min-h-dvh bg-[color-mix(in_srgb,var(--primary)_7%,#eef1ec)] bg-[radial-gradient(circle,color-mix(in_srgb,var(--primary)_16%,transparent)_1px,transparent_1.2px)] bg-[length:20px_20px] [&_#exam-sheet]:shadow-[0_2px_16px_rgba(18,28,21,0.16)] print:bg-white">
       <style>{ESTILO_IMPRESSAO}</style>
       <BarraSuperior
         titulo={titulo}
