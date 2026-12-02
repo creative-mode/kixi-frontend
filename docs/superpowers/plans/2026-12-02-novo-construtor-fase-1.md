@@ -43,7 +43,7 @@
 - Consome: nada de tarefas anteriores.
 
 - [ ] **Passo 1:** em `exam-builder.tsx` (DEV), mover para `use-exam-builder.ts` tudo desde `const [view…` até ao último `useMemo`/função usado pelo JSX (linhas 88 a 578 no commit `04c619f`), excepto `view`, `previewCollapsed` e `showView`, que ficam no componente por serem só da apresentação antiga.
-- [ ] **Passo 2:** o hook devolve um objecto com os nomes que o JSX usa; `ExamBuilder` chama `const b = useExamBuilder({ openImport, donationId })` e o JSX lê `b.xxx` (ou desestrutura).
+- [ ] **Passo 2:** o hook devolve um objecto com os nomes que o JSX usa; `ExamBuilder` chama `const b = useExamBuilder({ openImport, donationId })` e o JSX lê `b.<nome>` (ou desestrutura).
 - [ ] **Passo 3: verificar.** Executar `npx tsc --noEmit`, `npx eslint components/exam lib/exam`, `npm test`. Esperado: sem erros novos (os erros pré-existentes de módulos em falta no ambiente local não contam) e todos os testes a passar.
 - [ ] **Passo 4: verificar comportamento.** Com `KIXI_MOCK=true npx next dev --webpack -p 3002`, abrir `/manager/exam-builder`, importar um ficheiro, editar uma questão, guardar o rascunho; comparar com `origin/DEV` (captura antes/depois sem diferenças).
 - [ ] **Passo 5: commit.** `refactor(exam-builder): extrair useExamBuilder (sem mudar comportamento) (#875)`.
