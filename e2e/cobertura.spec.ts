@@ -204,6 +204,29 @@ test('landing: «Doar um enunciado» no primeiro ecrã e no cabeçalho (#762)', 
   await expect(page).toHaveURL(/\/doar\/?$/);
 });
 
+test('aluno: Provas só tem a escola do aluno e a lista geral está em Pesquisa (kixi#888)', async ({ page }) => {
+  await page.goto('/aluno/entrar');
+  await page.getByLabel('Utilizador ou email').fill('12345');
+  await page.locator('#password').fill(PASSWORD);
+  await page.getByTestId('aluno-entrar-submeter').click();
+  await expect(page).toHaveURL(/\/aluno\/inicio/);
+
+  // `aba=enunciados`: a conta é partilhada pela suite e pode ter uma sala a decorrer (ver #795).
+  await page.goto('/aluno/provas?aba=enunciados');
+  await expect(page.getByLabel('Disciplina')).toBeAttached();
+  await expect(page.getByLabel('Escola', { exact: true })).toHaveCount(0);
+
+  await page.goto('/aluno/pesquisa?aba=enunciados');
+  await expect(page.getByLabel('Escola', { exact: true })).toBeAttached();
+  await expect(page.getByRole('heading', { name: /Enunciados/ })).toBeVisible();
+
+  // Com escola, o início tem as abas «Turma» e «Para ti»; o «Para ti» mostra o motivo de cada item.
+  await page.goto('/aluno/inicio');
+  await page.getByRole('link', { name: 'Para ti' }).click();
+  await expect(page).toHaveURL(/feed=para-ti/);
+  await expect(page.locator('[data-reason]').first().or(page.getByText('Ainda não há sugestões para ti'))).toBeVisible();
+});
+
 test('aluno: «Doar um enunciado» no cartão de /provas e no menu da conta (#762)', async ({ page }) => {
   await page.goto('/aluno/entrar');
   await page.getByLabel('Utilizador ou email').fill('12345');
