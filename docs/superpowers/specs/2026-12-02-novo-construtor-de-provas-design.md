@@ -59,7 +59,7 @@ Escolhida pelo responsável do produto: **B**, com a barra de ferramentas **numa
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
-│ KIXI  Teste de Física · 12ª   Guardado às 21:40 │ desf. refaz │ Questão▾ Fórmula Figura Resposta Cotação │ Imprimir  [Publicar] │
+│ KIXI  Teste de Física · 12ª   Guardado às 21:40 │ desf. refaz │ Questão Fórmula Figura Resposta Cotação │ Imprimir  [Publicar] │
 ├────────────┬──────────────────────────────────────────────┬───────────────┤
 │ Índice      │                                              │ Questão 2     │
 │ Originais│              folha A4 (centro)               │ Escolha mult. │
