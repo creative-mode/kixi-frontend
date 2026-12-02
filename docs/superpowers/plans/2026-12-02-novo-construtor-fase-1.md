@@ -95,6 +95,53 @@
 - [ ] **Passo 4:** PR para `DEV` com `Refs #875`, capturas no corpo (`blob/<sha>/…?raw=true`) e a lista do que fica para as fases 2 a 4. Ler o CI depois de terminar; não abrir outra PR antes de estar verde.
 - [ ] **Passo 5: commit** `feat(exam-builder): ligação ao novo construtor e evidência da fase 1 (#875)`.
 
-## Fora desta fase
+## Entrega numa só PR (decisão do teach leader)
 
-Edição no papel, barra com as ferramentas da questão e desfazer/refazer (fase 2); página original ao lado do campo, fórmulas e figuras pela barra (fase 3); decisão de substituir o builder actual (fase 4).
+O teach leader pediu **uma única PR** com tudo, por ser mais fácil de rever do que três. As tarefas 1 a 4 acima e as 5 a 8 abaixo (antigas fases 2 e 3) vão na mesma branch `feat/875-novo-construtor`, partida da branch da #885 (o índice) para a rota nova compilar; quando a #885 for integrada a diferença encolhe. A decisão de substituir o builder actual (fase 4) é humana e fica fora do código. Os commits mantêm-se por tarefa para a PR se poder ler por commit. A tarefa 4 passa a ser a última (ligação + evidência + PR).
+
+### Tarefa 5: desfazer e refazer
+
+**Ficheiros:** criar `lib/exam/historico.ts` e `lib/exam/historico.test.ts`; modificar `components/exam/use-exam-builder.ts`.
+
+**Interfaces:**
+- Produz: `export interface Historico<T> { passado: T[]; presente: T; futuro: T[]; ultimoEm: number }`; `criarHistorico<T>(inicial: T): Historico<T>`; `registar<T>(h: Historico<T>, proximo: T, agora: number, janelaMs?: number, limite?: number): Historico<T>` (alterações dentro de `janelaMs`, por omissão 800, fundem-se no mesmo passo; `limite` por omissão 100); `desfazer<T>(h): Historico<T>`; `refazer<T>(h): Historico<T>`; `podeDesfazer`, `podeRefazer` (booleanos).
+- Produz no hook: `desfazer(): void`, `refazer(): void`, `podeDesfazer: boolean`, `podeRefazer: boolean`.
+
+- [ ] Teste: registar dois valores no mesmo instante funde-os (um só passo a desfazer); registar com intervalo maior que a janela cria dois passos; desfazer e refazer repõem o valor; registar depois de desfazer apaga o futuro; o limite descarta os passos mais antigos.
+- [ ] Implementar as funções puras; ligar ao hook em volta de `set`/`patchDraft`/`setDraft` do rascunho (importar uma prova e `Começar nova prova` contam como um passo).
+- [ ] `node --test lib/exam/historico.test.ts` passa; commit.
+
+### Tarefa 6: questão em foco, editada no papel
+
+**Ficheiros:** modificar `components/exam/exam-sheet.tsx` (prop opcional) e `components/exam/novo/novo-construtor.tsx`; criar `components/exam/novo/questao-em-foco.tsx`.
+
+**Interfaces:**
+- Modifica: `ExamSheet` aceita `foco?: { indice: number; renderizar: (indice: number) => ReactNode }`; a questão com esse índice mostra o nó devolvido em vez do bloco impresso; sem `foco` o comportamento é o de hoje.
+- Produz: `QuestaoEmFoco(props: { item: ExamItem; indice: number; total: number; onChange(patch: Partial<ExamItem>): void; onRemove(): void; onMove(direction: -1 | 1): void; onOpenOriginal?(pageIndex: number): void })` que envolve o `QuestionEditor` existente com o contorno do Kixi e `id="questao-<n>"`.
+- Produz no ecrã novo: estado `foco: number | null`; clicar numa questão da folha põe-na em foco; Esc ou clicar fora tira o foco; Alt mais seta para cima ou para baixo muda de questão; a folha continua a imprimir só o impresso.
+
+- [ ] Verificar com capturas: folha sem foco, questão em foco, questão a mudar de altura ao escrever (a folha não pode saltar: dar à questão em foco `min-height` igual à altura do bloco impresso).
+- [ ] `tsc`, `eslint`, `npm test`; commit.
+
+### Tarefa 7: barra de ferramentas da questão e lateral direita
+
+**Ficheiros:** modificar `components/exam/novo/barra-superior.tsx`; criar `components/exam/novo/ferramentas-questao.tsx` e `components/exam/novo/propriedades-questao.tsx`.
+
+**Interfaces:**
+- Produz: `FerramentasQuestao(props: { item: ExamItem | null; indice: number; total: number; onChange(patch: Partial<ExamItem>): void; onRemove(): void; onMove(direction: -1 | 1): void; desfazer(): void; refazer(): void; podeDesfazer: boolean; podeRefazer: boolean })`: desfazer, refazer, tipo (usa `convertKind`; pergunta antes se apagar alíneas, como `QuestionEditor`), cotação (`CotaçãoInput`), mover, apagar; desactivadas e com o motivo quando não há questão em foco.
+- Produz: `PropriedadesQuestao(props: { item: ExamItem | null; indice: number })`: estado (`questionStatuses`), resposta-modelo e figuras; lateral direita recolhível.
+
+- [ ] `tsc`, `eslint`, `npm test`; capturas da barra com e sem foco; commit.
+
+### Tarefa 8: ajudantes no contexto da questão
+
+**Ficheiros:** modificar `components/exam/novo/novo-construtor.tsx`, `lateral.tsx`.
+
+- [ ] Quando a questão em foco tem `sourcePageIndex` e há originais, o painel Originais abre nessa página (usa `abrirOriginal` do hook).
+- [ ] Os avisos do painel Notas e os alvos do índice levam à questão e põem-na em foco (usa `irParaQuestao` e o foco).
+- [ ] A ferramenta Fórmula da barra abre o construtor de fórmulas no enunciado da questão em foco (`FormulaInput` expõe um `ref` imperativo `abrirConstrutor()`).
+- [ ] `tsc`, `eslint`, `npm test`; capturas; commit.
+
+## Fora desta PR
+
+Substituir o builder actual (decisão do teach leader depois de o experimentar) e inserir figuras novas à mão pela barra (hoje só chegam por OCR).
