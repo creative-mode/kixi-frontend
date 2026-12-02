@@ -192,6 +192,8 @@ export function ExamSheet({ school, draft, keyMode = 'screen', foco, onQuestao }
                   'aria-label': `Editar a questão ${indice + 1}`,
                   className: 'cursor-pointer rounded-md outline-none transition-colors hover:bg-emerald-50/70 focus-visible:ring-[3px] focus-visible:ring-emerald-700/40 print:hover:bg-transparent',
                 } : {})}
+                // Uma questão em foco ainda em branco não sai na impressão (só existe para se poder escrever nela).
+                {...(emFoco && !it.text.trim() ? { className: 'print:hidden' } : {})}
               >
                 {emFoco && foco ? (
                   <>
