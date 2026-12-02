@@ -629,7 +629,7 @@ async function main() {
     const quem2 = `bruno.codigo.${process.pid}`;
     const cadastro2 = await (await fetch(`${BASE}/aluno/cadastro`)).text();
     await passo(
-      'o segundo registo entra no onboarding',
+      'o segundo registo entra direto no início, sem código da escola',
       'POST', '/aluno/cadastro',
       {
         form: camposDoForm(cadastro2, {
@@ -638,7 +638,7 @@ async function main() {
         }),
         seguir: true,
       },
-      (r, final, status) => destinoOk(final, '/aluno/onboarding', status),
+      (r, final, status) => destinoOk(final, '/aluno/inicio', status),
     );
 
     const onboarding2 = await (await fetch(`${BASE}/aluno/onboarding`, { headers: cabecalhos() })).text();
