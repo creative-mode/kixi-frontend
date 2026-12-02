@@ -112,3 +112,19 @@ test('publicação antiga que não compila fica como texto, sem aviso de revisã
   assert.equal(html, '<span class="kixi-math-literal">\\notacommand{x}</span>');
   assert.doesNotMatch(html, /Fórmula inválida/);
 });
+
+test('renderiza as opções e enunciados da sala de prova sem LaTeX em bruto (#872)', () => {
+  for (const text of [
+    String.raw`$\mathrm{Cu}^{2+}\mathrm{(aq)}$`,
+    String.raw`Na reação $\mathrm{Zn(s) + Cu^{2+}(aq) \rightarrow Zn^{2+}(aq) + Cu(s)}$, o agente redutor é:`,
+    String.raw`$E^{\circ}(\mathrm{Cu^{2+}/Cu}) = +0{,}34\ \mathrm{V}$`,
+    String.raw`número de oxidação do ferro em $\mathrm{Fe_2O_3}$`,
+  ]) {
+    const html = renderMathHtml(text);
+    assert.match(html, /class="kixi-math/);
+    assert.match(html, /katex/);
+    // O MathML guarda a fonte TeX em <annotation>; o que o aluno vê não a pode conter.
+    const visible = html.replace(/<annotation[\s\S]*?<\/annotation>/g, '');
+    assert.doesNotMatch(visible, /\\mathrm|\$|\{,\}/);
+  }
+});
