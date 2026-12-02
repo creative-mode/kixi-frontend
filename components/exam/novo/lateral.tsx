@@ -16,7 +16,7 @@ export interface PainelDaLateral {
 
 /**
  * Uma lateral do novo construtor: um trilho de ícones com rótulo e, ao lado, o painel aberto.
- * Em ecrãs muito largos (`2xl`) o painel ocupa uma coluna ao lado da folha; abaixo disso abre como gaveta sobre ela, para a folha não ficar espremida.
+ * A partir de `xl` o painel ocupa uma coluna ao lado da folha (só um painel aberto de cada vez, abaixo de `2xl`); abaixo de `xl` abre como gaveta sobre ela.
  */
 export function Lateral({ lado, paineis, aberto, onAlterar }: {
   lado: 'esquerda' | 'direita';
@@ -37,8 +37,8 @@ export function Lateral({ lado, paineis, aberto, onAlterar }: {
   const esquerda = lado === 'esquerda';
   return (
     <>
-      {painel && <button type="button" aria-label="Fechar o painel" className="fixed inset-0 z-30 bg-black/30 2xl:hidden print:hidden" onClick={() => onAlterar(null)} />}
-      <div className={cn('flex shrink-0 print:hidden', esquerda ? 'flex-row' : 'flex-row-reverse')}>
+      {painel && <button type="button" aria-label="Fechar o painel" className="fixed inset-0 z-30 bg-black/30 xl:hidden print:hidden" onClick={() => onAlterar(null)} />}
+      <div className={cn('sticky top-36 flex shrink-0 self-start print:hidden xl:top-24', esquerda ? 'flex-row' : 'flex-row-reverse')}>
         <nav aria-label={esquerda ? 'Painéis da esquerda' : 'Painéis da direita'} className="flex w-12 flex-col md:w-[4.5rem] items-stretch gap-1 border-border bg-card p-1.5 [&:not(:last-child)]:border-r">
           {paineis.map((p) => (
             <button
@@ -64,8 +64,8 @@ export function Lateral({ lado, paineis, aberto, onAlterar }: {
             aria-label={painel.rotulo}
             className={cn(
               'z-40 flex w-[min(22rem,90vw)] flex-col gap-3 overflow-y-auto border-border bg-card p-3',
-              'max-2xl:fixed max-2xl:inset-y-0 max-2xl:shadow-xl', esquerda ? 'max-2xl:left-12 md:max-2xl:left-[4.5rem] border-r' : 'max-2xl:right-12 md:max-2xl:right-[4.5rem] border-l',
-              '2xl:max-h-[calc(100dvh-7rem)] 2xl:sticky 2xl:top-24',
+              'max-xl:fixed max-xl:inset-y-0 max-xl:shadow-xl', esquerda ? 'max-xl:left-12 md:max-xl:left-[4.5rem] border-r' : 'max-xl:right-12 md:max-xl:right-[4.5rem] border-l',
+              'xl:max-h-[calc(100dvh-7rem)]',
             )}
           >
             <div className="flex items-center justify-between gap-2">

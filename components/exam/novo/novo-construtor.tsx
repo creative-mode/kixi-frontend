@@ -68,6 +68,9 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
   const esquerda = escolhido === undefined ? (largo ? 'indice' : null) : escolhido;
   const [direita, setDireita] = useState<PainelId | null>(null);
   const items = draft.items;
+  /** Abaixo de 2xl só cabe um painel ao lado da folha: abrir um fecha o da outra lateral. */
+  const alterarEsquerda = (id: PainelId | null) => { setEsquerda(id); if (id && !largo) setDireita(null); };
+  const alterarDireita = (id: PainelId | null) => { setDireita(id); if (id && !largo) setEsquerda(null); };
   // Uma questão apagada ou uma prova nova não deixam o foco numa posição que já não existe.
   // Sem escolha ainda, a folha em branco abre com a primeira questão em foco, mas só no papel (num telemóvel o editor é uma janela e não deve abrir sozinho).
   const inicial = noPapel && !items.some((x) => x.text.trim()) ? 0 : null;
@@ -184,7 +187,7 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
         motivo={motivo}
       />
       <div className="flex items-start">
-        <Lateral lado="esquerda" paineis={paineisEsquerda} aberto={esquerda} onAlterar={setEsquerda} />
+        <Lateral lado="esquerda" paineis={paineisEsquerda} aberto={esquerda} onAlterar={alterarEsquerda} />
         <main className="min-w-0 flex-1 px-3 py-6 md:px-6" onKeyDown={aoTeclar}>
           <div className="mx-auto grid max-w-[794px] gap-4 print:max-w-none">
             <p className="print:hidden"><Link href="/exam-builder" className="text-xs font-medium text-muted-foreground hover:underline">Voltar ao construtor anterior</Link></p>
@@ -221,6 +224,7 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
                     onRemove={() => apagarQuestao(i)}
                     onMove={(direcao) => moverQuestao(i, direcao)}
                     onOpenOriginal={temOriginais ? abrirOriginal : undefined}
+                    papel
                   />
                 ),
               } : null}
@@ -245,7 +249,7 @@ export function NovoConstrutor({ openImport = false, donationId = null }: { open
             <Button type="button" variant="outline" size="sm" className="justify-self-start bg-card print:hidden" onClick={acrescentarQuestao}><Plus aria-hidden /> Questão</Button>
           </div>
         </main>
-        <Lateral lado="direita" paineis={paineisDireita} aberto={direita} onAlterar={setDireita} />
+        <Lateral lado="direita" paineis={paineisDireita} aberto={direita} onAlterar={alterarDireita} />
       </div>
       <Confirm state={confirm} onClose={() => setConfirm(null)} />
       <Dialog open={originalAberto !== null} onOpenChange={(aberto) => { if (!aberto) setOriginalAberto(null); }}>
