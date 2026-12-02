@@ -1,5 +1,5 @@
 /** Os painéis das laterais do novo construtor de provas. */
-export type PainelId = 'indice' | 'definicoes' | 'originais' | 'notas';
+export type PainelId = 'indice' | 'definicoes' | 'originais' | 'notas' | 'questao';
 
 /** Clicar no painel aberto fecha-o; clicar noutro troca. Só há um painel aberto por lateral. */
 export function alternarPainel(aberto: PainelId | null, clicado: PainelId): PainelId | null {

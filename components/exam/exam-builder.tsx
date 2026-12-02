@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Check, Printer, Save, ScanText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -21,6 +22,7 @@ import { CabecalhoCard } from './builder/cabecalho-card';
 import { QuestoesCard } from './builder/questoes-card';
 import { RegrasCard } from './builder/regras-card';
 import { useExamBuilder } from './use-exam-builder';
+import { ESTILO_IMPRESSAO } from './estilo-impressao';
 import type { PendingFigurePublication, SavedExam } from './builder/types';
 export type { PendingFigurePublication, SavedExam };
 const SAVED_AT = new Intl.DateTimeFormat('pt-PT', { timeZone: 'Africa/Luanda', hour: '2-digit', minute: '2-digit' });
@@ -100,11 +102,12 @@ export function ExamBuilder({ openImport = false, donationId = null }: { openImp
 
   return (
     <div className="mx-auto max-w-7xl p-6 md:p-8 lg:p-10">
-      <style>{`@media print{body *{visibility:hidden}#exam-sheet,#exam-sheet *{visibility:visible}#exam-sheet{position:absolute;left:0;top:0;width:100%;box-shadow:none}.exam-preview{display:block!important}@page{size:A4;margin:10mm}}`}</style>
+      <style>{ESTILO_IMPRESSAO}</style>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4 print:hidden">
         <div>
           <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">Montar prova</h1>
           <p className="mt-1 text-muted-foreground">A prova segue o modelo oficial. Só o logótipo, o nome da escola e a disciplina mudam. Construa visualmente; confira no enunciado.</p>
+          <Link href="/exam-builder/novo" className="mt-1 inline-block text-sm font-medium text-primary hover:underline">Experimentar o novo construtor</Link>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => { setImportOpen((v) => !v); setView('editar'); }} aria-expanded={importOpen} disabled={pendingPublication !== null}>
