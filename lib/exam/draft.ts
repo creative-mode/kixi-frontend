@@ -29,6 +29,9 @@ export interface DraftOption {
   label: string;
   text: string;
   correct: boolean;
+  /** O recorte do papel de que o OCR leu esta opção quando era só uma fórmula (a opção chega sem texto).
+   *  Ajuda a rever ao lado do campo; como as figuras, só vive no construtor aberto. */
+  image?: DraftImage;
 }
 
 /** O que o OCR leu e o painel «Original» abrange: uma fotografia ou um PDF. */
@@ -124,7 +127,16 @@ export function figuresOf(questions: DraftQuestion[]): Figure[] {
 
 /** The draft without its figures, which is how it is kept in the browser. */
 export function withoutImages<T extends { items: DraftQuestion[] }>(draft: T): T {
-  return { ...draft, items: draft.items.map((question) => { const kept = { ...question }; delete kept.images; return kept; }) };
+  const bare = (options: DraftOption[]) => options.map((option) => { const kept = { ...option }; delete kept.image; return kept; });
+  return {
+    ...draft,
+    items: draft.items.map((question) => {
+      const kept = { ...question, options: bare(question.options) };
+      delete kept.images;
+      if (kept.items) kept.items = kept.items.map((item) => ({ ...item, options: bare(item.options) }));
+      return kept;
+    }),
+  };
 }
 
 /** The two options of a true/false question: the backend has no boolean answer, it grades by the
@@ -391,7 +403,14 @@ export function problemDetails(questions: DraftQuestion[]): ProblemDetail[] {
   }
   const optionsEmpty = leaves.filter((l) => l.options.length > 0 && l.options.some((o) => o.text.trim().length === 0));
   if (optionsEmpty.length > 0) {
-    out.push({ message: 'Há opções por escrever. Cada opção precisa de texto.', targets: leafTargets(optionsEmpty) });
+    // Uma opção que o OCR só leu como fórmula traz o recorte do papel: diz-se onde, para o professor a escrever com o original à frente.
+    const fromCrop = optionsEmpty.flatMap((l) => l.options.filter((o) => o.image && o.text.trim().length === 0).map((o) => `${l.label}${o.label}`));
+    out.push({
+      message: fromCrop.length > 0
+        ? `Há opções por escrever. As ${fromCrop.join(', ')} só têm o recorte do original: escreva a fórmula (Σ).`
+        : 'Há opções por escrever. Cada opção precisa de texto.',
+      targets: leafTargets(optionsEmpty),
+    });
   }
   // O rótulo em falta é o outro invariante, e `optionsFor` já não o inventa: se
   // chegasse vazio, ia sair vazio e o `UNIQUE (question_id, option_label)` rebentava

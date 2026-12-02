@@ -44,10 +44,27 @@ export function OptionEditor({
               onChange={(value) => setOption(i, { text: value })}
               label={`Opção ${option.label || labelAt(i)} da questão ${where}`}
               rows={1}
-              placeholder={`Opção ${option.label || labelAt(i)}`}
+              placeholder={option.image ? 'Escreva a fórmula (Σ)' : `Opção ${option.label || labelAt(i)}`}
               className="min-w-0 flex-1"
             />
           </div>
+          {option.image ? (
+            // O OCR só viu uma fórmula nesta opção: o recorte do papel fica à vista para a escrever (Σ) sem ir ao PDF.
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed bg-secondary/50 p-1.5" data-testid="recorte-opcao">
+              <img src={option.image.dataUrl} alt={`Recorte do original da opção ${option.label}`} className="max-h-14 max-w-full rounded bg-white object-contain" />
+              <span className="text-xs text-muted-foreground">Recorte do original{option.text.trim() ? '' : ': escreva a fórmula com Σ'}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="ml-auto"
+                aria-label={`Descartar o recorte da opção ${option.label}`}
+                onClick={() => setOption(i, { image: undefined })}
+              >
+                Descartar
+              </Button>
+            </div>
+          ) : null}
           <div className="flex items-center justify-end gap-1 border-t pt-1.5">
             <Button
               type="button"
