@@ -22,12 +22,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect(await entrarUrl('session-expired'));
   }
 
-  // Feed, ranking and proofs are scoped to the student's class, so an account with no
-  // enrollment has nothing to show until it picks one. Only an answer we actually got
-  // from the backend can send them to onboarding; an unreachable one lets them in.
-  if (profile.kind === 'ok' && !profile.me.currentClass) {
-    redirect('/onboarding');
-  }
+  // Ligar-se à escola (o código de matrícula) é opcional: uma conta nova entra logo e pode
+  // fazer simulações. Sem vínculo só ficam por mostrar o que é da turma (feed, ranking) e as
+  // salas de prova, que o backend só abre a alunos matriculados. Cada ecrã mostra o convite
+  // para se ligar (`LinkSchoolCard`) em vez de empurrar o aluno para um ecrã obrigatório.
 
   // A coluna da direita é global e custa 8 leituras: já não faz a página esperar por ela (#393).
   // Chega depois, em streaming, e o conteúdo aparece primeiro.

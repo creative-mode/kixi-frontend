@@ -3,6 +3,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { getFeed, loadAuthors } from '@/lib/feed';
 import { getProfile } from '@/lib/me';
 import { sinceLabel } from '@/lib/attempt-history';
+import { LinkSchoolCard } from '@/components/link-school-card';
 
 export const metadata = { title: 'Turma · Kixi' };
 
@@ -11,6 +12,15 @@ export default async function TurmaPage() {
   const profile = await getProfile();
   const me = profile.kind === 'ok' ? profile.me : null;
   const classId = me?.currentClass?.id ?? null;
+
+  if (me && !classId) {
+    return (
+      <div className="flex min-w-0 flex-col gap-5 px-4 pt-3 pb-28 md:px-0 md:pt-7 md:pb-12">
+        <h1 className="m-0 text-[28px] font-extrabold tracking-[-0.02em]">Turma</h1>
+        <LinkSchoolCard />
+      </div>
+    );
+  }
 
   const tab = (id: string, href: string, label: string, on: boolean) => (
     <Link key={id} href={href} role="tab" aria-selected={on} className="-mb-px border-b-2 border-transparent py-3 text-base font-bold text-[#617066] no-underline aria-selected:border-[#1f5a2c] aria-selected:text-[#121c15]">{label}</Link>

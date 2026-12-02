@@ -5,17 +5,16 @@ import { getFeed, loadAuthors } from '@/lib/feed';
 import { loadFirstConversations } from '@/lib/comments';
 import { FEED_PAGE_SIZE } from '@/lib/feed-pagination';
 import { InicioFeed } from './inicio-feed';
-import { SalasDeProvaSection } from './salas-de-prova-section';
 
 export const metadata = { title: 'Início · Kixi' };
 
 /**
- * O início: as salas de prova no topo e, abaixo, o feed da turma na coluna central.
+ * O início: o feed da turma na coluna central, a começar logo no compositor.
  * Os widgets estão na coluna da direita, global (ver `(app)/layout.tsx`).
  *
- * Os convites leem-se aqui, no servidor, porque `GET /exam-rooms/mine` precisa do cookie da sessão.
- * Uma falha a ler as salas não leva o feed com ela. O feed social só se pede quando há turma: sem
- * matrícula não há `classId` para o `GET /feed/posts` exigir, e pedir sem ele dava 400.
+ * As salas de prova vivem em `/provas?aba=salas`. O feed social só se pede quando há turma: sem
+ * vínculo à escola (o código de matrícula, opcional) não há `classId` para o `GET /feed/posts` exigir,
+ * e pedir sem ele dava 400.
  */
 export default async function InicioPage() {
   const profile = await getProfile();
@@ -25,6 +24,7 @@ export default async function InicioPage() {
     return (
       <>
         <FireEventOnce param="matriculado" event="onboarding_completed" />
+        <FireEventOnce param="novo" event="sign_up" />
         <RefreshError
           title="Não foi possível carregar o teu início"
           message="O servidor não respondeu a tempo. Tenta de novo — se continuar, fala com o teu professor."
@@ -42,6 +42,7 @@ export default async function InicioPage() {
   return (
     <>
       <FireEventOnce param="matriculado" event="onboarding_completed" />
+      <FireEventOnce param="novo" event="sign_up" />
       <InicioFeed
         myAccountId={me.accountId}
         classId={classId}
@@ -49,7 +50,6 @@ export default async function InicioPage() {
         authors={authors}
         conversations={conversations}
         feedError={feed && !feed.ok ? feed.message : null}
-        salas={<SalasDeProvaSection />}
       />
     </>
   );

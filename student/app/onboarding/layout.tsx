@@ -1,13 +1,14 @@
 import { AuthShell } from '@/components/AuthShell';
 import { requireStudent } from '@/lib/guard';
 
-/** Onboarding runs before there is a class, so it sits outside the (app) group and
- *  gets no navigation shell — only the session and role rules. */
+/** Ligar à escola corre quando ainda não há turma, por isso fica fora do grupo (app) e
+ *  não tem a barra de navegação — só as regras de sessão e de papel. É opcional: o aluno
+ *  chega aqui por escolha, não por obrigação. */
 export default async function OnboardingLayout({ children }: { children: React.ReactNode }) {
   await requireStudent();
 
   return (
-    <AuthShell title="Vamos começar" lead="Introduz o código que a tua escola te deu para entrares na tua turma.">
+    <AuthShell title="Liga-te à tua escola" lead="Introduz o código que a tua escola te deu para entrares na tua turma e nas salas de prova.">
       {children}
     </AuthShell>
   );
