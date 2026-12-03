@@ -28,6 +28,7 @@ export function InicioFeed({
   conversations = {},
   feedError,
   tabs,
+  notice,
 }: {
   myAccountId: number | null;
   classId: number | null;
@@ -38,6 +39,8 @@ export function InicioFeed({
   feedError?: string | null;
   /** As abas «Turma» / «Para ti», desenhadas pela página: só quem tem turma as tem. */
   tabs?: React.ReactNode;
+  /** O aviso importante da escola, quando há (discreto, no topo). */
+  notice?: React.ReactNode;
 }) {
   const me = useMe();
   // As páginas seguintes ficam ao lado da primeira: a lista do servidor continua a ser a
@@ -121,6 +124,7 @@ export function InicioFeed({
   return (
     <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-3 pb-24 md:gap-5 md:px-0 md:pt-7 md:pb-10">
       <h1 className="sr-only">Início</h1>
+      {notice}
       {tabs}
       {classId && (
         <>

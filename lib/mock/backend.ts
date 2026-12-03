@@ -15,6 +15,7 @@ import { crudRoutes } from './domains/crud';
 import { termSheetRoutes } from './domains/term-sheets';
 import { termPlanRoutes } from './domains/term-plans';
 import { coordinationRoutes } from './domains/coordination';
+import { noticeRoutes } from './domains/notices';
 import { classworkRoutes } from './domains/classwork';
 
 export async function handle(method: string, rawUrl: string, authorization: string | null, bodyText: string): Promise<Response> {
@@ -38,7 +39,7 @@ export async function handle(method: string, rawUrl: string, authorization: stri
 
   try {
     const ctx: MockContext = { method, path, url, auth, isStaff, readBody, loginResponse, ...requestHelpers(auth) };
-    for (const domain of [authRoutes, institutionRoutes, statementRoutes, matrixRoutes, roomAndSimulationRoutes, academicRoutes, termSheetRoutes, termPlanRoutes, coordinationRoutes, classworkRoutes, crudRoutes]) {
+    for (const domain of [authRoutes, institutionRoutes, statementRoutes, matrixRoutes, roomAndSimulationRoutes, academicRoutes, termSheetRoutes, termPlanRoutes, coordinationRoutes, classworkRoutes, noticeRoutes, crudRoutes]) {
       const response = await domain(ctx);
       if (response) return response;
     }

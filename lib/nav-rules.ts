@@ -16,6 +16,7 @@ const GROUP_OF: Record<string, NavGroupId> = {
   '/simulations': 'ensino',
   '/simulation-answers': 'ensino',
   '/tarefas': 'ensino',
+  '/avisos': 'ensino',
   '/pautas': 'ensino',
   '/materiais': 'ensino',
   '/notas': 'ensino',

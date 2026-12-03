@@ -9,6 +9,8 @@ import { getRecommended } from '@/lib/recommended';
 import { loadFirstConversations } from '@/lib/comments';
 import { FEED_PAGE_SIZE } from '@/lib/feed-pagination';
 import { InicioFeed } from './inicio-feed';
+import { AvisoDestaque } from '@/components/aviso-destaque';
+import { getMyNotices } from '@/lib/notices';
 
 export const metadata = { title: 'Início · Kixi' };
 
@@ -46,6 +48,9 @@ export default async function InicioPage({ searchParams }: { searchParams: Param
   // Sem turma não há outra aba: o «Para ti» é o início.
   const aba: InicioAba = !classId || pedida === 'para-ti' ? 'para-ti' : 'turma';
 
+  // O aviso importante da escola: uma leitura barata; se falhar, o Início fica como estava.
+  const avisos = await getMyNotices().then((r) => (r.ok ? r.data.items : []), () => []);
+
   const events = (
     <>
       <FireEventOnce param="matriculado" event="onboarding_completed" />
@@ -62,6 +67,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Param
         {events}
         <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-3 pb-24 md:gap-5 md:px-0 md:pt-7 md:pb-10">
           <h1 className="sr-only">Início</h1>
+          <AvisoDestaque items={avisos} />
           {classId ? (
             <InicioAbas aba={aba} />
           ) : (
@@ -98,6 +104,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Param
         conversations={conversations}
         feedError={!feed.ok ? feed.message : null}
         tabs={<InicioAbas aba={aba} />}
+        notice={<AvisoDestaque items={avisos} />}
       />
     </>
   );

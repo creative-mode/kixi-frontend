@@ -6,6 +6,7 @@ import { deleteComment, deletePost, editComment, editPost } from '../feed-edit';
 import { payloadOf, problemOf, summaryOf as blocksSummary, type BuiltKind, type PostBlock } from '../../post-blocks';
 import { MockPost, json, maskedName, meResponse, pendingReviewCountOf, problem } from '../store';
 import type { MockCtx } from '../store';
+import { markNoticesReadByBell } from './notices';
 
 /** Rotas do domínio «feed» do mock; devolve `undefined` quando o pedido não é deste domínio. */
 const notificationReads = new Map<number, string>();
@@ -201,6 +202,7 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
   if (pathname === '/me/notifications/read' && method === 'POST') {
     const at = new Date().toISOString();
     notificationReads.set(account.id, at);
+    markNoticesReadByBell(account.id);
     return json({ readAt: at });
   }
 
