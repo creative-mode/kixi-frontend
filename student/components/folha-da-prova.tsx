@@ -17,7 +17,8 @@ export type { PaperAnswer, PaperMark, PaperStamp };
 const fmt = (n: number) => new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 }).format(n);
 
 /** Verde e vermelho de caneta de correção, escuros o bastante para se lerem sobre o branco do papel. */
-const INK = { correct: 'text-green-700', wrong: 'text-red-700', pending: 'text-neutral-600', blank: 'text-neutral-500' } as const;
+// A caneta do professor é vermelha (como nas folhas de papel); o verde só marca o que está certo.
+const INK = { correct: 'text-green-700', wrong: 'text-[#c8242b]', pending: 'text-neutral-600', blank: 'text-neutral-500' } as const;
 
 const cell = 'border border-black';
 
@@ -203,20 +204,28 @@ function Correction({ mark }: { mark: PaperMark }) {
   );
 }
 
-/** A nota estampada: carimbo inclinado, verde se positiva e vermelho se negativa. */
+/** A nota à maneira antiga dos professores: escrita à mão em caneta vermelha no topo da folha, com a cotação por baixo
+ *  de um traço, e uma volta de caneta à roda. Positiva ou negativa, a caneta é a mesma; a palavra vai por baixo, discreta. */
 function Stamp({ stamp }: { stamp: PaperStamp }) {
-  const tone = stamp.passed === null ? 'border-neutral-600 text-neutral-700' : stamp.passed ? 'border-green-700 text-green-700' : 'border-red-700 text-red-700';
-  const word = stamp.passed === null ? (stamp.provisional ? 'Em correção' : 'Sem cotação') : stamp.passed ? 'Positiva' : 'Negativa';
+  const word = stamp.passed === null ? (stamp.provisional ? 'Em correção' : '') : stamp.passed ? 'Positiva' : 'Negativa';
   return (
     <div
       role="img"
-      aria-label={`Nota: ${stamp.score}${stamp.max ? ` de ${stamp.max} valores` : ''}, ${word.toLowerCase()}${stamp.provisional ? ', provisória' : ''}`}
-      className={cn('pointer-events-none absolute right-[4%] top-[3%] z-10 grid rotate-[-9deg] place-items-center rounded-lg border-[3px] border-double px-4 py-1.5 text-center opacity-90 mix-blend-multiply', tone)}
+      aria-label={`Nota: ${stamp.score}${stamp.max ? ` de ${stamp.max} valores` : ''}${word ? `, ${word.toLowerCase()}` : ''}${stamp.provisional ? ', provisória' : ''}`}
+      className="pointer-events-none absolute right-[4%] top-[2.5%] z-10 grid size-[104px] rotate-[-7deg] place-items-center text-[#c8242b] mix-blend-multiply md:size-[128px]"
     >
-      <span className="text-[34px] font-black leading-none tabular-nums md:text-[44px]">{stamp.score}</span>
-      <span className="text-[11px] font-bold uppercase tracking-wider">{stamp.max ? `de ${stamp.max} valores` : 'valores'}</span>
-      <span className="mt-0.5 text-[12px] font-black uppercase tracking-[0.2em]">{word}</span>
-      {stamp.provisional && <span className="text-[10px] font-semibold uppercase">nota provisória</span>}
+      {/* A volta de caneta: duas passagens que não fecham no mesmo sítio, como se faz à mão. */}
+      <svg viewBox="0 0 120 120" aria-hidden className="absolute inset-0 size-full" fill="none" stroke="currentColor" strokeLinecap="round">
+        <path d="M60 8C90 6 113 30 112 60C111 92 86 113 58 112C28 111 8 88 9 58C10 30 32 10 64 9" strokeWidth="3.2" />
+        <path d="M66 12C94 16 110 38 108 64" strokeWidth="1.8" opacity=".6" />
+      </svg>
+      <span className="relative grid place-items-center leading-none [font-family:'Segoe_Print','Bradley_Hand','Comic_Sans_MS',cursive]">
+        <span className="text-[38px] font-bold tabular-nums md:text-[48px]">{stamp.score}</span>
+        {stamp.max && (
+          <span className="mt-0.5 border-t-2 border-current px-2 pt-0.5 text-[15px] font-bold tabular-nums md:text-[18px]">{stamp.max}</span>
+        )}
+      </span>
+      {word && <span className="absolute -bottom-3 text-[11px] font-bold tracking-wide uppercase [font-family:'Segoe_Print','Bradley_Hand','Comic_Sans_MS',cursive]">{word}</span>}
     </div>
   );
 }
@@ -363,7 +372,7 @@ function Options({ options, chosen, correct, reviewed, verdict }: { options: Exa
 function Lines({ text, count = 3 }: { text?: string; count?: number }) {
   const written = (text ?? '').trim();
   return written ? (
-    <span className="mt-1 block whitespace-pre-wrap border-b border-black/40 pb-0.5 text-[13px] text-blue-800 [font-family:'Segoe_Print','Comic_Sans_MS',cursive]">{written}</span>
+    <span className="mt-1 block whitespace-pre-wrap border-b border-black/40 pb-0.5 text-[13px] text-blue-900">{written}</span>
   ) : (
     <span aria-hidden className="mt-1 block">
       {Array.from({ length: count }, (_, i) => <span key={i} className="block h-5 border-b border-black/40" />)}

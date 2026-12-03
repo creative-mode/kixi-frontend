@@ -82,6 +82,12 @@ export function aguardaCorrecao(result: Pick<SimulationResult, 'finalScore' | 'q
   return (result.questions ?? []).some((q) => verdict(q) === 'pending');
 }
 
+/** Há respostas abertas que o professor ainda não reviu. Enquanto houver, a prova corrigida não se mostra ao aluno: nem a nota
+ *  provisória, nem certas e erradas, nem a chave. */
+export function aguardaRevisao(result: Pick<SimulationResult, 'questions'>): boolean {
+  return (result.questions ?? []).some((q) => (q.reviewStatus ?? '').toUpperCase() === 'PENDING_REVIEW');
+}
+
 /** As certas sobre as questões já corrigidas: uma resposta por corrigir (dissertativa) não é «certa» nem entra no total. */
 export function contagemDeCertas(questions: readonly ResultQuestion[] | undefined): { certas: number; corrigidas: number; porCorrigir: number } {
   const verdicts = (questions ?? []).map(verdict);

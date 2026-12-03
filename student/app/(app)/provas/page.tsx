@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { Column, Page, PageHeader } from '@/components/page';
-import { Badge } from '@/components/ui/badge';
-import { ACTION_LABEL, VER_RESULTADO } from '@/components/ver-resultado';
+import { ProvaRow } from '@/components/prova-row';
+import { VER_RESULTADO } from '@/components/ver-resultado';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { EnunciadoFilters } from '@/components/enunciado-filters';
 import { EmptyState } from '@/components/states';
 import { RefreshError } from '@/components/refresh-error';
@@ -12,9 +11,6 @@ import { listInvitations } from '@/lib/exam-room';
 import { hasLiveRoom, invitationsErrorOf, openRooms } from '@/lib/exam-room-rules';
 import { SalasDeProva } from '@/components/salas-de-prova';
 import { Calendario } from '@/components/calendario';
-import { DonateLink } from '@/components/donate-link';
-import { Ico } from '@/components/ui/ico';
-import { appOrigin } from '@/lib/origin';
 import { LinkSchoolCard } from '@/components/link-school-card';
 import { getProfile } from '@/lib/me';
 
@@ -34,49 +30,6 @@ function num(raw: string | string[] | undefined): number | null {
   if (!value) return null;
   const n = Number(value);
   return Number.isInteger(n) && n > 0 ? n : null;
-}
-
-/** Cartão de doação (#762): a página que lista enunciados é o sítio natural para
- *  lembrar que também se pode dar um. O link sai para a landing, noutra app. */
-function DonateCard({ href }: { href: string }) {
-  return (
-    <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-4">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-primary">
-        <Ico name="file" size={22} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-bold text-foreground">Tens um enunciado antigo?</p>
-        <p className="text-sm text-muted-foreground">Doa-o ao Kixi e ajuda outros alunos a estudar.</p>
-      </div>
-      <Button asChild variant="outline" size="sm" className="shrink-0 self-start sm:self-auto">
-        <DonateLink href={href} origem="provas">Doar um enunciado</DonateLink>
-      </Button>
-    </Card>
-  );
-}
-
-function State({ item }: { item: CatalogItem }) {
-  if (item.state === 'progress') {
-    return (
-      <div className="grid gap-1.5">
-        <Badge variant="warning" className="justify-self-start">Em curso</Badge>
-      </div>
-    );
-  }
-  if (item.state === 'done') {
-    return (
-      <div className="grid gap-1.5">
-        <Badge variant={item.correction ? 'warning' : 'success'} className="justify-self-start">
-          Concluída{item.score ? ` · ${item.score}` : item.correction ? ` · ${item.correction}` : ''}
-        </Badge>
-      </div>
-    );
-  }
-  return (
-    <div className="grid gap-1.5">
-      <Badge variant="info" className="justify-self-start">Nova</Badge>
-    </div>
-  );
 }
 
 /**
@@ -99,16 +52,16 @@ function Abas({ aba, salas, enunciados, convites }: { aba: Aba; salas: string; e
       key={id}
       href={href}
       aria-current={aba === id ? 'page' : undefined}
-      className={`-mb-px flex min-h-11 items-center border-b-2 px-4 text-sm font-semibold transition-colors ${aba === id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+      className={`flex h-10 flex-1 items-center justify-center rounded-full px-4 text-sm font-bold transition-colors ${aba === id ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
     >
       {label}
     </Link>
   );
   return (
-    <nav aria-label="Provas" className="flex gap-1 border-b">
+    <nav aria-label="Provas" className="flex gap-1 rounded-full bg-secondary p-1">
       {item('enunciados', enunciados, 'Enunciados')}
       {item('salas', salas, // O mesmo número do ponto da barra («Provas»): as salas abertas, não todos os convites (10 contra 13).
-      convites > 0 ? `Salas de prova (${convites} ${convites === 1 ? 'aberta' : 'abertas'})` : 'Salas de prova')}
+      convites > 0 ? `Salas · ${convites}` : 'Salas de prova')}
     </nav>
   );
 }
@@ -146,16 +99,11 @@ export default async function Provas({ searchParams }: { searchParams: Params })
   // nunca saía das Salas ao clicar em «Enunciados» — a omissão do parâmetro cai sempre no
   // valor por omissão, e esse é «Salas» enquanto `hasLiveRoom` for verdade.
   const abas = <Abas aba={aba} salas="/provas?aba=salas" enunciados="/provas?aba=enunciados" convites={openRooms(invitations).length} />;
-  // #762: a landing é outra app; `appOrigin()` é a raiz do gateway (o mesmo padrão
-  // do CookieBanner e do menu da conta). Sem origem configurada cai em `/doar`,
-  // que é o que o `npm run dev` atrás do gateway serve.
-  const donateHref = `${appOrigin() ?? ''}/doar`;
-
   if (!schoolLinked) {
     return (
       <Page variant="wide">
         <Column className="gap-5">
-          <PageHeader title="Provas" description="Os enunciados e as salas de prova da tua escola." />
+          <PageHeader title="Provas" />
           <LinkSchoolCard
             title="As provas e salas são da tua escola"
             message="Liga-te à tua escola com o código de matrícula para veres os enunciados e as salas de prova dela. Sem ligação, podes explorar enunciados de todas as escolas e fazer simulações à vontade."
@@ -174,7 +122,7 @@ export default async function Provas({ searchParams }: { searchParams: Params })
     return (
       <Page variant="wide">
         <Column className="gap-5">
-          <PageHeader title="Provas" description="Os enunciados e as salas de prova da tua escola." />
+          <PageHeader title="Provas" />
           {abas}
           {!linked ? (
             <LinkSchoolCard
@@ -185,7 +133,7 @@ export default async function Provas({ searchParams }: { searchParams: Params })
             <EmptyState
               title="Ainda não tens salas de prova"
               message="Quando um professor te convidar para uma prova controlada, a sala aparece aqui."
-              action={<Button asChild variant="outline" size="sm"><DonateLink href={donateHref} origem="provas-empty">Doar um enunciado</DonateLink></Button>}
+             
             />
           ) : (
             <SalasDeProva invitations={invitations} invitationsError={invitationsError} origem="provas" />
@@ -200,7 +148,7 @@ export default async function Provas({ searchParams }: { searchParams: Params })
     return (
       <Page variant="wide">
         <Column className="gap-5">
-          <PageHeader title="Provas" description="Os enunciados e as salas de prova da tua escola." />
+          <PageHeader title="Provas" />
           {abas}
           <RefreshError
             title="Não foi possível carregar os enunciados"
@@ -229,13 +177,7 @@ export default async function Provas({ searchParams }: { searchParams: Params })
   return (
     <Page variant="wide">
       <Column className="gap-5">
-        <PageHeader title="Provas" description="Os enunciados e as salas de prova da tua escola." />
-
-        {abas}
-
-        <DonateCard href={donateHref} />
-
-        <Calendario invitations={invitations} className="xl:hidden" />
+        <PageHeader title="Provas" />
 
         {/* Este formulário só se desenha na aba dos enunciados; sem o `aba=enunciados`, submetê-lo
          *  perdia a aba e, para quem tem uma sala a decorrer, o valor por omissão passa a ser «Salas» —
@@ -253,31 +195,25 @@ export default async function Provas({ searchParams }: { searchParams: Params })
           years={names.years}
         />
 
-        <Card className="gap-0 divide-y overflow-hidden py-0" aria-label="Enunciados disponíveis">
+        {abas}
+
+        <Calendario invitations={invitations} className="xl:hidden" />
+
+        <ul className="m-0 grid list-none gap-2 p-0" aria-label="Enunciados disponíveis">
           {result.items.map((item) => (
             // The card opens the detail (#19), not the room: the three modes live
             // there, and going straight to the room would make them unreachable from
             // the list — which is exactly what the acceptance criterion asks for.
-            <Link key={item.id} prefetch={false} href={`/prova/${item.id}/detalhe`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-5 py-3.5 transition-colors hover:bg-secondary/60 sm:grid-cols-[minmax(0,1fr)_170px_136px]">
-              <span className="sr-only">{actionOf(item.state)}: </span>
-              <div className="min-w-0"><div className="leading-snug font-bold">{item.kind} · {item.title}</div><div className="mt-0.5 text-[13px] text-muted-foreground">{[item.school, item.year, item.subject].filter(Boolean).join(' · ')}</div></div>
-              <div className="order-3 col-span-2 sm:order-none sm:col-span-1"><State item={item} /></div>
-              <span className={`${ACTION_LABEL} px-btn inline-flex h-10 items-center justify-center px-4 text-sm font-semibold [--face:var(--card)] [--edge:var(--input)] [--txt:var(--foreground)]`}>{actionOf(item.state)}</span>
-            </Link>
+            <li key={item.id}><ProvaRow item={item} action={actionOf(item.state)} /></li>
           ))}
-          {result.items.length === 0 && (
-            <EmptyState
-              title="Nenhum enunciado da tua escola"
-              message="Muda os filtros ou explora os enunciados de outras escolas em Pesquisa."
-              action={<Button asChild variant="outline" size="sm"><DonateLink href={donateHref} origem="provas-empty">Doar um enunciado</DonateLink></Button>}
-            />
-          )}
-        </Card>
-
-        <p className="text-sm text-muted-foreground">
-          Procuras provas de outras escolas?{' '}
-          <Link href="/pesquisa?aba=enunciados" className="font-semibold text-primary hover:underline">Explora todos os enunciados</Link>
-        </p>
+        </ul>
+        {result.items.length === 0 && (
+          <EmptyState
+            title="Nenhum enunciado da tua escola"
+            message="Muda os filtros ou procura em Explorar, onde estão os de todas as escolas."
+            action={<Button asChild variant="outline" size="sm"><Link href="/pesquisa?aba=enunciados">Explorar enunciados</Link></Button>}
+          />
+        )}
 
         {result.totalPages > 1 ? (
           <nav className="flex items-center justify-between text-sm" aria-label="Paginação">

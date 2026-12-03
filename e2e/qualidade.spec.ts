@@ -654,7 +654,7 @@ test.describe('ranking global e métrica', () => {
     const opcao = await page.getByLabel('Tipo de prova').locator('option:not([value=""])').first().getAttribute('value');
     await page.getByLabel('Tipo de prova').selectOption(opcao!);
     await expect(page).toHaveURL(/tipo=/);
-    await expect(page.getByRole('button', { name: /^Filtros \(1\)/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Filtros, 1 ativos/ })).toBeVisible();
   });
 });
 
