@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assessmentPayload, assessmentProblem, audienceLabel, fileProblem, fillEmpty, isHttpUrl, materialPayload, materialProblem, parseScore, scoreText, type AssessmentForm, type MaterialForm } from './classwork';
+import { assessmentPayload, assessmentProblem, audienceLabel, fileProblem, fillEmpty, isHttpUrl, materialPayload, materialProblem, parseScore, scoreText, type AssessmentForm, type MaterialForm } from './classwork.ts';
 
 const form = (over: Partial<AssessmentForm> = {}): AssessmentForm => ({ assignmentId: 1, title: 'Teste 1', kind: 'TESTE', maxScore: '20', weight: '', comment: '', audience: 'CLASS', sameScore: '', rows: {}, ...over });
 

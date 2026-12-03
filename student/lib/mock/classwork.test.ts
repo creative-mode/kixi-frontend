@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ownClasswork } from './classwork';
+import { ownClasswork } from './classwork.ts';
 
 const subjects = [{ id: 1, name: 'Redes' }, { id: 2, name: 'Sistemas' }];
 

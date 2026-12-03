@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { averagePercent, fileKindLabel, groupBySubject, isPositive, kindLabel, parseGrades, parseMaterials, safeHref, scoreLabel, sizeLabel } from './classwork-rules';
+import { averagePercent, fileKindLabel, groupBySubject, isPositive, kindLabel, parseGrades, parseMaterials, safeHref, scoreLabel, sizeLabel } from './classwork-rules.ts';
 
 test('a nota diz a cotação em que foi dada, não /20', () => {
   assert.equal(scoreLabel(7.5, 10), '7,5 / 10');
