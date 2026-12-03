@@ -57,8 +57,8 @@ export function ProvasSkeleton() {
       <StatusLabel />
       <Column className="gap-5">
         <HeaderSkeleton />
-        <Skeleton className="h-24 w-full rounded-xl" />
-        <ExamCardSkeleton /><ExamCardSkeleton /><ExamCardSkeleton />
+        <Skeleton className="h-10 w-full rounded-full" />
+        <RowSkeleton /><RowSkeleton /><RowSkeleton /><RowSkeleton />
       </Column>
     </Page>
   );
@@ -174,6 +174,40 @@ export function PageSkeleton() {
     <div className="grid gap-4 p-4" aria-busy="true" aria-label="A carregar">
       <HeaderSkeleton />
       {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
+    </div>
+  );
+}
+
+/** Uma linha compacta de lista (ícone, duas linhas de texto): a forma de ProvaRow e dos resultados da pesquisa. */
+export function RowSkeleton() {
+  return (
+    <div className="flex items-center gap-3.5 rounded-2xl border bg-card px-3.5 py-3">
+      <Skeleton className="size-11 shrink-0 rounded-xl" />
+      <div className="grid flex-1 gap-2"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-1/2" /></div>
+    </div>
+  );
+}
+
+/** Barra de pesquisa, chips e linhas: o esqueleto da Pesquisa tem a forma da página, sem cabeçalho a mais. */
+export function PesquisaSkeleton() {
+  return (
+    <div className="grid gap-4 px-4 pt-2 pb-28 md:px-0 md:pt-7" aria-busy="true">
+      <StatusLabel />
+      <Skeleton className="h-14 w-full rounded-full" />
+      <div className="flex gap-2">{[20, 28, 20, 20].map((w, i) => <Skeleton key={i} className="h-10 rounded-full" style={{ width: `${w * 4}px` }} />)}</div>
+      <div className="grid gap-2">{[0, 1, 2, 3, 4].map((i) => <RowSkeleton key={i} />)}</div>
+    </div>
+  );
+}
+
+/** Turma: título, separadores e uma lista. */
+export function TurmaSkeleton() {
+  return (
+    <div className="grid gap-4 px-4 pt-3 pb-28 md:px-0 md:pt-7" aria-busy="true">
+      <StatusLabel />
+      <Skeleton className="h-8 w-32" />
+      <div className="flex gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10 w-24 rounded-full" />)}</div>
+      <div className="grid gap-2">{[0, 1, 2, 3].map((i) => <RowSkeleton key={i} />)}</div>
     </div>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sparkles } from 'lucide-react';
 import { Ico } from '@/components/ui/ico';
 import Link from 'next/link';
 import { UserAvatar } from '@/components/user-avatar';
@@ -27,7 +26,7 @@ const BACKGROUND_READS = 6;
 let backgroundReads = 0;
 
 /** Uma publicação da turma: autor, hora, texto, cartão de simulação e as ações (aplaudir, comentar, denunciar). */
-export function PostCard({ post, myAccountId, myName, myPhoto, author: authorProfile, myClassId = null, initialComments, onDeleted, reason, commentsEnabled = true }: { post: FeedPost; initialComments?: PostComment[]; myAccountId: number | null; myName: string; myPhoto?: string | null; author?: FeedAuthor; myClassId?: number | null; onDeleted?: (nextId: number | null, deletedId: number) => void; /** O motivo de o feed recomendado mostrar esta publicação («Porque tentaste esta prova»). */ reason?: string; /** Falso numa publicação de outra escola: aplaudir e denunciar abrem-se, a conversa não (o servidor responde 404). */ commentsEnabled?: boolean }) {
+export function PostCard({ post, myAccountId, myName, myPhoto, author: authorProfile, myClassId = null, initialComments, onDeleted, commentsEnabled = true }: { post: FeedPost; initialComments?: PostComment[]; myAccountId: number | null; myName: string; myPhoto?: string | null; author?: FeedAuthor; myClassId?: number | null; onDeleted?: (nextId: number | null, deletedId: number) => void; /** Falso numa publicação de outra escola: aplaudir e denunciar abrem-se, a conversa não (o servidor responde 404). */ commentsEnabled?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [reactionController] = useState(() => new FeedReaction(post.hasReacted, (target) => setReactionAction(post.id, target)));
@@ -224,12 +223,6 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
 
   return (
     <article ref={card} data-post-id={post.id} className="post rise">
-      {reason && (
-        <p data-reason className="m-0 inline-flex w-fit max-w-full items-center gap-1.5 rounded-full bg-[#e8f3ea] px-3 py-1 text-[13px] font-semibold text-[#1f5a2c]">
-          <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 truncate">{reason}</span>
-        </p>
-      )}
       <div className="min-w-0">
         <PostHeader
           author={{ name: author.name, photo: author.photo, verified: author.verified, classmate: author.classmate, href: author.mine ? undefined : `/u/${post.authorAccountId}` }}

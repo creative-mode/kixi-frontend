@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Clock, DoorOpen } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { VerResultado } from '@/components/ver-resultado';
 import { Button } from '@/components/ui/button';
@@ -62,8 +62,7 @@ export function SalasDeProva({ invitations, invitationsError, hiddenCount = 0, s
   if (invitations.length === 0) {
     if (!invitationsError) return <ForaDosCartoes hiddenCount={hiddenCount} scheduledCount={scheduledCount} />;
     return (
-      <section aria-labelledby="salas-title" className="grid gap-3">
-        <h2 id="salas-title" className="flex items-center gap-2 text-lg font-bold"><DoorOpen className="size-5" aria-hidden /> Salas de prova</h2>
+      <section aria-label="Salas de prova" className="grid gap-3">
         <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground">{invitationsError.message}</p>
         {invitationsError.status === 401 ? (
           <Button asChild variant="outline" className="justify-self-start">
@@ -76,24 +75,38 @@ export function SalasDeProva({ invitations, invitationsError, hiddenCount = 0, s
     );
   }
   const list = sortInvitations(invitations);
+  const clock = (inv: Invitation) => (receivedAt === null ? 0 : clockOffset(inv.serverTime, receivedAt));
+  const phaseNow = (inv: Invitation): Phase => {
+    const phase = now === null ? phaseOf(inv) : phaseOf(inv, now + clock(inv));
+    return phase === 'live' || phase === 'lobby' ? 'live' : phase === 'scheduled' ? 'scheduled' : 'over';
+  };
+  const groups: { id: string; title: string; items: Invitation[] }[] = [
+    { id: 'a-decorrer', title: 'A decorrer', items: list.filter((i) => phaseNow(i) === 'live') },
+    { id: 'agendadas', title: 'Agendadas', items: list.filter((i) => phaseNow(i) === 'scheduled') },
+    { id: 'concluidas', title: 'Concluídas', items: list.filter((i) => phaseNow(i) === 'over') },
+  ].filter((g) => g.items.length > 0);
 
   return (
-    <section id="salas" aria-labelledby="salas-title" className="grid gap-3">
-      <h2 id="salas-title" className="flex items-center gap-2 text-lg font-bold"><DoorOpen className="size-5" aria-hidden /> Salas de prova</h2>
+    <div id="salas" className="grid gap-5">
       <RoomRefreshPoller enabled={list.some((inv) => {
-        const offset = receivedAt === null ? 0 : clockOffset(inv.serverTime, receivedAt);
-        const phase = now === null ? phaseOf(inv) : phaseOf(inv, now + offset);
+        const phase = now === null ? phaseOf(inv) : phaseOf(inv, now + clock(inv));
         return phase === 'lobby' || phase === 'scheduled';
       })} />
-      <ul className="grid gap-3">
-        {list.map((inv) => (
-          <li key={inv.roomId}>
-            <SalaCard inv={inv} now={now} offset={receivedAt === null ? 0 : clockOffset(inv.serverTime, receivedAt)} origem={origem} />
-          </li>
-        ))}
-      </ul>
+      {invitationsError && <p role="alert" className="text-sm text-destructive">{invitationsError.message}</p>}
+      {groups.map((g) => (
+        <section key={g.id} aria-label={g.title} className="grid gap-2.5">
+          <h2 className="m-0 flex items-center gap-2 text-[13px] font-bold tracking-[.04em] text-muted-foreground uppercase">
+            {g.title}<span className="rounded-full bg-secondary px-2 text-[11px] leading-5 tabular-nums">{g.items.length}</span>
+          </h2>
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {g.items.map((inv) => (
+              <li key={inv.roomId}><SalaCard inv={inv} now={now} offset={clock(inv)} origem={origem} /></li>
+            ))}
+          </ul>
+        </section>
+      ))}
       <ForaDosCartoes hiddenCount={hiddenCount} scheduledCount={scheduledCount} />
-    </section>
+    </div>
   );
 }
 
@@ -145,14 +158,13 @@ function SalaCard({ inv, now, offset, origem }: { inv: Invitation; now: number |
   }, [state?.waiting, router]);
 
   let when: string;
-  if (phase === 'submitted') when = 'Já entregaste esta prova.';
-  else if (phase === 'over' || ended) when = `Terminou ${formatWhen(inv.endsAt)}.`;
-  else if (phase === 'live') when = toEnd === null ? `Fecha ${formatWhen(inv.endsAt)}.` : `Fecha dentro de ${formatWait(toEnd)}.`;
-  else if (!started && toStart !== null) when = `Começa dentro de ${formatWait(toStart)} (${formatWhen(inv.startsAt)}).`;
-  else when = phase === 'scheduled' ? 'O professor ainda não abriu a sala.' : 'À espera de o professor iniciar a prova.';
+  if (phase === 'submitted') when = `Entregue · ${inv.durationMinutes} min`;
+  else if (phase === 'over' || ended) when = `Terminou ${formatWhen(inv.endsAt)} · ${inv.durationMinutes} min`;
+  else if (phase === 'live') when = toEnd === null ? `Fecha ${formatWhen(inv.endsAt)}` : `Fecha dentro de ${formatWait(toEnd)} · ${inv.durationMinutes} min`;
+  else if (!started && toStart !== null) when = `${formatWhen(inv.startsAt)} · ${inv.durationMinutes} min · começa dentro de ${formatWait(toStart)}`;
+  else when = `${formatWhen(inv.startsAt)} · ${inv.durationMinutes} min`;
 
-  // Keep the visible countdown precise, but let screen readers hear only minute
-  // changes (and the transition at zero), not a new announcement every second.
+  // O texto à vista muda ao segundo; quem ouve só recebe os minutos (e a passagem por zero).
   let announcement = when;
   if (phase === 'live' && toEnd !== null) {
     announcement = toEnd === 0 ? 'A prova termina agora.' : `A prova termina dentro de ${Math.ceil(toEnd / 60)} min.`;
@@ -161,35 +173,32 @@ function SalaCard({ inv, now, offset, origem }: { inv: Invitation; now: number |
   }
 
   const action = joinActionOf(inv, phase, ended);
+  const badge = BADGE[ended && phase !== 'submitted' ? 'over' : phase];
 
   return (
-    <Card className="grid gap-3 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <Card className="gap-2.5 rounded-2xl p-3.5 shadow-none">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold">{inv.statementTitle ?? `Prova ${inv.statementId}`}</p>
-          <p className="text-sm text-muted-foreground">{inv.durationMinutes} min · tempo fixo, sem refazer</p>
+          <p className="m-0 truncate leading-snug font-bold">{inv.statementTitle ?? `Prova ${inv.statementId}`}</p>
+          <p className="m-0 flex items-center gap-1.5 text-[13px] text-muted-foreground" aria-hidden="true"><Clock className="size-3.5 shrink-0" aria-hidden />{when}</p>
         </div>
-        <Badge variant={BADGE[ended && phase !== 'submitted' ? 'over' : phase].variant}>{BADGE[ended && phase !== 'submitted' ? 'over' : phase].label}</Badge>
+        <Badge variant={badge.variant} className="shrink-0">{badge.label}</Badge>
       </div>
-      {/* O texto à vista não se lê em voz alta: o anúncio por baixo diz o mesmo por minutos, sem repetir a frase. */}
-      <p className="flex items-center gap-2 text-sm" aria-hidden="true">
-        <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden />{when}
-      </p>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
       {state?.error ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
       {action.kind === 'result' ? (
-        <VerResultado simulationId={action.simulationId} className="justify-self-start" />
+        <VerResultado simulationId={action.simulationId} className="w-full sm:w-auto sm:justify-self-start" />
       ) : action.kind === 'continue' ? (
-        <Button asChild className="justify-self-start">
+        <Button asChild className="w-full sm:w-auto sm:justify-self-start">
           <Link href={`/sala/${action.roomId}`}>Continuar a prova</Link>
         </Button>
       ) : action.kind === 'waiting' ? (
-        <p role="status" className="text-sm text-muted-foreground">Estás na sala de espera. A prova começa quando o professor a iniciar.</p>
+        <p role="status" className="m-0 text-[13px] text-muted-foreground">Na sala de espera. Começa quando o professor iniciar.</p>
       ) : action.kind === 'enter-live' || action.kind === 'enter-lobby' ? (
-        <form action={enter} className="justify-self-start">
+        <form action={enter}>
           <input type="hidden" name="roomId" value={inv.roomId} />
           {origem && <input type="hidden" name="origem" value={origem} />}
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending} className="w-full sm:w-auto">
             {pending ? 'A entrar…' : action.kind === 'enter-live' ? 'Entrar na prova' : 'Entrar na sala de espera'}
           </Button>
         </form>

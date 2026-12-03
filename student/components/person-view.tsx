@@ -59,7 +59,7 @@ export function PersonView({
   const author: FeedAuthor = { name: person.displayName, photo: person.photo, verified: person.verified };
 
   const publications = (
-    <div className="flex flex-col">
+    <div className="flex flex-col px-4">
       {posts.length === 0 ? (
         <EmptyState
           title="Sem publicações para ver"
@@ -89,7 +89,7 @@ export function PersonView({
                 {person.schools.map((s) => (
                   <li key={s.id} className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
                     <Ico name="building" size={16} className="shrink-0" />
-                    <Link href={`/escola/${s.id}`} className="min-w-0 truncate py-1 font-medium hover:underline focus-visible:underline">{s.name}</Link>
+                    <Link href={`/escola/${s.id}`} className="inline-flex min-h-10 min-w-0 items-center truncate font-medium hover:underline focus-visible:underline">{s.name}</Link>
                     {s.verified && <VerifiedBadge />}
                   </li>
                 ))}
@@ -117,14 +117,14 @@ export function PersonView({
           escola e ano letivo" falhar fica sem o botão em vez de um pedido que o
           servidor recusa sempre. Não aparece no próprio perfil (a página redirige antes). */}
       {podePedirAmizade({ teacher, signedIn: myAccountId !== null, blocked: bloqueado, restricted: person.restricted, visibility: person.visibility, schoolIds: person.schools.map((x) => x.id), mySchoolId }) && (
-        <div className="border-t pt-4">
+        <div className="pt-4">
           <PersonFriendButton accountId={person.accountId} friend={friend} />
         </div>
       )}
 
       {/* Denunciar e bloquear (#323). Não aparece no próprio perfil: denunciar-se a si
           não tem moderação que resolva, e bloquear-se a si dá sempre erro. */}
-      <div className="border-t pt-4">
+      <div>
         <PersonActions
           accountId={person.accountId}
           nome={person.displayName}

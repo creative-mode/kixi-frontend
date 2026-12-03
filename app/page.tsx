@@ -182,7 +182,7 @@ export default function ManagerDashboard() {
           {options && options.institutions.length > 1 ? (
             <NativeSelect
               aria-label="Filtrar por escola"
-              className="h-8 w-48 py-0"
+              className="h-11 w-48 py-0 md:h-8"
               value={institutionId ?? ""}
               onChange={(e) => {
                 setInstitutionId(e.target.value ? Number(e.target.value) : null);
@@ -198,7 +198,7 @@ export default function ManagerDashboard() {
           {options && options.classes.length > 1 ? (
             <NativeSelect
               aria-label="Filtrar por turma"
-              className="h-8 w-44 py-0"
+              className="h-11 w-44 py-0 md:h-8"
               value={classId ?? ""}
               onChange={(e) => setClassId(e.target.value ? Number(e.target.value) : null)}
             >
