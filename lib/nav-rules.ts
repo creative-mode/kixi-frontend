@@ -19,7 +19,6 @@ const GROUP_OF: Record<string, NavGroupId> = {
   '/avisos': 'ensino',
   '/pautas': 'ensino',
   '/materiais': 'ensino',
-  '/notas': 'ensino',
   '/planos': 'ensino',
   '/coordenacao': 'ensino',
   '/desempenho': 'ensino',

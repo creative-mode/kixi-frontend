@@ -1,30 +1,11 @@
-import Link from 'next/link';
 import { Download, ExternalLink, FileSpreadsheet, FileText, FileType2, Film, Image as ImageIcon, Music, Presentation } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { sinceLabel } from '@/lib/attempt-history';
 import {
-  averagePercent, fileKind, fileKindLabel, formatNumber, groupBySubject, hostOf, isPositive, kindLabel, scoreLabel, sizeLabel,
-  type FileKind, type MyGrade, type MyMaterial,
+  fileKind, fileKindLabel, groupBySubject, hostOf, sizeLabel,
+  type FileKind, type MyMaterial,
 } from '@/lib/classwork-rules';
-import { cn } from '@/lib/utils';
 
 const FILE_ICON: Record<FileKind, typeof FileText> = { pdf: FileText, doc: FileType2, folha: FileSpreadsheet, apresentacao: Presentation, imagem: ImageIcon, video: Film, audio: Music, texto: FileText };
-
-/** Abas «Materiais» e «Notas»: ligações simples, o ecrã é do servidor. */
-export function MateriaisTabs({ active, materials, grades }: { active: 'materiais' | 'notas'; materials: number; grades: number }) {
-  const tab = (id: 'materiais' | 'notas', href: string, label: string, count: number) => (
-    <Link key={id} href={href} role="tab" aria-selected={active === id} className="-mb-px flex items-center gap-2 border-b-2 border-transparent py-3 text-base font-bold text-muted-foreground no-underline aria-selected:border-primary aria-selected:text-foreground">
-      {label}
-      {count > 0 && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{count}</span>}
-    </Link>
-  );
-  return (
-    <div role="tablist" aria-label="Secções do trabalho da turma" className="flex gap-7 border-b border-border">
-      {tab('materiais', '/materiais', 'Materiais', materials)}
-      {tab('notas', '/materiais?aba=notas', 'Notas', grades)}
-    </div>
-  );
-}
 
 function MaterialCard({ material }: { material: MyMaterial }) {
   const when = sinceLabel(material.createdAt);
@@ -79,45 +60,6 @@ export function MateriaisList({ materials }: { materials: MyMaterial[] }) {
           {group.items.map((m) => <MaterialCard key={m.id} material={m} />)}
         </section>
       ))}
-    </div>
-  );
-}
-
-function GradeRow({ grade }: { grade: MyGrade }) {
-  const positive = isPositive(grade);
-  const when = sinceLabel(grade.gradedAt);
-  return (
-    <li className="grid gap-2 rounded-2xl border border-border bg-card p-4" data-testid="nota">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <h3 className="m-0 truncate text-base font-bold">{grade.title}</h3>
-          <p className="m-0 text-[13px] text-muted-foreground">{kindLabel(grade.kind)}{grade.weight ? ` · peso ${formatNumber(grade.weight)} %` : ''}{when ? ` · ${when}` : ''}</p>
-        </div>
-        <span className={cn('shrink-0 rounded-xl px-3 py-1.5 text-lg font-extrabold tabular-nums', positive ? 'bg-success-soft text-success' : 'bg-danger-soft text-destructive')} aria-label={`Nota ${scoreLabel(grade.score, grade.maxScore)}`}>
-          {scoreLabel(grade.score, grade.maxScore)}
-        </span>
-      </div>
-      {grade.comment && <p className="m-0 rounded-lg bg-muted px-3 py-2 text-sm leading-relaxed">{grade.comment}</p>}
-    </li>
-  );
-}
-
-/** As notas por disciplina, com a média das cotações no cabeçalho. */
-export function NotasList({ grades }: { grades: MyGrade[] }) {
-  return (
-    <div className="grid gap-6">
-      {groupBySubject(grades, (g) => g.gradedAt).map((group) => {
-        const avg = averagePercent(group.items);
-        return (
-          <section key={group.subjectId} aria-label={group.subjectName} className="grid gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="m-0 text-sm font-bold text-muted-foreground">{group.subjectName}</h2>
-              {avg !== null && <Badge variant={avg >= 50 ? 'success' : 'destructive'}>Média {formatNumber(avg)} %</Badge>}
-            </div>
-            <ul className="m-0 grid list-none gap-3 p-0">{group.items.map((g) => <GradeRow key={g.id} grade={g} />)}</ul>
-          </section>
-        );
-      })}
     </div>
   );
 }
