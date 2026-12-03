@@ -21,7 +21,7 @@ Estado inicial: DEV @ 7a31fa1.
 | `/aluno/u/:id` | todos | Publicações coladas à margem esquerda (sem padding) e dois separadores seguidos acima de Denunciar | corrigido (`px-4`, separador duplicado removido) |
 | `/aluno/u/:id` | todos | Ligação da escola 28 px de altura | corrigido (40 px) |
 | `/aluno/notificacoes` | todos | «Marcar tudo como lido» 20 px, «Ver os avisos da escola» 20 px | corrigido (40 px) |
-| `/aluno/discussao/:id` | todos | «← Turma» 20 px; «Aceitar como resposta» 34 px | corrigido (40 px) |
+| `/aluno/discussao/:id` | todos | «Turma» (seta de voltar) 20 px; «Aceitar como resposta» 34 px | corrigido (40 px) |
 | `/aluno/avisos` | todos | Ligação do aviso (`itel.example`) 20 px | corrigido (40 px) |
 | Global (`globals.css .acao`) | todos | Ações das publicações (aplaudir, comentar) 34 px | corrigido (40 px) |
 | Shell (todas) | todos | Ligação do logótipo 34 px de largura | corrigido (48 px) |
