@@ -33,6 +33,7 @@ const TEXTOS: Record<string, string> = {
   'Previous page': 'Página anterior',
   'Remove tag': 'Retirar',
   Search: 'Pesquisar',
+  Select: 'Selecionar',
   'Skip to search': 'Ir para a pesquisa',
   'Unable to download document': 'Não foi possível descarregar o documento',
   'Value is expected to be an integer.': 'Indique um número inteiro.',
