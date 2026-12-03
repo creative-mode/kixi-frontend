@@ -16,6 +16,11 @@ const NOTICES = [
 ];
 const lidos = new Map<number, Set<number>>();
 
+/** O «Marcar tudo como lido» do sino conta para os avisos já emitidos, como no backend. */
+export function markNoticesReadByBell(accountId: number) {
+  lidos.set(accountId, new Set(NOTICES.filter((n) => n.audience !== 'TEACHERS').map((n) => n.id)));
+}
+
 export async function noticesRoutes({ method, pathname, account }: MockCtx): Promise<Response | undefined> {
   const mine = () => NOTICES.filter((n) => n.audience !== 'TEACHERS');
   const read = () => lidos.get(account.id) ?? new Set<number>();
