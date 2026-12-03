@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { Ico, type IcoName } from '@/components/ui/ico';
-import { Pencil } from 'lucide-react';
+import { CircleCheck, Flame, Pencil, Zap } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { levelProgress } from '@/lib/gamification-rules';
@@ -46,17 +46,6 @@ function Vazio({ icon, children }: { icon: IcoName; children: React.ReactNode })
   );
 }
 
-/** Um número grande com a legenda por baixo. */
-function Numero({ icon, value, label, tone = 'text-primary' }: { icon: IcoName; value: React.ReactNode; label: string; tone?: string }) {
-  return (
-    <div className="grid justify-items-center gap-0.5 rounded-2xl bg-secondary px-2 py-3.5 text-center">
-      <Ico name={icon} filled size={18} className={tone} aria-hidden />
-      <strong className="text-2xl leading-none font-extrabold tracking-tight tabular-nums">{value}</strong>
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-    </div>
-  );
-}
-
 /** Um grupo de linhas das definições: cartão com linhas separadas por filetes. */
 function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -68,21 +57,6 @@ function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode
 }
 
 const linha = 'flex min-h-14 items-center gap-3 py-2 text-[15px] text-foreground no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40';
-
-/** O anel de progresso do nível à volta da foto. */
-function AnelDeNivel({ pct, children }: { pct: number; children: React.ReactNode }) {
-  const r = 58;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="relative size-[132px]">
-      <svg viewBox="0 0 132 132" className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx="66" cy="66" r={r} fill="none" strokeWidth="5" className="stroke-border" />
-        <circle cx="66" cy="66" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-primary transition-[stroke-dashoffset] duration-700 motion-reduce:transition-none" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
-      </svg>
-      <div className="absolute inset-[9px] overflow-hidden rounded-full border-4 border-card bg-card">{children}</div>
-    </div>
-  );
-}
 
 /** O centro do perfil: cabeçalho, últimas simulações, sequência de estudo e separadores. */
 export function PerfilView({
@@ -140,30 +114,38 @@ export function PerfilView({
 
   return (
     <div className="mx-auto flex w-full flex-col pb-28 md:max-w-[728px] md:self-center md:pb-12">
-      <div aria-hidden className="relative h-32 w-full overflow-hidden rounded-b-3xl bg-gradient-to-br from-accent via-secondary to-accent md:h-40">
-        <svg className="absolute inset-0 size-full text-primary/10" fill="currentColor"><circle cx="86%" cy="30%" r="64" /><circle cx="70%" cy="95%" r="40" /><circle cx="8%" cy="20%" r="30" /></svg>
-      </div>
+      <div aria-hidden className="h-28 w-full rounded-b-3xl bg-primary/10 md:h-36" />
 
-      <div className="relative -mt-[66px] flex flex-col items-center px-4">
-        <AnelDeNivel pct={pct}><UserAvatar name={name} src={photoUrl(me)} size={114} /></AnelDeNivel>
-        {stats && <span className="-mt-3 inline-flex h-7 items-center gap-1 rounded-full bg-primary px-3 text-xs font-bold text-primary-foreground ring-4 ring-card">Nível {stats.level}</span>}
-        <h1 className="m-0 mt-2.5 text-center text-[26px] leading-tight font-extrabold tracking-[-0.02em]">{name}</h1>
-        <span className={`${mut} mt-1 text-center`}>{context || 'Ainda sem escola'}</span>
-        <Button type="button" variant="outline" aria-label="Editar perfil" onClick={() => setEditing(true)} className="mt-3 h-11 rounded-full px-5">
-          <Pencil aria-hidden />Editar
-        </Button>
+      <div className="px-4">
+        <div className="flex items-end justify-between gap-3">
+          <span className="-mt-12 block rounded-full bg-card p-1 ring-1 ring-border"><UserAvatar name={name} src={photoUrl(me)} size={96} /></span>
+          <Button type="button" variant="outline" aria-label="Editar perfil" onClick={() => setEditing(true)} className="h-11 rounded-full px-5">
+            <Pencil aria-hidden />Editar
+          </Button>
+        </div>
+        <h1 className="m-0 mt-3 text-[26px] leading-tight font-extrabold tracking-[-0.02em]">{name}</h1>
+        <p className={`${mut} m-0 mt-1`}>{context || 'Ainda sem escola'}</p>
       </div>
 
       {stats && (
         <section aria-label="Os teus números" className="mt-5 px-4">
-          <div className="grid grid-cols-3 gap-2.5">
-            <Numero icon="trophy" tone="text-primary" value={<CountUp value={String(stats.xp)} />} label="XP" />
-            <Numero icon="flame" tone="text-destructive" value={stats.streak} label={stats.streak === 1 ? 'dia seguido' : 'dias seguidos'} />
-            <Numero icon="file" tone="text-info" value={history.length} label={history.length === 1 ? 'prova' : 'provas'} />
-          </div>
+          <dl className="m-0 grid grid-cols-3 divide-x rounded-2xl border bg-card py-4">
+            {[
+              { icon: Zap, tone: 'text-primary', value: <CountUp value={String(stats.xp)} />, label: 'XP' },
+              { icon: Flame, tone: 'text-destructive', value: stats.streak, label: stats.streak === 1 ? 'dia seguido' : 'dias seguidos' },
+              { icon: CircleCheck, tone: 'text-info', value: history.length, label: history.length === 1 ? 'prova' : 'provas' },
+            ].map(({ icon: I, tone, value, label }) => (
+              <div key={label} className="grid justify-items-center gap-1 px-2 text-center">
+                <I className={`order-1 size-5 ${tone}`} aria-hidden />
+                <dd className="order-2 m-0 text-2xl leading-none font-extrabold tracking-tight tabular-nums">{value}</dd>
+                <dt className="order-3 text-xs font-medium text-muted-foreground">{label}</dt>
+              </div>
+            ))}
+          </dl>
           <div className="mt-3 flex items-center gap-3">
+            <Pastilha variant="default">Nível {stats.level}</Pastilha>
             <Progress value={pct} aria-label={`Progresso para o nível ${stats.level + 1}`} className="h-2 flex-1" />
-            <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">{Math.round(pct)}/100 · nível {stats.level + 1}</span>
+            <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">{Math.round(pct)}/100 XP</span>
           </div>
         </section>
       )}
