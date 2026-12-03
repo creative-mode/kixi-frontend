@@ -1,7 +1,7 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
-import { CircleCheck, FileText, LoaderCircle, TriangleAlert, Upload, X } from 'lucide-react';
+import { useId, useRef, useState, type DragEvent } from 'react';
+import { CircleCheck, FileText, LoaderCircle, TriangleAlert, Upload, UploadCloud, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { carregarFolha, concluirComFolhas } from '@/app/actions/schoolops';
 import {
@@ -32,6 +32,7 @@ export function FolhasUploader({ chave, onConcluida }: { chave: string; onConclu
   const [avisos, setAvisos] = useState<string[]>([]);
   const [aEnviar, setAEnviar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [aArrastar, setAArrastar] = useState(false);
 
   const progresso = progressoDoEnvio(folhas.map((f) => f.estado));
   const mexe = (id: number, p: Partial<Folha>) => setFolhas((l) => l.map((f) => (f.id === id ? { ...f, ...p } : f)));
@@ -44,6 +45,12 @@ export function FolhasUploader({ chave, onConcluida }: { chave: string; onConclu
     setErro(null);
     const jaCá = new Set(folhas.map((f) => f.ficheiro));
     setFolhas((l) => [...l, ...aceites.filter((x) => !jaCá.has(x)).map((ficheiro) => ({ id: proximo.current++, ficheiro, estado: 'por-enviar' as const }))]);
+  }
+
+  function largar(e: DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    setAArrastar(false);
+    if (!aEnviar) escolher(e.dataTransfer.files);
   }
 
   function retirar(id: number) {
@@ -101,27 +108,44 @@ export function FolhasUploader({ chave, onConcluida }: { chave: string; onConclu
   return (
     <div className="grid gap-4 text-sm" data-testid="folhas-uploader">
       <div className="grid gap-2">
-        <label htmlFor={inputId} className="font-medium">Folhas digitalizadas</label>
-        <p id={`${inputId}-ajuda`} className="text-muted-foreground">
-          Imagens PNG ou JPG, ou PDF: uma por folha ou um PDF com todas. Até {FOLHAS_MAX_FICHEIROS} ficheiros, {FOLHAS_MAX_BYTES / MB} MB cada.
-        </p>
-        <input
-          id={inputId}
-          type="file"
-          multiple
-          accept={FOLHAS_ACCEPT}
-          disabled={aEnviar}
-          aria-describedby={`${inputId}-ajuda`}
-          onChange={(e) => {
-            escolher(e.target.files);
-            e.target.value = ''; // permite voltar a escolher o mesmo ficheiro depois de o retirar
+        <span id={`${inputId}-titulo`} className="font-semibold">Folhas digitalizadas</span>
+        <label
+          htmlFor={inputId}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!aEnviar) setAArrastar(true);
           }}
-          className="block w-full max-w-md cursor-pointer rounded-md border border-input bg-background text-sm file:mr-3 file:cursor-pointer file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-60"
-        />
+          onDragLeave={() => setAArrastar(false)}
+          onDrop={largar}
+          data-arrastar={aArrastar || undefined}
+          className="group relative grid cursor-pointer justify-items-center gap-2 rounded-xl border-2 border-dashed border-input bg-muted/50 px-4 py-8 text-center transition-colors hover:border-primary/60 hover:bg-accent/50 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/30 data-[arrastar]:border-primary data-[arrastar]:bg-accent has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+        >
+          <span className="grid size-12 place-items-center rounded-full bg-card text-primary shadow-xs ring-1 ring-border">
+            <UploadCloud size={22} aria-hidden />
+          </span>
+          <span className="font-medium">{aArrastar ? 'Largue os ficheiros aqui' : 'Arraste as folhas para aqui ou clique para escolher'}</span>
+          <span id={`${inputId}-ajuda`} className="max-w-sm text-muted-foreground">
+            Imagens PNG ou JPG, ou PDF: uma por folha ou um PDF com todas. Até {FOLHAS_MAX_FICHEIROS} ficheiros, {FOLHAS_MAX_BYTES / MB} MB cada.
+          </span>
+          <input
+            id={inputId}
+            type="file"
+            multiple
+            accept={FOLHAS_ACCEPT}
+            disabled={aEnviar}
+            aria-labelledby={`${inputId}-titulo`}
+            aria-describedby={`${inputId}-ajuda`}
+            onChange={(e) => {
+              escolher(e.target.files);
+              e.target.value = ''; // permite voltar a escolher o mesmo ficheiro depois de o retirar
+            }}
+            className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+          />
+        </label>
       </div>
 
       {avisos.length > 0 ? (
-        <ul role="alert" className="grid gap-1 rounded-md border border-destructive/40 bg-danger-soft p-3 text-destructive" data-testid="folhas-avisos">
+        <ul role="alert" className="grid gap-1 rounded-lg border border-destructive/40 bg-danger-soft p-3 text-destructive" data-testid="folhas-avisos">
           {avisos.map((a) => <li key={a}>{a}</li>)}
         </ul>
       ) : null}
@@ -129,15 +153,15 @@ export function FolhasUploader({ chave, onConcluida }: { chave: string; onConclu
       {folhas.length > 0 ? (
         <ul className="grid gap-1.5" aria-label="Folhas escolhidas">
           {folhas.map((f) => (
-            <li key={f.id} className="flex items-center gap-2 rounded-md border px-3 py-2" data-estado={f.estado}>
+            <li key={f.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-card px-3 py-2.5" data-estado={f.estado}>
               <FileText size={16} aria-hidden className="shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate" title={f.ficheiro.name}>{f.ficheiro.name}</span>
+              <span className="min-w-0 flex-1 basis-40 truncate font-medium" title={f.ficheiro.name}>{f.ficheiro.name}</span>
               <span className="shrink-0 tabular-nums text-muted-foreground">{tamanho(f.ficheiro.size)}</span>
               {f.estado === 'a-enviar' ? <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground"><LoaderCircle size={14} className="animate-spin" aria-hidden />A enviar…</span> : null}
               {f.estado === 'enviada' ? <span className="inline-flex shrink-0 items-center gap-1 text-success"><CircleCheck size={14} aria-hidden />Enviada</span> : null}
               {f.estado === 'erro' ? <span className="inline-flex shrink-0 items-center gap-1 text-destructive"><TriangleAlert size={14} aria-hidden />{f.erro ?? 'Erro'}</span> : null}
               {f.estado !== 'enviada' ? (
-                <button type="button" onClick={() => retirar(f.id)} disabled={aEnviar} aria-label={`Retirar ${f.ficheiro.name}`} className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground disabled:opacity-40">
+                <button type="button" onClick={() => retirar(f.id)} disabled={aEnviar} aria-label={`Retirar ${f.ficheiro.name}`} className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:opacity-40">
                   <X size={14} aria-hidden />
                 </button>
               ) : null}
@@ -157,8 +181,8 @@ export function FolhasUploader({ chave, onConcluida }: { chave: string; onConclu
 
       {erro ? <p role="alert" className="text-destructive" data-testid="folhas-erro">{erro}</p> : null}
 
-      <div>
-        <Button type="button" onClick={() => void enviar()} disabled={aEnviar || folhas.length === 0} data-testid="folhas-enviar">
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 border-t bg-card/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:-mx-6 md:-mb-6 md:rounded-b-xl md:px-6 sm:flex sm:justify-end">
+        <Button type="button" size="lg" className="w-full sm:w-auto" onClick={() => void enviar()} disabled={aEnviar || folhas.length === 0} data-testid="folhas-enviar">
           {aEnviar ? <LoaderCircle className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
           {aEnviar ? 'A enviar as folhas…' : erro ? 'Tentar de novo' : 'Enviar folhas e concluir'}
         </Button>

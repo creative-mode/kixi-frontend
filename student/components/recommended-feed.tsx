@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -16,17 +15,13 @@ import { attemptsLabel, itemKey, mergeRecommended, statementAction, statementMet
 import type { RecommendedItem } from '@/lib/recommended';
 import type { FeedAuthor } from '@/lib/feed-rules';
 
-/** O cartão de um enunciado sugerido: o motivo, o que é e um botão para o abrir. Abre o detalhe (#19), onde se escolhe o modo. */
+/** O cartão de um enunciado sugerido: o que é e um botão para o abrir. Abre o detalhe (#19), onde se escolhe o modo. */
 function StatementCard({ item }: { item: Extract<RecommendedItem, { kind: 'statement_suggestion' }> }) {
   const s = item.statement;
   const meta = statementMeta(s);
   const attempts = attemptsLabel(s.recentAttempts);
   return (
     <article data-statement-suggestion={s.id} className="post rise">
-      <p data-reason className="m-0 inline-flex w-fit max-w-full items-center gap-1.5 rounded-full bg-[#e8f3ea] px-3 py-1 text-[13px] font-semibold text-[#1f5a2c]">
-        <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 truncate">{item.reason}</span>
-      </p>
       <Link
         prefetch={false}
         href={`/prova/${s.id}/detalhe`}
@@ -121,7 +116,6 @@ export function RecommendedFeed({
               myAccountId={myAccountId}
               myName={fullName(me)}
               myPhoto={photoUrl(me)}
-              reason={item.reason}
               commentsEnabled={item.canComment}
             />
           ) : (

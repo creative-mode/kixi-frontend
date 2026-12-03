@@ -267,7 +267,7 @@ export function ManagerNavbar({ roles, moderation }: { roles: readonly Role[]; m
             </button>
             <Link
               href="/"
-              className="text-xl font-bold tracking-tighter z-50 relative flex items-center gap-2"
+              className="text-xl font-bold tracking-tighter z-50 relative flex min-h-11 items-center gap-2"
             >
               <KixiLogo size={28} wordmark />
               <span className="text-xs text-muted-foreground">Manager</span>

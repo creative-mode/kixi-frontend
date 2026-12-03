@@ -98,7 +98,7 @@ async function irAoFim(page: Page) {
     .toBe(true);
 }
 
-const ALUNO = ['/aluno/inicio', '/aluno/provas', '/aluno/ranking', '/aluno/perfil', '/aluno/prova/1/detalhe'];
+const ALUNO = ['/aluno/inicio', '/aluno/provas', '/aluno/turma?aba=medias', '/aluno/perfil', '/aluno/prova/1/detalhe'];
 const GESTOR = ['/manager', '/manager/school-year', '/manager/statements', '/manager/exam-rooms', '/manager/verification', '/manager/moderacao'];
 const LANDING = ['/', '/doar', '/privacidade', '/cookies'];
 
@@ -176,7 +176,7 @@ test.describe('ecrãs de erro do aluno', () => {
 test.describe('avisos do aluno', () => {
   test('uma falha de carregamento do ranking oferece repetição', async ({ page }) => {
     await alunoLogin(page);
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
     await page.waitForLoadState('networkidle');
     // Um aviso aparece quando o servidor falha ao carregar a aba (o ranking de amigos já tem dados reais).
     const definir = (mode: string) => page.request.post('/aluno/api/mock-fault', { data: { mode } });
@@ -196,16 +196,16 @@ test.describe('avisos do aluno', () => {
 test.describe('ranking acessível (#498)', () => {
   test('sincroniza o título com o carregamento, liga a aba ao painel e mostra a unidade da média', async ({ page }) => {
     await alunoLogin(page);
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
 
     const turma = page.getByRole('tab', { name: 'Turma' });
-    const painel = page.getByRole('tabpanel');
+    const painel = page.locator('#turma-painel').getByRole('tabpanel');
     const painelId = await painel.getAttribute('id');
     expect(painelId).not.toBeNull();
     await expect(turma).toHaveAttribute('aria-controls', painelId ?? '');
     await expect(painel).toHaveAttribute('aria-busy', 'false');
 
-    await page.route('**/aluno/ranking', async (route) => {
+    await page.route('**/aluno/turma**', async (route) => {
       if (route.request().method() === 'POST' && route.request().headers()['next-action']) {
         await new Promise((resolve) => setTimeout(resolve, 700));
       }
@@ -233,7 +233,7 @@ test.describe('aparecer no ranking (#800)', () => {
   test('o interruptor da Liga sai do ranking e o Perfil mostra a mesma escolha', async ({ page }) => {
     await alunoLogin(page);
 
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
     const naLiga = page.getByRole('switch', { name: /Aparecer no ranking/ });
     await expect(naLiga).toBeVisible();
     // Se um teste anterior não repôs a escolha, normaliza para «a aparecer»
@@ -252,7 +252,7 @@ test.describe('aparecer no ranking (#800)', () => {
     await expect(posicao).toContainText('Faltam 1,6 pts');
     const [posicaoBox, abasBox, filtrosBox, tabelaBox, destaqueBox] = await Promise.all([
       posicao.boundingBox(),
-      page.getByRole('tablist').boundingBox(),
+      page.getByRole('tablist', { name: 'Comparar com' }).boundingBox(),
       filtros.boundingBox(),
       tabela.boundingBox(),
       destaque.boundingBox(),
@@ -578,7 +578,7 @@ test.describe('backend a falhar', () => {
 test.describe('amigos e ranking de amigos', () => {
   test('o aluno aceita um pedido recebido e vê o amigo e o ranking de amigos', async ({ page }) => {
     await alunoLogin(page);
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
     // Sem esperar pela hidratação o clique no separador perde-se na build de produção.
     await page.waitForLoadState('networkidle');
     await page.getByRole('tab', { name: 'Amigos' }).click();
@@ -601,7 +601,7 @@ test.describe('amigos e ranking de amigos', () => {
 test.describe('ranking global e métrica', () => {
   test('o global pede consentimento, explica porque está vazio e o XP muda a tabela', async ({ page }) => {
     await alunoLogin(page);
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
     await page.waitForLoadState('networkidle');
     await page.getByRole('tab', { name: 'Global' }).click();
     // O mock guarda o consentimento entre tentativas: numa repetição já foi dado.

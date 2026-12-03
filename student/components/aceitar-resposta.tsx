@@ -20,7 +20,7 @@ export function AceitarResposta({ postId, commentId, accepted }: { postId: numbe
           if (!r.ok) { setError(r.message); return; }
           router.refresh();
         })}
-        className="h-[34px] rounded-full bg-[#f5f6f4] px-3.5 text-[13px] font-bold text-[#1b4d27] disabled:opacity-50"
+        className="h-10 rounded-full bg-[#f5f6f4] px-3.5 text-[13px] font-bold text-[#1b4d27] disabled:opacity-50"
       >
         {accepted ? 'Retirar como resposta' : 'Aceitar como resposta'}
       </button>

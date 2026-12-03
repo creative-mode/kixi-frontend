@@ -70,7 +70,7 @@ export function StatementsTable({ statements }: { statements: StatementStats[] }
                   type="button"
                   onClick={() => setSelected(s)}
                   aria-label={`Ver questões de ${s.title ?? `prova ${s.id}`}`}
-                  className="rounded-md p-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                  className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 md:size-8"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden />
                 </button>
