@@ -239,6 +239,38 @@ async function main() {
       (r, final, status) => destinoOk(final, '/aluno/inicio', status),
     );
 
+    // 1b · sem escola (kixi#888): o início é o feed «Para ti», com o convite discreto para se ligar;
+    // Provas diz que é da escola e deixa o caminho para Explorar; a lista geral vive em Pesquisa.
+    await passo(
+      'sem escola, o início mostra o «Para ti» e o convite para se ligar',
+      'GET', '/aluno/inicio', {},
+      async (r) => {
+        const bruto = await r.text();
+        const html = textoLegivel(bruto);
+        if (html.includes('O feed é da tua turma')) return 'ainda mostra só o ecrã «O feed é da tua turma»';
+        if (!html.includes('Liga-te à tua escola')) return 'não encontrei o convite «Liga-te à tua escola»';
+        // Cada item recomendado traz o motivo (`data-reason`); sem itens, o estado vazio do «Para ti».
+        return bruto.includes('data-reason') || html.includes('Ainda não há sugestões para ti') ? null : 'não há itens recomendados nem o estado vazio do «Para ti»';
+      },
+    );
+    await passo(
+      'sem escola, Provas explica que é da escola e aponta para Explorar',
+      'GET', '/aluno/provas', {},
+      async (r) => {
+        const html = textoLegivel(await r.text());
+        const falta = ['As provas e salas são da tua escola', 'Explorar enunciados'].find((t) => !html.includes(t));
+        return falta ? `não encontrei "${falta}"` : null;
+      },
+    );
+    await passo(
+      'a lista geral de enunciados está em Pesquisa, com o filtro de escola',
+      'GET', '/aluno/pesquisa?aba=enunciados', {},
+      async (r) => {
+        const html = await r.text();
+        return html.includes('aria-label="Escola"') && html.includes('aria-label="Disciplina"') ? null : 'a Pesquisa não tem os filtros de escola e disciplina';
+      },
+    );
+
     // 2 · ligar à escola (opcional, chega-se por escolha): só o código. O ecrã é estático e a turma vem do código (kixi#255),
     // por isso não há passos de escola/curso/turma para percorrer.
     const onboarding = await pedir('GET', '/aluno/onboarding');
@@ -584,6 +616,18 @@ async function main() {
         const html = await r.text();
         if (!html.includes('Enunciados') || !html.includes('Salas de prova')) return 'faltam as duas abas';
         return html.includes('Salas de prova (') ? 'o rótulo mostra convites que não existem' : null;
+      },
+    );
+
+    await passo(
+      'com escola, Provas já não tem o filtro de escola e o início tem as abas Turma e Para ti',
+      'GET', '/aluno/provas?aba=enunciados', {},
+      async (r) => {
+        const html = await r.text();
+        if (html.includes('aria-label="Escola"')) return 'Provas ainda tem o filtro de escola';
+        if (!html.includes('aria-label="Disciplina"')) return 'faltam os filtros de Provas';
+        const inicio = await (await pedir('GET', '/aluno/inicio?feed=para-ti')).resposta.text();
+        return inicio.includes('aria-label="Feed"') && inicio.includes('Para ti') ? null : 'o início não tem as abas Turma e Para ti';
       },
     );
 

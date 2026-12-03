@@ -35,6 +35,7 @@ export function QuestionEditor({
   onRemove,
   onMove,
   onOpenOriginal,
+  papel = false,
 }: {
   item: ExamItem;
   index: number;
@@ -44,6 +45,8 @@ export function QuestionEditor({
   onMove: (direction: -1 | 1) => void;
   /** Leva a vista à página do original donde a questão saiu. Presente quando há original. */
   onOpenOriginal?: (pageIndex: number) => void;
+  /** Sobre a folha (novo construtor): sem moldura nem controlos repetidos da barra; o texto edita-se onde está impresso. */
+  papel?: boolean;
 }) {
   const n = index + 1;
   const kind = kindOf(item);
@@ -61,11 +64,11 @@ export function QuestionEditor({
   }
 
   return (
-    <fieldset id={`questao-${n}`} tabIndex={-1} className="grid min-w-0 scroll-mt-20 grid-cols-[minmax(0,1fr)] gap-3 rounded-lg border p-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <fieldset id={`questao-${n}`} tabIndex={-1} className={papel ? 'grid min-w-0 scroll-mt-44 grid-cols-[minmax(0,1fr)] gap-1.5 rounded-md bg-primary/5 p-2 outline-none ring-1 ring-primary/30 focus-visible:ring-2' : 'grid min-w-0 scroll-mt-44 grid-cols-[minmax(0,1fr)] gap-3 rounded-lg border p-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'}>
       <Confirm state={confirm} onClose={() => setConfirm(null)} />
       <legend className="sr-only">Questão {n}</legend>
       <div className="flex min-w-0 flex-wrap items-start gap-2 sm:flex-nowrap">
-        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-accent text-[12px] font-bold text-accent-foreground">{n}</span>
+        {!papel && <span className="grid size-6 shrink-0 place-items-center rounded-md bg-accent text-[12px] font-bold text-accent-foreground">{n}</span>}
         <FormulaInput
           value={serializeMathText(item.text, item.formulas, item.blocks)}
           label={kind === 'group' ? `Enunciado comum da questão ${n}` : `Questão ${n}`}
@@ -78,6 +81,7 @@ export function QuestionEditor({
             onChange(invalidateReviewOnContentChange(item, next));
           }}
           placeholder={kind === 'group' ? `Enunciado comum da questão ${n}` : `Questão ${n}`}
+          compacto={papel}
         />
         {kind === 'group' ? (
           <output aria-label={`Cotação da questão ${n}`} className="grid h-9 w-20 shrink-0 place-items-center rounded-md bg-secondary text-sm font-semibold tabular-nums" title="A cotação de uma questão com alíneas é a soma das alíneas">
@@ -89,7 +93,7 @@ export function QuestionEditor({
             onChange={(points) => onChange({ points })}
             placeholder="Val."
             aria-label={`Cotação da questão ${n}`}
-            className="w-20 shrink-0"
+            className={papel ? 'h-8 w-16 shrink-0 text-xs' : 'w-20 shrink-0'}
           />
         )}
       </div>
@@ -112,10 +116,12 @@ export function QuestionEditor({
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 pl-8">
+      <div className={papel ? 'flex flex-wrap items-center gap-2' : 'flex flex-wrap items-center gap-2 pl-8'}>
+        {!papel && (
         <NativeSelect value={kind} onChange={(e) => changeKind(e.target.value as QuestionKind)} aria-label={`Tipo da questão ${n}`} className="h-9 w-auto min-w-44">
           {(Object.keys(KIND_LABELS) as QuestionKind[]).map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
         </NativeSelect>
+        )}
         {item.review && (
           <>
             <Badge variant="warning">rever</Badge>
@@ -131,7 +137,7 @@ export function QuestionEditor({
       </div>
 
       {kind === 'group' ? (
-        <div className="grid gap-2 pl-8">
+        <div className={papel ? 'grid gap-2' : 'grid gap-2 pl-8'}>
           {/* «Ir para a questão» chega ao fieldset pelo id `questao-n`; cada alínea
               tem `data-leaf`, para «Ir para a questão 3a» apanhar a alínea certa. */}
           {items.map((it, j) => (
@@ -145,6 +151,7 @@ export function QuestionEditor({
                 onChange={(next) => setItems(items.map((x, k) => (k === j ? next : x)))}
                 onRemove={() => setItems(items.filter((_, k) => k !== j))}
                 onMove={(direction) => setItems(move(items, j, direction))}
+                papel={papel}
               />
             </div>
           ))}
@@ -154,12 +161,12 @@ export function QuestionEditor({
           {items.length === 0 && <p className="text-[13px] text-muted-foreground">Acrescente pelo menos uma alínea.</p>}
         </div>
       ) : (
-        <div className="grid gap-2 pl-8">
-          <LeafBody kind={kind as LeafKind} options={item.options} where={String(n)} onChange={(options) => onChange({ options })} modelAnswer={item.modelAnswer ?? ''} onModelAnswer={(modelAnswer) => onChange({ modelAnswer })} />
+        <div className={papel ? 'grid gap-2' : 'grid gap-2 pl-8'}>
+          <LeafBody papel={papel} kind={kind as LeafKind} options={item.options} where={String(n)} onChange={(options) => onChange({ options })} modelAnswer={item.modelAnswer ?? ''} onModelAnswer={(modelAnswer) => onChange({ modelAnswer })} />
         </div>
       )}
 
-      <div className="flex justify-end gap-1 pl-8">
+      {!papel && <div className="flex justify-end gap-1 pl-8">
         <Button type="button" variant="ghost" size="sm" aria-label={`Mover a questão ${n} para cima`} disabled={n === 1} onClick={() => onMove(-1)}>
           <ArrowUp aria-hidden />Subir
         </Button>
@@ -169,7 +176,7 @@ export function QuestionEditor({
         <Button type="button" variant="ghost" size="sm" className="hover:bg-danger-soft hover:text-destructive" aria-label={`Remover a questão ${n}`} disabled={total === 1} onClick={onRemove}>
           <Trash2 aria-hidden />Remover
         </Button>
-      </div>
+      </div>}
     </fieldset>
   );
 }

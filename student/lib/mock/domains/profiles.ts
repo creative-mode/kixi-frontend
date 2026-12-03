@@ -207,12 +207,21 @@ export async function profilesRoutes({ method, pathname, search, filter, body, t
     // O catálogo só devolve o que está publicado, como o `StatementCatalogService`.
     // Só agora é que a linha é única e uma prova oculta vive na mesma tabela: antes
     // o catálogo nunca viu uma linha não publicada, e não precisava do filtro.
+    // `scope=school` (a aba «Provas»): só a escola da conta, venha o que vier em `institutionId`;
+    // sem escola, página vazia e nunca «todas as escolas» (kixi#674).
+    let institutionId = num('institutionId');
+    if (search.get('scope') === 'school') {
+      const seat = db.enrollments.find((e) => e.accountId === account.id && e.status === 'ACTIVE');
+      const own = seat ? db.classes.find((c) => c.id === seat.classId)?.institutionId : undefined;
+      if (own === undefined) return json(catalogPage([], { page: num('page'), size: num('size') }));
+      institutionId = own;
+    }
     return json(
       catalogPage(db.statements.filter((s) => s.visible), {
         q: search.get('q')?.trim() || undefined,
         subjectId: num('subjectId'),
         schoolYearId: num('schoolYearId'),
-        institutionId: num('institutionId'),
+        institutionId,
         examType: search.get('examType')?.trim() || undefined,
         page: num('page'),
         size: num('size'),

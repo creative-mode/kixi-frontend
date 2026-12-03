@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { QuestionEditor } from '../question-editor';
+import { IndiceQuestoes } from './indice-questoes';
 import { move, type ProblemDetail } from '@/lib/exam/draft';
 import { emptyQuestion, type ExamItem } from '@/lib/exam/schools';
 
@@ -35,6 +36,7 @@ export function QuestoesCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="grid min-w-0 gap-3">
+        <IndiceQuestoes items={items} onIr={(question) => onIrParaQuestao(question)} />
         {items.map((it, i) => (
           <QuestionEditor
             key={it.uid ?? i}

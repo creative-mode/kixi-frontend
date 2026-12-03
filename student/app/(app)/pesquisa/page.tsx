@@ -5,9 +5,26 @@ import { listFriends, listRequests, searchColleagues } from '@/lib/friends';
 import { getProfile } from '@/lib/me';
 import { getSchoolTeachers, searchSchools, type SchoolCard, type TeacherCard } from '@/lib/profiles';
 import { getCatalog, getCatalogNames } from '@/lib/catalog';
+import { EnunciadoFilters } from '@/components/enunciado-filters';
+import { Button } from '@/components/ui/button';
 import { MIN_QUERY, isSearchable, matchesName, normalizeQuery, uniqueBy } from '@/lib/search-rules';
 
 export const metadata = { title: 'Pesquisar · Kixi' };
+
+/** Quantos enunciados por página na lista geral. */
+const PAGE_SIZE = 10;
+
+function one(raw: string | string[] | undefined): string {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return (value ?? '').trim();
+}
+
+function num(raw: string | string[] | undefined): number | null {
+  const value = one(raw);
+  if (!value) return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
 
 /** Quantas escolas se consultam à procura de professores com aquele nome. */
 const SCHOOLS_FOR_TEACHERS = 5;
@@ -37,7 +54,10 @@ function Row({ href, name, sub, photo, verified }: { href: string; name: string;
 }
 
 /**
- * Pesquisa de perfis: escolas, professores e alunos. As escolas vêm da pesquisa do servidor. Os
+ * Pesquisa e Explorar. O separador «Enunciados» é a lista geral de enunciados de TODAS as escolas, com os
+ * filtros de escola, ano, tipo e disciplina (a aba «Provas» é só da escola do aluno; kixi#674).
+ *
+ * Perfis: escolas, professores e alunos. As escolas vêm da pesquisa do servidor. Os
  * professores procuram-se pelo nome nas escolas encontradas e na tua. Os alunos são os colegas
  * que o servidor deixa pesquisar (nomes abreviados), porque não há pesquisa pública de alunos.
  */
@@ -61,8 +81,32 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
     [...found, ...[...friends, ...requests].filter((f) => matchesName(q, f.displayName))],
     (s) => s.accountId,
   );
-  const catalogo = ready || aba === 'enunciados' ? await getCatalog({ q: ready ? q : '', size: 8 }, await getCatalogNames()) : null;
+  const filtros = {
+    subjectId: num(sp.disciplina),
+    examType: one(sp.tipo),
+    schoolYearId: num(sp.ano),
+    institutionId: num(sp.escola),
+  };
+  const pagina = Math.max(0, (Number(one(sp.pagina)) || 1) - 1);
+  const names = await getCatalogNames();
+  // `scope: 'all'`: sem ele o servidor deixava a lista dentro da escola do aluno, que é o que a aba «Provas» faz.
+  const catalogo = ready || aba === 'enunciados'
+    ? await getCatalog({ q: ready ? q : '', ...filtros, scope: 'all', page: pagina, size: PAGE_SIZE }, names)
+    : null;
   const enunciados = catalogo?.ok ? catalogo.items : [];
+  const atual = catalogo?.ok ? catalogo.page + 1 : 1;
+  const totalPaginas = catalogo?.ok ? catalogo.totalPages : 1;
+  const hrefPagina = (n: number) => {
+    const search = new URLSearchParams();
+    search.set('aba', 'enunciados');
+    if (q) search.set('q', q);
+    if (filtros.subjectId) search.set('disciplina', String(filtros.subjectId));
+    if (filtros.examType) search.set('tipo', filtros.examType);
+    if (filtros.schoolYearId) search.set('ano', String(filtros.schoolYearId));
+    if (filtros.institutionId) search.set('escola', String(filtros.institutionId));
+    if (n > 1) search.set('pagina', String(n));
+    return `/pesquisa?${search.toString()}`;
+  };
   const schools: SchoolCard[] = schoolsResult.ok ? schoolsResult.data : [];
   const mySchoolId = profile.kind === 'ok' ? (profile.me.school?.id ?? null) : null;
 
@@ -81,8 +125,8 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
       <h1 className="sr-only">Pesquisar</h1>
       <form role="search" action="" className="flex items-center gap-3 rounded-full bg-[#f5f6f4] px-[18px]">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#617066" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <label htmlFor="q" className="sr-only">Nome de uma escola, de um professor ou de um aluno</label>
-        <input id="q" name="q" type="search" defaultValue={q} minLength={MIN_QUERY} placeholder="Pesquisar escolas, professores ou alunos" className="h-[54px] min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#617066]" />
+        <label htmlFor="q" className="sr-only">Nome de uma escola, de um professor ou de um aluno, ou título de um enunciado</label>
+        <input id="q" name="q" type="search" defaultValue={q} minLength={MIN_QUERY} placeholder="Pesquisar enunciados, escolas, professores ou alunos" className="h-[54px] min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#617066]" />
         <button type="submit" className="sr-only">Pesquisar</button>
       </form>
 
@@ -96,9 +140,31 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
       </nav>
 
       {aba === 'enunciados' && (
-        <Section title={ready ? 'Enunciados' : 'Enunciados recentes'} count={enunciados.length} empty="Nenhum enunciado encontrado.">
-          {enunciados.map((e) => <Row key={e.id} href={`/prova/${e.id}/detalhe`} name={`${e.kind} · ${e.title}`} sub={[e.school, e.subject].filter(Boolean).join(' · ')} />)}
-        </Section>
+        <>
+          <EnunciadoFilters
+            hidden={{ aba: 'enunciados', ...(q ? { q } : {}) }}
+            values={{
+              disciplina: filtros.subjectId ? String(filtros.subjectId) : '',
+              tipo: filtros.examType,
+              ano: filtros.schoolYearId ? String(filtros.schoolYearId) : '',
+              escola: filtros.institutionId ? String(filtros.institutionId) : '',
+            }}
+            subjects={names.subjects}
+            years={names.years}
+            schools={names.schools}
+          />
+          {catalogo && !catalogo.ok && <p role="alert" className="text-sm text-destructive">Não foi possível carregar os enunciados. Verifica a ligação e tenta de novo.</p>}
+          <Section title={ready ? 'Enunciados' : 'Enunciados de todas as escolas'} count={enunciados.length} empty="Nenhum enunciado encontrado.">
+            {enunciados.map((e) => <Row key={e.id} href={`/prova/${e.id}/detalhe`} name={`${e.kind} · ${e.title}`} sub={[e.school, e.year, e.subject].filter(Boolean).join(' · ')} />)}
+          </Section>
+          {totalPaginas > 1 && (
+            <nav className="flex items-center justify-between text-sm" aria-label="Paginação">
+              {atual > 1 ? <Button asChild variant="outline" size="sm"><Link prefetch={false} href={hrefPagina(atual - 1)}>Anteriores</Link></Button> : <span />}
+              <span className="text-muted-foreground">Página {atual} de {totalPaginas}</span>
+              {atual < totalPaginas ? <Button asChild variant="outline" size="sm"><Link prefetch={false} href={hrefPagina(atual + 1)}>Seguintes</Link></Button> : <span />}
+            </nav>
+          )}
+        </>
       )}
       {ready && aba === 'escolas' && (
         <Section title="Escolas" count={schools.length} empty={`Nenhuma escola encontrada para «${q}».`}>

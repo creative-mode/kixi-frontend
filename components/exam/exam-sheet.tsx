@@ -1,3 +1,4 @@
+import type { KeyboardEvent, ReactNode } from 'react';
 import { sourceItemLabel, kindOf, totalScore, trueFalseAnswer, type DraftOption } from '@/lib/exam/draft';
 import type { ExamDraft, ExamItem, School } from '@/lib/exam/schools';
 import { MathText } from '@/student/lib/shared/math-text';
@@ -132,10 +133,20 @@ function Question({ item, mode }: { item: ExamItem; mode: KeyMode }) {
   );
 }
 
-export function ExamSheet({ school, draft, keyMode = 'screen' }: { school: School | undefined; draft: ExamDraft; keyMode?: KeyMode }) {
+/** Para o editor no papel: a questão `indice` (posição em `draft.items`) mostra o editor em vez do bloco impresso. */
+export interface FocoNaFolha { indice: number; renderizar: (indice: number) => ReactNode }
+
+export function ExamSheet({ school, draft, keyMode = 'screen', foco, onQuestao }: {
+  school: School | undefined;
+  draft: ExamDraft;
+  keyMode?: KeyMode;
+  foco?: FocoNaFolha | null;
+  /** Presente no editor no papel: clicar numa questão impressa põe-na em foco. */
+  onQuestao?: (indice: number) => void;
+}) {
   const schoolName = (school?.name || 'Nome da escola').toUpperCase();
   const subject = draft.subject || 'Disciplina';
-  const items = draft.items.filter((i) => i.text.trim());
+  const items = draft.items.map((item, indice) => ({ item, indice })).filter(({ item, indice }) => item.text.trim() || indice === foco?.indice);
   const total = totalScore(draft.items);
   const meta = [draft.duration !== '' ? `Duração: ${draft.duration} min` : '', draft.variant.trim() ? `Série ${draft.variant.trim()}` : '', draft.schoolYear.trim() ? `Ano letivo ${draft.schoolYear.trim()}` : ''].filter(Boolean).join(' · ');
   const rules = draft.rules.filter((r) => r.trim());
@@ -168,11 +179,31 @@ export function ExamSheet({ school, draft, keyMode = 'screen' }: { school: Schoo
 
       {items.length > 0 && (
         <ol className="mt-5 list-decimal space-y-3 pl-8 text-justify">
-          {items.map((it, i) => (
-            <li key={i}>
-              <Question item={it} mode={keyMode} />
-            </li>
-          ))}
+          {items.map(({ item: it, indice }, i) => {
+            const emFoco = foco?.indice === indice;
+            return (
+              <li
+                key={it.uid ?? i}
+                {...(onQuestao && !emFoco ? {
+                  onClick: () => onQuestao(indice),
+                  onKeyDown: (event: KeyboardEvent<HTMLLIElement>) => { if (event.key === 'Enter' && event.target === event.currentTarget) onQuestao(indice); },
+                  tabIndex: 0,
+                  role: 'button',
+                  'aria-label': `Editar a questão ${indice + 1}`,
+                  className: 'cursor-pointer rounded-md outline-none transition-colors hover:bg-emerald-50/70 focus-visible:ring-[3px] focus-visible:ring-emerald-700/40 print:hover:bg-transparent',
+                } : {})}
+                // Uma questão em foco ainda em branco não sai na impressão (só existe para se poder escrever nela).
+                {...(emFoco && !it.text.trim() ? { className: 'print:hidden' } : {})}
+              >
+                {emFoco && foco ? (
+                  <>
+                    <div className="print:hidden">{foco.renderizar(indice)}</div>
+                    <div className="hidden print:block"><Question item={it} mode={keyMode} /></div>
+                  </>
+                ) : <Question item={it} mode={keyMode} />}
+              </li>
+            );
+          })}
         </ol>
       )}
       {total > 0 && <p className="mt-3 text-right text-xs font-semibold">Cotação: {total} valores</p>}

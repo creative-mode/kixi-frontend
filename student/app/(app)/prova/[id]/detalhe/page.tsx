@@ -8,6 +8,7 @@ import { getStatementDetail } from '@/lib/statement-detail';
 import { entrarUrl } from '@/lib/guard';
 import { getCommunityStats, getSharedSolutions } from '@/lib/community';
 import { getCatalogNames } from '@/lib/catalog';
+import { getProfile } from '@/lib/me';
 import { EnunciadoDaProva } from '@/components/enunciado-da-prova';
 
 export const metadata = { title: 'Detalhe da prova · Kixi' };
@@ -51,6 +52,14 @@ export default async function StatementDetailPage({ params }: { params: Promise<
   if (result.kind === 'unauthorized') redirect(await entrarUrl('session-expired'));
   if (result.kind === 'missing') notFound();
 
+  // «Voltar» leva ao sítio de onde se descobre esta prova: as provas da escola, ou a lista geral (Pesquisa)
+  // quando o enunciado é de outra escola ou o aluno não tem escola (kixi#674).
+  const profile = await getProfile();
+  const mySchool = profile.kind === 'ok' ? profile.me.school?.name?.trim() : undefined;
+  const back = mySchool && result.kind !== 'unknown' && result.summary.school?.trim() === mySchool
+    ? undefined
+    : { href: '/pesquisa?aba=enunciados', label: 'Voltar aos enunciados' };
+
   // 403: o enunciado é de uma prova que ainda não terminou (kixi#659). A simulação e o treino dariam o mesmo 403, por
   // isso o botão de começar fica desativado em vez de levar a um erro (N6). A leitura é a mesma que a folha usa, em cache.
   const full = await getStatementFull(id, { cached: true });
@@ -70,7 +79,7 @@ export default async function StatementDetailPage({ params }: { params: Promise<
   if (result.kind === 'partial') {
     return (
       <>
-        <StatementDetailView summary={result.summary} attempts={null} current={null} community={null} embargoed={embargoed} />
+        <StatementDetailView summary={result.summary} attempts={null} current={null} community={null} embargoed={embargoed} back={back} />
         <HistoryUnavailable message={result.message} />
         <EnunciadoDaProva statementId={id} />
       </>
@@ -100,6 +109,7 @@ export default async function StatementDetailPage({ params }: { params: Promise<
   return (
     <>
       <StatementDetailView
+        back={back}
         summary={result.summary} attempts={result.attempts} current={result.current} community={community} embargoed={embargoed}
       />
       <EnunciadoDaProva statementId={id} />

@@ -205,6 +205,8 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
   const firstTemplate = editing ? TEMPLATES.find((t) => t.kind === editing.kind) ?? TEMPLATES[0] : TEMPLATES[0];
   const [template, setTemplate] = useState<Template>(firstTemplate);
   const [typeOpen, setTypeOpen] = useState(false);
+  // Por omissão a publicação fica na escola; marcar isto deixa o Kixi recomendá-la a quem não é da turma (kixi#674).
+  const [sharePublicly, setSharePublicly] = useState(false);
   const [title, setTitle] = useState(editing?.title ?? '');
   const [showTitle, setShowTitle] = useState(Boolean(editing?.title));
   const [blocks, setBlocks] = useState<BlockDraft[]>(() => (editing
@@ -262,8 +264,8 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
       const result = editing
         ? await updatePostAction(editing.id, kind, title, blocks)
         : plainText !== null
-          ? await publishPostAction(classId, kind as 'doubt' | 'topic', plainText.trim())
-          : await publishBuiltPostAction(classId, kind, title, blocks);
+          ? await publishPostAction(classId, kind as 'doubt' | 'topic', plainText.trim(), sharePublicly)
+          : await publishBuiltPostAction(classId, kind, title, blocks, sharePublicly);
       if (result.ok) {
         if (editing) toast('Publicação editada.');
         router.push('/inicio');
@@ -322,6 +324,16 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
           <button type="submit" disabled={pending || !!problem} className="h-[42px] rounded-full bg-[#1f5a2c] px-5 text-sm font-bold text-white disabled:opacity-50">{pending ? (editing ? 'A guardar…' : 'A publicar…') : (editing ? 'Guardar' : 'Publicar')}</button>
         </div>
       </header>
+
+      {!editing && (
+        <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#e9ebe7] bg-[#f7faf6] px-3.5 py-3 text-sm text-[#3d4a41]">
+          <input type="checkbox" className="mt-0.5 size-4 accent-[#1f5a2c]" checked={sharePublicly} onChange={(e) => setSharePublicly(e.target.checked)} />
+          <span className="grid gap-0.5">
+            <strong className="text-[#121c15]">Partilhar com todo o Kixi</strong>
+            <span className="text-[13px] text-[#617066]">Alunos de outras escolas podem ver e aplaudir esta publicação no feed «Para ti». Por omissão fica só na tua escola.</span>
+          </span>
+        </label>
+      )}
 
       {preview && filled.length > 0 && (
         <section className="mt-4 rounded-2xl border border-[#e9ebe7] p-4" aria-label="Pré-visualização">
