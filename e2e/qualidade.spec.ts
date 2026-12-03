@@ -199,7 +199,7 @@ test.describe('ranking acessível (#498)', () => {
     await page.goto('/aluno/turma?aba=medias');
 
     const turma = page.getByRole('tab', { name: 'Turma' });
-    const painel = page.getByRole('tabpanel');
+    const painel = page.getByRole('tabpanel', { name: /^Ranking / });
     const painelId = await painel.getAttribute('id');
     expect(painelId).not.toBeNull();
     await expect(turma).toHaveAttribute('aria-controls', painelId ?? '');
@@ -252,7 +252,7 @@ test.describe('aparecer no ranking (#800)', () => {
     await expect(posicao).toContainText('Faltam 1,6 pts');
     const [posicaoBox, abasBox, filtrosBox, tabelaBox, destaqueBox] = await Promise.all([
       posicao.boundingBox(),
-      page.getByRole('tablist').boundingBox(),
+      page.getByRole('tablist', { name: 'Comparar com' }).boundingBox(),
       filtros.boundingBox(),
       tabela.boundingBox(),
       destaque.boundingBox(),
