@@ -199,7 +199,7 @@ test.describe('ranking acessível (#498)', () => {
     await page.goto('/aluno/turma?aba=medias');
 
     const turma = page.getByRole('tab', { name: 'Turma' });
-    const painel = page.getByRole('tabpanel', { name: /^Ranking / });
+    const painel = page.locator('#turma-painel').getByRole('tabpanel');
     const painelId = await painel.getAttribute('id');
     expect(painelId).not.toBeNull();
     await expect(turma).toHaveAttribute('aria-controls', painelId ?? '');
