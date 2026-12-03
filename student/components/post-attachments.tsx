@@ -22,7 +22,7 @@ function Images({ images }: { images: Attachment[] }) {
   const extra = images.length - shown.length;
   const single = images.length === 1;
   return (
-    <div className={cn('grid gap-1 overflow-hidden rounded-xl', single ? 'grid-cols-1' : 'grid-cols-2')} data-attachments="images">
+    <div className={cn('grid gap-1 overflow-hidden rounded-xl', single ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-2')} data-attachments="images">
       {shown.map((image, i) => {
         const alt = imageAlt(image.name?.replace(/\.[^.]+$/, ''), 'Imagem da publicação');
         // Com 3 imagens a primeira ocupa a largura toda; as outras formas ficam em quadrado. Uma só imagem respeita a proporção (até uma altura máxima).
@@ -35,7 +35,7 @@ function Images({ images }: { images: Attachment[] }) {
             onClick={(event) => { setOpener(event.currentTarget); setOpenAt(i); }}
             className={cn(
               'group relative block cursor-zoom-in overflow-hidden bg-secondary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset',
-              wide ? 'col-span-2 aspect-[16/10] max-h-[420px]' : 'aspect-square',
+              wide ? 'col-span-2 aspect-[16/10] max-h-[420px]' : 'aspect-[4/3]',
             )}
           >
             {failed[image.id] ? (
@@ -132,11 +132,11 @@ export function PostAttachments({ attachments }: { attachments?: Attachment[] | 
   const { images, videos, files, links } = groupAttachments(attachments);
   if (images.length + videos.length + files.length + links.length === 0) return null;
   return (
-    <div className="grid gap-2" data-post-attachments>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-post-attachments>
       {images.length > 0 && <Images images={images} />}
       {videos.map((v) => <Video key={v.id} video={v} />)}
-      {files.length > 0 && <div className="grid gap-1.5">{files.map((f) => <FileCard key={f.id} file={f} />)}</div>}
-      {links.length > 0 && <div className="grid gap-1.5">{links.map((l) => <LinkCard key={l.id} link={l} />)}</div>}
+      {files.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">{files.map((f) => <FileCard key={f.id} file={f} />)}</div>}
+      {links.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">{links.map((l) => <LinkCard key={l.id} link={l} />)}</div>}
     </div>
   );
 }

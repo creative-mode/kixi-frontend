@@ -177,7 +177,7 @@ export function AttachmentsBar({ state, className }: { state: AttachmentsState; 
   };
 
   return (
-    <div className={cn('grid gap-2', className)} data-attachments-bar>
+    <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-2', className)} data-attachments-bar>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Anexar à publicação">
         {BUTTONS.map(({ kind, label, Icon }) => (
           <Button
@@ -210,7 +210,7 @@ export function AttachmentsBar({ state, className }: { state: AttachmentsState; 
       </p>
 
       {linkOpen && (
-        <div className="grid gap-1.5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
           <div className="flex items-center gap-2">
             <Input
               value={linkText}
@@ -234,7 +234,7 @@ export function AttachmentsBar({ state, className }: { state: AttachmentsState; 
       {error && <Alert variant="destructive">{error}</Alert>}
 
       {drafts.length > 0 && (
-        <ul className="m-0 grid list-none gap-1.5 p-0" aria-label="Anexos da publicação">
+        <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0" aria-label="Anexos da publicação">
           {drafts.map((d) => <Row key={d.key} draft={d} onRemove={() => remove(d.key)} />)}
         </ul>
       )}
