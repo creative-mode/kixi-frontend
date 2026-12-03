@@ -626,8 +626,8 @@ async function main() {
         const html = await r.text();
         if (html.includes('aria-label="Escola"')) return 'Provas ainda tem o filtro de escola';
         if (!html.includes('aria-label="Disciplina"')) return 'faltam os filtros de Provas';
-        const inicio = await (await pedir('GET', '/aluno/inicio?feed=para-ti')).resposta.text();
-        return inicio.includes('aria-label="Feed"') && inicio.includes('Para ti') ? null : 'o início não tem as abas Turma e Para ti';
+        const inicio = await (await pedir('GET', '/aluno/inicio')).resposta.text();
+        return !inicio.includes('aria-label="Feed"') && inicio.includes('aria-label="Para ti"') ? null : 'o início deve ser só o feed «Para ti», sem a aba Turma';
       },
     );
 
