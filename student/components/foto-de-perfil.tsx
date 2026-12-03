@@ -16,7 +16,7 @@ async function reduzir(file: File): Promise<File> {
   canvas.height = altura;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('canvas');
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, largura, altura);
   ctx.drawImage(imagem, 0, 0, largura, altura);
   imagem.close();
