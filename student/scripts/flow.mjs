@@ -633,7 +633,7 @@ async function main() {
 
     await passo(
       'o ranking liga-se ao backend, não às linhas fixas de lib/data.ts',
-      'GET', '/aluno/ranking?aba=medias', {},
+      'GET', '/aluno/turma?aba=medias', {},
       async (r) => {
         // #117/#31: esta conta é desta corrida, sozinha na sua turma (curso TLP-ITEL,
         // #31 não partilha semente com a 12B) - por isso a janela do backend é só ela
