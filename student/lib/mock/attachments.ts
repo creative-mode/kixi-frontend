@@ -70,7 +70,7 @@ export function solidPng(w: number, h: number, rgb: [number, number, number]): U
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const zlib = require('node:zlib') as typeof import('node:zlib');
   const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-  const crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const crc = (b: Buffer) => { let c = (2 ** 32 - 1); for (const x of b) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ (2 ** 32 - 1)) >>> 0; };
   const chunk = (type: string, data: Buffer) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
   const row = Buffer.alloc(1 + w * 3);
   const raw = Buffer.alloc(h * row.length);
