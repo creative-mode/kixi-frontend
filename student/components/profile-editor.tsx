@@ -64,7 +64,7 @@ export function ProfileEditor({ me, onDone }: { me: Me; onDone: () => void }) {
           <FieldLabel htmlFor="photo">Foto</FieldLabel>
           <FotoDePerfil name="photo" initial={(me.first_name ?? me.username ?? '?').slice(0, 1).toUpperCase()} defaultValue={me.photo ?? ''} />
           <FieldDescription>
-            PNG, JPG ou WEBP, até 2 MB. Sem foto, ficam as tuas iniciais.
+            PNG, JPG ou WEBP; a foto é reduzida no teu dispositivo antes de ir. Sem foto, ficam as tuas iniciais.
           </FieldDescription>
         </Field>
       </FieldGroup>
