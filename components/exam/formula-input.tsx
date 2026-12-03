@@ -29,6 +29,7 @@ export function FormulaInput({
   className,
   rows = 2,
   placeholder,
+  compacto = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -36,6 +37,8 @@ export function FormulaInput({
   className?: string;
   rows?: number;
   placeholder?: string;
+  /** No editor sobre a folha: sem moldura, com o aspeto do texto impresso e os botões discretos. */
+  compacto?: boolean;
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const selection = useRef({ start: 0, end: 0 });
@@ -83,12 +86,12 @@ export function FormulaInput({
   }
 
   return (
-    <div className="min-w-0 flex-1 space-y-1.5">
+    <div className={compacto ? 'flex min-w-0 flex-1 items-start gap-1' : 'min-w-0 flex-1 space-y-1.5'}>
       {showRenderedMath ? (
         <div
           role="group"
           aria-label={label}
-          className={`min-h-14 w-full whitespace-pre-wrap break-words rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs ${className ?? ''}`}
+          className={compacto ? 'min-w-0 flex-1 whitespace-pre-wrap break-words rounded-sm px-1 py-0.5 text-[13px] [font-family:Arial,Helvetica,sans-serif]' : `min-h-14 w-full whitespace-pre-wrap break-words rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs ${className ?? ''}`}
         >
           {segments.map((segment, index) => {
             if (!segment.formula) return <span key={index}>{segment.text}</span>;
@@ -118,10 +121,10 @@ export function FormulaInput({
           }}
           placeholder={placeholder}
           aria-label={label}
-          className={className}
+          className={compacto ? `min-w-0 flex-1 min-h-0 resize-none rounded-sm border-transparent bg-transparent px-1 py-0.5 shadow-none [field-sizing:content] [font-family:Arial,Helvetica,sans-serif] text-[13px] leading-relaxed hover:border-input focus-visible:bg-white` : className}
         />
       )}
-      <div className="flex flex-wrap items-center gap-1">
+      <div className={compacto ? 'flex shrink-0 items-center gap-1 opacity-40 transition-opacity focus-within:opacity-100 hover:opacity-100' : 'flex flex-wrap items-center gap-1'}>
         {hasMathContent(value) && (
           <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => {
             if (showRenderedMath) enterSourceMode();
@@ -130,7 +133,7 @@ export function FormulaInput({
             {showRenderedMath ? 'Ajustar enunciado' : 'Ver fórmula renderizada'}
           </Button>
         )}
-        <Button type="button" variant="outline" size="icon" className="size-7" aria-label={`Inserir fórmula: ${label}`} title="Inserir fórmula" onClick={openBuilder}>
+        <Button type="button" variant={compacto ? 'ghost' : 'outline'} size="icon" className={compacto ? 'size-6' : 'size-7'} aria-label={`Inserir fórmula: ${label}`} title="Inserir fórmula" onClick={openBuilder}>
           <Sigma aria-hidden />
         </Button>
       </div>
