@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { forgetVisitedPages } from './refresh';
 import { readConversation } from './comments';
 import { BACKEND } from './session';
+import { storedImageRef } from './assets';
 import { apiPost, authHeaders, problem } from './api';
 import { MOCK } from './mock/backend';
 import { payloadOf, problemOf, type BlockDraft, type BuiltKind } from './post-blocks';
@@ -181,7 +182,7 @@ export async function enviarImagemPostAction(form: FormData): Promise<{ url?: st
     const res = await fetch(`${BACKEND}/images?kind=post`, { method: 'POST', headers: await authHeaders(), body: out, cache: 'no-store' });
     if (!res.ok) return { error: (await problem(res)).message };
     const body = (await res.json()) as { url?: string };
-    return body.url ? { url: body.url } : { error: 'O servidor não devolveu a imagem.' };
+    return body.url ? { url: storedImageRef(body.url) } : { error: 'O servidor não devolveu a imagem.' };
   } catch {
     return { error: 'Não foi possível enviar a imagem agora. Tenta outra vez.' };
   }

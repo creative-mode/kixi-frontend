@@ -119,8 +119,8 @@ html[data-reduce-motion='true'] *::after {
 .post:first-child { border-top: 0; }
 .ttl { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #121c15; text-decoration: none; font-size: 15px; line-height: 1.5; }
 .lbl { font-size: 13px; font-weight: 600; color: #617066; }
-.acoes { display: flex; align-items: center; gap: 2px; margin: 2px 0 -6px -10px; }
-.acao { height: 34px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: #617066; font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.acoes { display: flex; align-items: center; gap: 2px; margin: 0 0 -8px -10px; }
+.acao { height: 40px; min-width: 40px; justify-content: center; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: #617066; font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
 .acao:hover { background: #f5f6f4; }
 .acao[aria-pressed='true'], .acao[aria-expanded='true'] { background: #eef6ea; color: #1b4d27; }
 .acao:disabled { opacity: .5; }
