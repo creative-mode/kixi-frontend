@@ -163,7 +163,7 @@ const BUTTONS: { kind: AttachmentKind; label: string; Icon: typeof ImageIcon }[]
 ];
 
 /** Os botões de anexar (imagem, vídeo, ficheiro, link) e a lista do que já foi escolhido, com progresso e remoção. */
-export function AttachmentsBar({ state, className }: { state: AttachmentsState; className?: string }) {
+export function AttachmentsBar({ state, className, part = 'all' }: { state: AttachmentsState; className?: string; part?: 'all' | 'controls' | 'list' }) {
   const { drafts, error, addFiles, addLink, remove } = state;
   const inputs = useRef<Partial<Record<FileKind, HTMLInputElement | null>>>({});
   const [linkOpen, setLinkOpen] = useState(false);
@@ -176,20 +176,28 @@ export function AttachmentsBar({ state, className }: { state: AttachmentsState; 
     if (!problem) { setLinkText(''); setLinkOpen(false); }
   };
 
+  const list = drafts.length > 0 && (
+    <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0" aria-label="Anexos da publicação">
+      {drafts.map((d) => <Row key={d.key} draft={d} onRemove={() => remove(d.key)} />)}
+    </ul>
+  );
+  if (part === 'list') return list ? <div className={className}>{list}</div> : null;
+
   return (
     <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-2', className)} data-attachments-bar>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Anexar à publicação">
+      <div className={cn('flex items-center gap-2', part === 'all' && 'flex-wrap')} role="group" aria-label="Anexar à publicação">
         {BUTTONS.map(({ kind, label, Icon }) => (
           <Button
             key={kind}
             type="button"
             variant="outline"
             size="sm"
+            className={part === 'controls' ? 'h-11 min-w-11 flex-1 px-2 md:flex-none md:px-3' : undefined}
             aria-label={`Anexar ${label.toLowerCase()}`}
             aria-expanded={kind === 'LINK' ? linkOpen : undefined}
             onClick={() => (kind === 'LINK' ? setLinkOpen((v) => !v) : inputs.current[kind]?.click())}
           >
-            <Icon className="size-4" aria-hidden="true" />{label}
+            <Icon className="size-4" aria-hidden="true" /><span className={part === 'controls' ? 'max-md:sr-only' : undefined}>{label}</span>
           </Button>
         ))}
         {(['IMAGE', 'VIDEO', 'FILE'] as const).map((kind) => (
@@ -206,7 +214,7 @@ export function AttachmentsBar({ state, className }: { state: AttachmentsState; 
           />
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className={cn('text-xs text-muted-foreground', part === 'controls' && 'max-md:hidden')}>
         Até {ATTACH_LIMITS.perPost} anexos: imagens até {formatSize(ATTACH_LIMITS.imageBytes)}, vídeos até {formatSize(ATTACH_LIMITS.videoBytes)}, ficheiros até {formatSize(ATTACH_LIMITS.fileBytes)}.
       </p>
 
@@ -224,9 +232,9 @@ export function AttachmentsBar({ state, className }: { state: AttachmentsState; 
               maxLength={ATTACH_LIMITS.link}
               aria-label="Endereço do link"
               aria-invalid={linkError ? true : undefined}
-              className="min-w-0 flex-1"
+              className="h-11 min-w-0 flex-1"
             />
-            <Button type="button" size="sm" onClick={submitLink}>Juntar</Button>
+            <Button type="button" size="sm" className="h-11" onClick={submitLink}>Juntar</Button>
           </div>
           {linkError && <p role="alert" className="text-xs text-destructive">{linkError}</p>}
         </div>
@@ -234,11 +242,7 @@ export function AttachmentsBar({ state, className }: { state: AttachmentsState; 
 
       {error && <Alert variant="destructive">{error}</Alert>}
 
-      {drafts.length > 0 && (
-        <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0" aria-label="Anexos da publicação">
-          {drafts.map((d) => <Row key={d.key} draft={d} onRemove={() => remove(d.key)} />)}
-        </ul>
-      )}
+      {part === 'all' && list}
     </div>
   );
 }
