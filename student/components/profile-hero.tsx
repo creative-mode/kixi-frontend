@@ -29,7 +29,7 @@ export function ProfileHero({
   children?: React.ReactNode;
 }) {
   return (
-    <section aria-label="Perfil" className="border-b border-[#eef0ec]">
+    <section aria-label="Perfil" className="border-b border-border">
       <div aria-hidden className="h-[148px] rounded-b-[24px] bg-[#dbe9d3]" />
       <div className="px-4 pb-4">
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
