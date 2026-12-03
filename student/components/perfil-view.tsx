@@ -2,12 +2,10 @@
 
 import { useCallback, useState } from 'react';
 import { Ico, type IcoName } from '@/components/ui/ico';
-import { CircleCheck, Flame, Pencil, Zap } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
-import { levelProgress } from '@/lib/gamification-rules';
 import { UserAvatar } from '@/components/user-avatar';
-import { CountUp } from '@/components/count-up';
 import { Experience } from '@/components/experience';
 import type { ExperienceEntry } from '@/lib/experience-rules';
 import { sairAction } from '@/lib/auth-actions';
@@ -26,13 +24,12 @@ import { Switch } from '@/components/ui/switch';
 import { track } from '@/lib/analytics';
 import { contextLine, fullName, photoUrl } from '@/lib/profile';
 import { setReduceMotion, useReduceMotion } from '@/lib/motion';
-import { formatAverage } from '@/lib/ranking-rules';
 import type { VisibilityPreferences } from '@/lib/ranking-rules';
-import { shortTitle, type ProfileTab } from '@/lib/social-rules';
+import type { ProfileTab } from '@/lib/social-rules';
 import type { Performance } from '@/lib/performance-rules';
 import type { CatalogItem } from '@/lib/catalog';
 import type { FeedPost } from '@/lib/feed';
-import type { Badge, Stats } from '@/lib/stats';
+import type { Badge } from '@/lib/stats';
 import type { Me } from '@/lib/types';
 
 
@@ -62,7 +59,6 @@ const linha = 'flex min-h-14 items-center gap-3 py-2 text-[15px] text-foreground
 export function PerfilView({
   landingOrigin,
   me,
-  stats,
   badges,
   history,
   performance,
@@ -85,7 +81,6 @@ export function PerfilView({
   me: Me;
   visibility?: Visibility;
   rankingVisibility?: VisibilityPreferences | null;
-  stats: Stats | null;
   badges: Badge[];
   history: CatalogItem[];
   performance: Performance;
@@ -103,13 +98,11 @@ export function PerfilView({
 
   const name = fullName(me) || 'Aluno';
   const context = contextLine(me);
-  const recent = performance.activity.slice(0, 3);
   const [aberta, setAberta] = useState<string | null>(null);
 
   const lbl = 'm-0 mb-3 text-xs font-bold tracking-[.06em] text-muted-foreground uppercase';
   const mut = 'text-sm text-muted-foreground';
   const tabs: ProfileTab[] = ['Publicações', 'Experiência', 'Conquistas', 'Definições'];
-  const pct = stats ? levelProgress(stats.xp, stats.level) : 0;
   const medalha = badges.find((b) => b.code === aberta);
 
   return (
@@ -127,46 +120,7 @@ export function PerfilView({
         <p className={`${mut} m-0 mt-1`}>{context || 'Ainda sem escola'}</p>
       </div>
 
-      {stats && (
-        <section aria-label="Os teus números" className="mt-5 px-4">
-          <dl className="m-0 grid grid-cols-3 divide-x rounded-2xl border bg-card py-4">
-            {[
-              { icon: Zap, tone: 'text-primary', value: <CountUp value={String(stats.xp)} />, label: 'XP' },
-              { icon: Flame, tone: 'text-destructive', value: stats.streak, label: stats.streak === 1 ? 'dia seguido' : 'dias seguidos' },
-              { icon: CircleCheck, tone: 'text-info', value: history.length, label: history.length === 1 ? 'prova' : 'provas' },
-            ].map(({ icon: I, tone, value, label }) => (
-              <div key={label} className="grid justify-items-center gap-1 px-2 text-center">
-                <I className={`order-1 size-5 ${tone}`} aria-hidden />
-                <dd className="order-2 m-0 text-2xl leading-none font-extrabold tracking-tight tabular-nums">{value}</dd>
-                <dt className="order-3 text-xs font-medium text-muted-foreground">{label}</dt>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-3 flex items-center gap-3">
-            <Pastilha variant="default">Nível {stats.level}</Pastilha>
-            <Progress value={pct} aria-label={`Progresso para o nível ${stats.level + 1}`} className="h-2 flex-1" />
-            <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">{Math.round(pct)}/100 XP</span>
-          </div>
-        </section>
-      )}
-
       {editing && <div className="mt-6 w-full px-4"><ProfileEditor me={me} onDone={close} /></div>}
-
-      {recent.length > 0 && (
-        <section className="mt-7 w-full px-4">
-          <h2 className={lbl}>Últimas simulações</h2>
-          <ul aria-label="Últimas simulações" className="m-0 grid list-none grid-cols-3 gap-2.5 p-0">
-            {recent.map((a) => (
-              <li key={a.id} className="min-w-0">
-                <Link prefetch={false} href={`/resultado?prova=${a.id}`} className="flex h-full min-h-11 flex-col gap-2 rounded-2xl border bg-card px-3 py-3 text-foreground no-underline transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none">
-                  <span className="inline-flex h-7 w-fit items-center rounded-full bg-accent px-2.5 text-sm font-bold text-accent-foreground tabular-nums">{a.notaDoMotor ? 'Corrigida' : formatAverage(a.score)}</span>
-                  <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">{shortTitle(a.title, 32)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <div role="tablist" aria-label="Perfil" className="mt-6 flex w-full gap-1 overflow-x-auto border-b px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (
