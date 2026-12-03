@@ -13,7 +13,6 @@ test('o professor abre o seu início, o exam-builder, as listas e o fluxo do enu
     '/tarefas',
     '/pautas',
     '/materiais',
-    '/notas',
     '/planos',
     '/tarefas/2251799813726180',
     '/desempenho',
@@ -85,7 +84,6 @@ test('o coordenador entra no gestor e só abre o plano e as pautas', () => {
   assert.equal(coordinatorMayOpen('/tarefas/abc'), false);
   assert.equal(coordinatorMayOpen('/pautas'), true);
   assert.equal(coordinatorMayOpen('/materiais'), true);
-  assert.equal(coordinatorMayOpen('/notas'), true);
   assert.equal(coordinatorMayOpen('/coordenacao'), true);
   assert.equal(coordinatorMayOpen('/coordenacao/12'), true);
   assert.equal(coordinatorMayOpen('/exam-rooms'), false);
