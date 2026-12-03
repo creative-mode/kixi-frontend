@@ -611,10 +611,19 @@ export function ExamBuilder({ openImport = false, donationId = null }: { openImp
         </div>
       </div>
 
+      {/* Botões e não âncoras `#…`: um link de fragmento dispara `popstate` e o guarda de alterações por guardar
+          mostrava «Descartar alterações?» a quem só queria saltar para a secção. */}
       <nav aria-label="Avançar no construtor" className="mb-5 flex flex-wrap gap-2 print:hidden">
-        <a href="#builder-dados" className="rounded-full border px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground">Dados</a>
-        <a href="#builder-questoes" className="rounded-full border px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground">Questões</a>
-        <a href="#builder-regras" className="rounded-full border px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground">Regras</a>
+        {([['builder-dados', 'Dados'], ['builder-questoes', 'Questões'], ['builder-regras', 'Regras']] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="rounded-full border px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {label}
+          </button>
+        ))}
       </nav>
 
       {hasSummary && (
