@@ -1,5 +1,5 @@
-import { PageSkeleton } from '@/components/skeletons';
+import { PesquisaSkeleton } from '@/components/skeletons';
 
 export default function Loading() {
-  return <PageSkeleton />;
+  return <PesquisaSkeleton />;
 }

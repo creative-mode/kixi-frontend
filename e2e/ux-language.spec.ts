@@ -26,7 +26,7 @@ test('os três pontos de entrada apresentam o idioma pt-AO', async ({ page }) =>
 test('a barra inferior do aluno mostra rótulos e identifica a página atual', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await entrarComoAluno(page);
-  await page.goto('/aluno/ranking');
+  await page.goto('/aluno/turma?aba=medias');
 
   const nav = page.getByRole('navigation', { name: 'Principal' }).last();
   // As Pautas saem da barra no telemóvel (#704): chega-se a elas pelo perfil.

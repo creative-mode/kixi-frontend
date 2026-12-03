@@ -112,7 +112,7 @@ export const loadNotifications = cache(async (me: Me, withReplies = true, comNot
   }
   // Materiais que um professor deu ao aluno: a data do registo diz se já foi vista.
   for (const m of materials) {
-    items.push({ key: `material-${m.id}`, kind: 'material', who: m.authorName, text: `partilhou «${m.title}» em ${m.subjectName}`, href: '/materiais', at: m.createdAt });
+    items.push({ key: `material-${m.id}`, kind: 'material', who: m.authorName, text: `partilhou «${m.title}» em ${m.subjectName}`, href: '/turma?aba=materiais', at: m.createdAt });
   }
   for (const s of sims) {
     // #793: quando a correção fica pronta, a notificação da entrega dá lugar à da

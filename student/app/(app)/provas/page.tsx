@@ -128,13 +128,12 @@ export default async function Provas({ searchParams }: { searchParams: Params })
           {!linked ? (
             <LinkSchoolCard
               title="As salas de prova são da tua escola"
-              message="Para fazeres provas numa sala, liga-te à tua turma com o código de matrícula. Os enunciados da escola estão na outra aba e os de todas as escolas, em Pesquisa."
+              message="Para fazeres provas numa sala, liga-te à tua turma com o código de matrícula."
             />
           ) : invitations.length === 0 && !invitationsError ? (
             <EmptyState
-              title="Ainda não tens salas de prova"
-              message="Quando um professor te convidar para uma prova controlada, a sala aparece aqui."
-             
+              title="Sem salas de prova"
+              message="Quando um professor te convidar, a sala aparece aqui."
             />
           ) : (
             <SalasDeProva invitations={invitations} invitationsError={invitationsError} origem="provas" />
