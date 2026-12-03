@@ -185,6 +185,7 @@ export function AttachmentsBar({ state, className }: { state: AttachmentsState; 
             type="button"
             variant="outline"
             size="sm"
+            aria-label={`Anexar ${label.toLowerCase()}`}
             aria-expanded={kind === 'LINK' ? linkOpen : undefined}
             onClick={() => (kind === 'LINK' ? setLinkOpen((v) => !v) : inputs.current[kind]?.click())}
           >
