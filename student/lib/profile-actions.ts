@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { apiPut, authHeaders, problem } from './api';
 import type { Visibility } from './profiles';
 import { BACKEND } from './session';
+import { storedImageRef } from './assets';
 import type { Me } from './types';
 
 export type ProfileState = { error?: string; saved?: boolean } | undefined;
@@ -27,7 +28,7 @@ export async function enviarFotoAction(form: FormData): Promise<{ url?: string; 
     const res = await fetch(`${BACKEND}/images?kind=avatar`, { method: 'POST', headers: await authHeaders(), body: out, cache: 'no-store' });
     if (!res.ok) return { error: (await problem(res)).message };
     const body = (await res.json()) as { url?: string };
-    return body.url ? { url: body.url } : { error: 'O servidor não devolveu a imagem.' };
+    return body.url ? { url: storedImageRef(body.url) } : { error: 'O servidor não devolveu a imagem.' };
   } catch {
     return { error: 'Não foi possível enviar a imagem agora. Tenta outra vez.' };
   }
