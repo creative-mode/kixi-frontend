@@ -1,6 +1,6 @@
 /**
- * Materiais e notas que o professor dá à turma (kixi#classwork). Puro e sem React: o que o servidor devolve é lido
- * aqui, e os textos (cotação, tamanho, tipo de ficheiro) saem daqui para o ecrã e para os testes.
+ * Materiais que o professor dá à turma (kixi#classwork). Puro e sem React: o que o servidor devolve é lido
+ * aqui, e os textos (tamanho, tipo de ficheiro) saem daqui para o ecrã e para os testes.
  */
 
 export interface MaterialLink { url: string; label: string | null }
@@ -16,25 +16,6 @@ export interface MyMaterial {
   authorName: string;
   createdAt: string;
 }
-
-export type GradeKind = 'TESTE' | 'TRABALHO' | 'PARTICIPACAO' | 'OUTRO';
-export interface MyGrade {
-  id: number;
-  subjectId: number;
-  subjectName: string;
-  title: string;
-  kind: GradeKind;
-  score: number;
-  maxScore: number;
-  weight: number | null;
-  percent: number;
-  comment: string | null;
-  teacherName: string;
-  gradedAt: string;
-}
-
-const KIND_LABEL: Record<GradeKind, string> = { TESTE: 'Teste', TRABALHO: 'Trabalho', PARTICIPACAO: 'Participação', OUTRO: 'Outro' };
-export const kindLabel = (kind: string): string => KIND_LABEL[kind as GradeKind] ?? 'Outro';
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
@@ -82,33 +63,8 @@ export function parseMaterials(body: unknown): MyMaterial[] {
   return out;
 }
 
-export function parseGrades(body: unknown): MyGrade[] {
-  if (!Array.isArray(body)) throw new Error('notas inválidas');
-  const out: MyGrade[] = [];
-  for (const raw of body) {
-    const r = rec(raw);
-    const id = num(r?.id);
-    const score = num(r?.score);
-    const max = num(r?.maxScore);
-    const title = text(r?.title);
-    if (!r || id === null || score === null || max === null || max <= 0 || !title) continue;
-    out.push({
-      id, subjectId: num(r.subjectId) ?? 0, subjectName: text(r.subjectName) ?? 'Disciplina', title, kind: (text(r.kind) ?? 'OUTRO') as GradeKind,
-      score, maxScore: max, weight: num(r.weight), percent: num(r.percent) ?? Math.round((score / max) * 1000) / 10,
-      comment: text(r.gradeComment) ?? text(r.comment), teacherName: text(r.teacherName) ?? 'Professor', gradedAt: text(r.gradedAt) ?? '',
-    });
-  }
-  return out;
-}
-
 const pt = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 2 });
 export const formatNumber = (n: number): string => pt.format(n);
-
-/** «7,5 / 10»: a nota na cotação em que foi dada, nunca assumindo /20. */
-export const scoreLabel = (score: number, max: number): string => `${formatNumber(score)} / ${formatNumber(max)}`;
-
-/** Acima de 50 % é positiva; é só uma cor, a nota é a que o professor deu. */
-export const isPositive = (grade: Pick<MyGrade, 'score' | 'maxScore'>): boolean => grade.score * 2 >= grade.maxScore;
 
 export function sizeLabel(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -143,12 +99,4 @@ export function groupBySubject<T extends { subjectId: number; subjectName: strin
   return [...by.values()]
     .map((g) => ({ ...g, items: [...g.items].sort((a, b) => Date.parse(at(b)) - Date.parse(at(a))) }))
     .sort((a, b) => a.subjectName.localeCompare(b.subjectName, 'pt'));
-}
-
-/** A média das notas de uma disciplina, em percentagem das cotações (cada nota pesa o seu peso, ou 1 se não tiver). */
-export function averagePercent(grades: Pick<MyGrade, 'percent' | 'weight'>[]): number | null {
-  if (grades.length === 0) return null;
-  const weighted = grades.reduce((sum, g) => sum + g.percent * (g.weight ?? 1), 0);
-  const total = grades.reduce((sum, g) => sum + (g.weight ?? 1), 0);
-  return Math.round((weighted / total) * 10) / 10;
 }

@@ -5,10 +5,10 @@ import { add, db, G, json, now, problem, seedAccount } from '../store';
 import type { MockContext } from './auth';
 
 /**
- * Materiais e notas de turma no mock do gestor, com as mesmas regras do backend: o professor só mexe nas suas
- * atribuições (o ADMIN em todas, o coordenador só lê), os destinatários têm de estar matriculados, a nota cabe na cotação.
+ * Materiais de turma no mock do gestor, com as mesmas regras do backend: o professor só mexe nas suas
+ * atribuições (o ADMIN em todas, o coordenador só lê), os destinatários têm de estar matriculados.
  */
-G.__kixiMock.classwork ??= { materials: [], assessments: [], files: [], seq: 0, rosterSeeded: false };
+G.__kixiMock.classwork ??= { materials: [], files: [], seq: 0, rosterSeeded: false };
 const cw = G.__kixiMock.classwork;
 const nextId = () => ++cw.seq;
 
@@ -88,20 +88,6 @@ function materialDraft(b: any, roster: any[]) {
   return { title, note, audience: b.audience, links, fileIds, recipients };
 }
 
-function assessmentView(a: any, withGrades: boolean) {
-  const as = db['teaching-assignments'].find((x) => x.id === a.assignmentId);
-  const roster = as ? students(as) : [];
-  const grades = a.grades.map((g) => ({ accountId: g.accountId, name: nameOf(g.accountId), score: g.score, comment: g.comment, gradedBy: nameOf(g.updatedBy), updatedAt: g.updatedAt })).sort((x, y) => x.name.localeCompare(y.name));
-  const avg = a.grades.length ? Math.round((a.grades.reduce((s, g) => s + (g.score / a.maxScore) * 100, 0) / a.grades.length) * 10) / 10 : null;
-  return {
-    id: a.id, assignmentId: a.assignmentId, classId: a.classId, className: classLabel(db.classes.find((c) => c.id === a.classId)), subjectId: a.subjectId, subjectName: db.subjects.find((s) => s.id === a.subjectId)?.name ?? '',
-    audience: a.audience, title: a.title, kind: a.kind, maxScore: a.maxScore, weight: a.weight, comment: a.comment, gradedCount: a.grades.length, studentCount: roster.length, averagePercent: avg,
-    grades: withGrades ? grades : [], createdByName: nameOf(a.createdBy), createdAt: a.createdAt, updatedAt: a.updatedAt,
-  };
-}
-
-const score2 = (v: any, max: number) => typeof v === 'number' && v >= 0 && v <= max && Math.round(v * 100) / 100 === v;
-
 /** Rotas do domínio «classwork» do mock; devolve `undefined` quando o pedido não é deste domínio. */
 export async function classworkRoutes({ method, path, url, auth, readBody }: MockContext): Promise<Response | undefined> {
   if (!path.startsWith('/api/v1/classwork')) return undefined;
@@ -155,25 +141,6 @@ export async function classworkRoutes({ method, path, url, auth, readBody }: Moc
     }
   }
 
-  // ---- avaliações ----
-  if (sub === '/assessments' && method === 'GET') {
-    const s = scopeOf(who, queryAssignment, false);
-    if (s.error) return s.error;
-    return json(200, cw.assessments.filter((x) => x.assignmentId === queryAssignment && !x.deletedAt).sort((x, y) => y.createdAt.localeCompare(x.createdAt)).map((x) => assessmentView(x, false)));
-  }
-  if (sub === '/assessments' && method === 'POST') return saveAssessment(null, who, readBody());
-  if ((m = sub.match(/^\/assessments\/(\d+)$/))) {
-    const a = cw.assessments.find((x) => x.id === Number(m[1]) && !x.deletedAt);
-    if (!a) return problem(404, 'Assessment not found');
-    if (method === 'GET') return scopeOf(who, a.assignmentId, false).error ?? json(200, assessmentView(a, true));
-    if (method === 'PUT') return saveAssessment(a, who, readBody());
-    if (method === 'DELETE') {
-      const s = scopeOf(who, a.assignmentId, true);
-      if (s.error) return s.error;
-      a.deletedAt = now();
-      return json(204);
-    }
-  }
   return problem(404, `No route for ${method} ${path}`);
 }
 
@@ -190,40 +157,4 @@ function saveMaterial(existing: any, who: any, b: any): Response {
   for (const f of claimed) f.materialId = material.id;
   Object.assign(material, { title: draft.title, note: draft.note, audience: draft.audience, links: draft.links, recipients: draft.recipients, updatedAt: now() });
   return json(existing ? 200 : 201, materialView(material));
-}
-
-function saveAssessment(existing: any, who: any, b: any): Response {
-  const s = scopeOf(who, existing ? existing.assignmentId : Number(b.assignmentId), true);
-  if (s.error) return s.error;
-  const title = String(b.title ?? '').trim();
-  if (!title || title.length > 160) return problem(400, 'The title is required and can have at most 160 characters');
-  if (!['TESTE', 'TRABALHO', 'PARTICIPACAO', 'OUTRO'].includes(b.kind)) return problem(400, 'kind must be one of [TESTE, TRABALHO, PARTICIPACAO, OUTRO]');
-  if (!['CLASS', 'STUDENTS'].includes(b.audience)) return problem(400, 'audience must be CLASS or STUDENTS');
-  const max = b.maxScore;
-  if (typeof max !== 'number' || max <= 0 || max > 1000) return problem(400, 'The maximum score must be between 0.01 and 1000, with at most 2 decimals');
-  if (b.weight != null && !(typeof b.weight === 'number' && b.weight > 0 && b.weight <= 100)) return problem(400, 'The weight must be a percentage between 0.01 and 100');
-  const roster = students(s.a);
-  const entries = new Map();
-  for (const g of b.grades ?? []) {
-    if (!roster.some((r) => r.accountId === g.accountId)) return problem(400, 'Some students do not belong to this class');
-    if (!score2(g.score, max)) return problem(400, `A grade must be between 0 and the maximum score (${max}) with at most 2 decimals`);
-    entries.set(g.accountId, { accountId: g.accountId, score: g.score, comment: String(g.comment ?? '').trim() || null });
-  }
-  if (b.sameScore != null) {
-    if (b.audience !== 'CLASS') return problem(400, 'sameScore only applies to a whole class');
-    if (!score2(b.sameScore, max)) return problem(400, `A grade must be between 0 and the maximum score (${max}) with at most 2 decimals`);
-    for (const r of roster) if (!entries.has(r.accountId)) entries.set(r.accountId, { accountId: r.accountId, score: b.sameScore, comment: null });
-  }
-  if (!existing && entries.size === 0) return problem(400, 'Grade at least one student');
-  const a = existing ?? { id: nextId(), assignmentId: s.a.id, classId: s.a.classId, subjectId: s.a.subjectId, createdBy: who.accountId, createdAt: now(), grades: [] };
-  if (existing && a.grades.some((g) => g.score > max && !entries.has(g.accountId))) return problem(400, 'Some saved grades are above the new maximum score');
-  if (!existing) cw.assessments.push(a);
-  a.grades = a.grades.filter((g) => !(b.removeAccountIds ?? []).includes(g.accountId));
-  for (const e of entries.values()) {
-    const old = a.grades.find((g) => g.accountId === e.accountId);
-    if (old) Object.assign(old, { score: e.score, comment: e.comment, updatedBy: who.accountId, updatedAt: now() });
-    else a.grades.push({ ...e, gradedBy: who.accountId, updatedBy: who.accountId, updatedAt: now() });
-  }
-  Object.assign(a, { title, kind: b.kind, maxScore: max, weight: b.weight ?? null, comment: String(b.comment ?? '').trim() || null, audience: existing ? a.audience : b.audience, updatedAt: now() });
-  return json(existing ? 200 : 201, assessmentView(a, true));
 }

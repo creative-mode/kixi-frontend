@@ -1,7 +1,6 @@
-/** Contrato dos materiais e das notas de turma (backend `/api/v1/classwork`). */
+/** Contrato dos materiais de turma (backend `/api/v1/classwork`). */
 
 export type Audience = 'CLASS' | 'STUDENTS';
-export type AssessmentKind = 'TESTE' | 'TRABALHO' | 'PARTICIPACAO' | 'OUTRO';
 
 export interface Assignment {
   id: number;
@@ -44,40 +43,4 @@ export interface MaterialPayload {
   studentIds: number[];
   links: LinkItem[];
   fileIds: number[];
-}
-
-export interface GradeEntry { accountId: number; score: number; comment: string | null }
-export interface GradeRow { accountId: number; name: string; score: number; comment: string | null; gradedBy: string; updatedAt: string }
-
-export interface Assessment {
-  id: number;
-  assignmentId: number;
-  className: string;
-  subjectName: string;
-  audience: Audience;
-  title: string;
-  kind: AssessmentKind;
-  maxScore: number;
-  weight: number | null;
-  comment: string | null;
-  gradedCount: number;
-  studentCount: number;
-  averagePercent: number | null;
-  grades: GradeRow[];
-  createdByName: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface AssessmentPayload {
-  assignmentId: number;
-  title: string;
-  kind: AssessmentKind;
-  maxScore: number;
-  weight: number | null;
-  comment: string | null;
-  audience: Audience;
-  sameScore: number | null;
-  grades: GradeEntry[];
-  removeAccountIds: number[];
 }
