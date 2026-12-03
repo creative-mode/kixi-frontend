@@ -19,8 +19,9 @@ No PowerShell, use `$env:KIXI_MOCK='true'; npm run dev`; no `cmd.exe`, use
 | --- | --- |
 | `/entrar`, `/cadastro` | Entrar e criar conta, com painel de apresentação em ecrãs largos |
 | `/onboarding` | Ligar à escola (opcional): o código de matrícula, para a conta que ainda não está matriculada |
-| `/inicio` | Feed da turma: simulação em curso, publicar, publicações com Útil, comentários e guardar; painel com temas a rever, turma e próximas provas |
-| `/provas` | Lista de provas com pesquisa, filtro por disciplina, estado e carregar prova |
+| `/inicio` | Com turma, as abas «Turma» (feed da escola: publicar, aplaudir, comentar) e «Para ti» (feed recomendado, `?feed=para-ti`); sem turma, só o «Para ti» com um convite discreto para se ligar à escola. Cada item recomendado diz porquê |
+| `/provas` | Só da escola do aluno: enunciados (filtros de disciplina, tipo e ano; `scope=school`) e salas de prova. Sem escola mostra o convite para se ligar e o caminho para Explorar e para o treino livre |
+| `/pesquisa` | Pesquisa e Explorar: enunciados de TODAS as escolas (filtros de escola, ano, tipo e disciplina), escolas, professores e alunos |
 | `/prova/[id]` | Sala de prova real: começa ou retoma a tentativa, cronómetro do servidor, enunciado com imagens, caixa de resposta aberta, mapa de questões e entrega com confirmação |
 | `/resultado` | Nota, respostas certas, domínio por tema e questões a rever |
 | `/ranking` | A turma: média por aluno (turma, escola ou amigos) |

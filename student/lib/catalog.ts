@@ -58,6 +58,9 @@ export interface CatalogFilters {
   examType?: string;
   schoolYearId?: number | null;
   institutionId?: number | null;
+  /** `school`: só a escola do aluno, decidida pelo servidor (a aba «Provas»). `all`: todas as escolas
+   *  (Pesquisa). Sem valor, o servidor mantém a escola do aluno por omissão. */
+  scope?: 'school' | 'all';
   page?: number;
   size?: number;
 }
@@ -128,6 +131,7 @@ export async function getCatalog(
     examType: filters.examType || undefined,
     schoolYearId: filters.schoolYearId ?? undefined,
     institutionId: filters.institutionId ?? undefined,
+    scope: filters.scope,
     page: filters.page ?? 0,
     size,
   });

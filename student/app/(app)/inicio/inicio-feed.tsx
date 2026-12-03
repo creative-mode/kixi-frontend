@@ -27,6 +27,7 @@ export function InicioFeed({
   authors = {},
   conversations = {},
   feedError,
+  tabs,
 }: {
   myAccountId: number | null;
   classId: number | null;
@@ -35,6 +36,8 @@ export function InicioFeed({
   /** As conversas das primeiras publicações, já lidas no servidor: o painel abre sem ir à rede. */
   conversations?: Record<number, PostComment[]>;
   feedError?: string | null;
+  /** As abas «Turma» / «Para ti», desenhadas pela página: só quem tem turma as tem. */
+  tabs?: React.ReactNode;
 }) {
   const me = useMe();
   // As páginas seguintes ficam ao lado da primeira: a lista do servidor continua a ser a
@@ -118,6 +121,7 @@ export function InicioFeed({
   return (
     <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-3 pb-24 md:gap-5 md:px-0 md:pt-7 md:pb-10">
       <h1 className="sr-only">Início</h1>
+      {tabs}
       {classId && (
         <>
           <Link href="/publicar" data-feed-composer className="hidden items-center gap-3 rounded-full md:flex border border-[#e9ebe7] bg-white px-3.5 py-3 text-[#121c15] no-underline">

@@ -79,9 +79,11 @@ export async function createPost(
   type: PostType,
   content: string,
   title?: string,
+  sharePublicly = false,
 ): Promise<Result<FeedPost>> {
   // O backend lê o enum pelo nome ('DOUBT'); as respostas é que trazem o valor em minúsculas.
-  return apiPost<FeedPost>('/feed/posts', { type: type.toUpperCase(), classId, content, title: title || undefined });
+  // `sharePublicly`: o autor escolheu partilhar com todo o Kixi (kixi#674); sem isso a publicação fica na escola.
+  return apiPost<FeedPost>('/feed/posts', { type: type.toUpperCase(), classId, content, title: title || undefined, sharePublicly: sharePublicly || undefined });
 }
 
 /** Publica uma publicação construída por blocos. O backend guarda o resumo em `content`. */
@@ -90,8 +92,9 @@ export async function createBuiltPost(
   type: BuiltKind,
   blocks: PostBlock[],
   title?: string,
+  sharePublicly = false,
 ): Promise<Result<FeedPost>> {
-  return apiPost<FeedPost>('/feed/posts', { type: type.toUpperCase(), classId, title: title || undefined, blocks });
+  return apiPost<FeedPost>('/feed/posts', { type: type.toUpperCase(), classId, title: title || undefined, blocks, sharePublicly: sharePublicly || undefined });
 }
 
 /** Publica o resultado de uma simulação terminada, com uma reflexão opcional.

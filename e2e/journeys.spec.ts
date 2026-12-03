@@ -942,7 +942,7 @@ test.describe('jornadas críticas do Kixi', () => {
     await expect(page).toHaveURL(/\/aluno\/inicio/);
     await expect(page.getByRole('region', { name: 'Ligar à escola' })).toBeVisible();
     await page.goto('/aluno/provas?aba=salas');
-    await expect(page.getByText('As salas de prova são da tua escola')).toBeVisible();
+    await expect(page.getByText('As provas e salas são da tua escola')).toBeVisible();
     await page.getByRole('link', { name: 'Ligar à escola' }).click();
     await expect(page).toHaveURL(/\/aluno\/onboarding/);
     await expect(page.getByRole('link', { name: 'Agora não' })).toBeVisible();
@@ -1080,8 +1080,9 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     // Criar conta não pede o código da escola: o aluno cai no início e simula sem vínculo.
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
-    await page.goto('/aluno/provas');
-    await page.getByRole('link', { name: 'Ver a prova' }).first().click();
+    // Sem escola, as provas da escola não existem: os enunciados descobrem-se em Pesquisa (kixi#888).
+    await page.goto('/aluno/pesquisa?aba=enunciados');
+    await page.getByRole('region', { name: /Enunciados/ }).getByRole('link').first().click();
     await page.getByRole('link', { name: 'Começar a simulação', exact: true }).click();
     await expect(page).toHaveURL(/\/aluno\/prova\/\d+/);
     await page.getByRole('button', { name: 'Começar', exact: true }).click();
@@ -1119,8 +1120,9 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     // Criar conta não pede o código da escola: o aluno cai no início e simula sem vínculo.
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
-    await page.goto('/aluno/provas');
-    await page.getByRole('link', { name: 'Ver a prova' }).first().click();
+    // Sem escola, as provas da escola não existem: os enunciados descobrem-se em Pesquisa (kixi#888).
+    await page.goto('/aluno/pesquisa?aba=enunciados');
+    await page.getByRole('region', { name: /Enunciados/ }).getByRole('link').first().click();
     await page.getByRole('link', { name: 'Começar a simulação', exact: true }).click();
     await expect(page).toHaveURL(/\/aluno\/prova\/\d+/);
     await page.getByRole('button', { name: 'Começar', exact: true }).click();
@@ -1208,8 +1210,9 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     // Criar conta não pede o código da escola: o aluno cai no início e simula sem vínculo.
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
-    await page.goto('/aluno/provas');
-    await page.getByRole('link', { name: 'Ver a prova' }).first().click();
+    // Sem escola, as provas da escola não existem: os enunciados descobrem-se em Pesquisa (kixi#888).
+    await page.goto('/aluno/pesquisa?aba=enunciados');
+    await page.getByRole('region', { name: /Enunciados/ }).getByRole('link').first().click();
     await page.getByRole('link', { name: 'Começar a simulação', exact: true }).click();
     await expect(page).toHaveURL(/\/aluno\/prova\/\d+/);
     await page.getByRole('button', { name: 'Começar', exact: true }).click();
