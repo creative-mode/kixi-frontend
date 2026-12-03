@@ -61,6 +61,7 @@ export default async function TurmaPage() {
       <div role="tablist" aria-label="Secções da turma" className="mt-[18px] flex gap-7 border-b border-[#eef0ec]">
         {tab('duvidas', '/turma', 'Dúvidas', true)}
         {tab('medias', '/ranking', 'Médias', false)}
+        {tab('materiais', '/materiais', 'Materiais', false)}
       </div>
       {body}
     </div>
