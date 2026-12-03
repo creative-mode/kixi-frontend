@@ -47,7 +47,7 @@ export default async function NotificacoesPage() {
         <h1 className="m-0 text-[26px] font-extrabold tracking-[-0.02em]">Notificações</h1>
         <MarcarLidas disabled={unreadCount === 0} />
       </div>
-      <Link href="/avisos" className="mt-1 w-fit text-sm font-bold text-primary no-underline">Ver os avisos da escola</Link>
+      <Link href="/avisos" className="-mt-1 inline-flex min-h-10 w-fit items-center text-sm font-bold text-primary no-underline">Ver os avisos da escola</Link>
       {items.length === 0 && <p className="mt-6 text-[15px] text-[#617066]">Não tens notificações por agora.</p>}
       {novas.length > 0 && (<><h2 className="lbl mt-6 mb-2">Novas</h2>{novas.map((n) => <Item key={n.key} n={n} />)}</>)}
       {antigas.length > 0 && (<><h2 className="lbl mt-6 mb-2">Anteriores</h2>{antigas.map((n) => <Item key={n.key} n={n} />)}</>)}

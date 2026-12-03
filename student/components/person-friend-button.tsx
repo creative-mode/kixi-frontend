@@ -43,10 +43,10 @@ export function PersonFriendButton({ accountId, friend }: { accountId: number; f
         </Button>
       ) : friend?.incoming ? (
         <div className="flex gap-2">
-          <Button className={base} aria-label="Aceitar pedido de amizade" disabled={pending} onClick={() => run(() => acceptFriendAction(friend.friendshipId), 'Adicionado aos amigos')}>
+          <Button className={`${base} flex-1 min-w-0`} aria-label="Aceitar pedido de amizade" disabled={pending} onClick={() => run(() => acceptFriendAction(friend.friendshipId), 'Adicionado aos amigos')}>
             <Ico name="check" size={24} />Aceitar
           </Button>
-          <Button variant="outline" size="icon" className="size-12" disabled={pending} onClick={() => run(() => removeFriendAction(friend.friendshipId))} aria-label="Recusar pedido" title="Recusar">
+          <Button variant="outline" size="icon" className="size-12 shrink-0" disabled={pending} onClick={() => run(() => removeFriendAction(friend.friendshipId))} aria-label="Recusar pedido" title="Recusar">
             <Ico name="x" size={22} />
           </Button>
         </div>

@@ -109,7 +109,7 @@ export function Shell({ children, rail, landingOrigin, unread = 0, unreadCorrect
       <div className="flex min-w-0 flex-1 flex-col md:flex-[999_1_560px]">
         {/* Telemóvel: a nave, o sino e o avatar, que abre o menu da conta (perfil, privacidade, cookies, terminar sessão). */}
         <header className={cn('sticky top-0 z-20 flex items-center gap-1 bg-white pt-2 pr-3 pl-5 md:hidden', focusMobile && 'hidden')}>
-          <Link href="/inicio" aria-label="Kixi, início" className="mr-auto grid min-h-12 place-items-center py-1">
+          <Link href="/inicio" aria-label="Kixi, início" className="mr-auto grid min-h-12 min-w-12 place-items-center py-1">
             <svg viewBox="0 0 24 20" width="34" height="28" shapeRendering="crispEdges" aria-hidden="true"><path d={SHIP} fill="#1f5a2c" /></svg>
           </Link>
           <Link href="/notificacoes" data-press aria-label={unread > 0 ? `Notificações, ${unread} novas` : 'Notificações'} className="relative grid size-12 place-items-center rounded-full text-[#121c15]">
