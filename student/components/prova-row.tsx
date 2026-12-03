@@ -28,7 +28,7 @@ function State({ item }: { item: CatalogItem }) {
 /** Uma prova da lista: ícone com a disciplina, título, uma linha de contexto e o estado. Abre o detalhe (#19), não a sala. */
 export function ProvaRow({ item, action, withSchool = false }: { item: CatalogItem; /** O que o clique faz, para leitores de ecrã. */ action: string; withSchool?: boolean }) {
   return (
-    <Link prefetch={false} href={`/prova/${item.id}/detalhe`} className="flex items-center gap-3.5 rounded-2xl border bg-card px-3.5 py-3 outline-none transition-colors hover:bg-secondary/60 focus-visible:ring-[3px] focus-visible:ring-ring/40">
+    <Link prefetch={false} href={`/prova/${item.id}/detalhe`} className="flex min-w-0 items-center gap-3.5 rounded-2xl border bg-card px-3.5 py-3 outline-none transition-colors hover:bg-secondary/60 focus-visible:ring-[3px] focus-visible:ring-ring/40">
       <span className="sr-only">{action}: </span>
       <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-[15px] font-extrabold text-accent-foreground">{initialsOf(item.subject ?? item.title)}</span>
       <span className="min-w-0 flex-1">
