@@ -224,7 +224,7 @@ test('aluno: Provas só tem a escola do aluno e a lista geral está em Pesquisa 
   await page.goto('/aluno/inicio');
   await page.getByRole('link', { name: 'Para ti' }).click();
   await expect(page).toHaveURL(/feed=para-ti/);
-  await expect(page.locator('[data-reason]').first().or(page.getByText('Ainda não há sugestões para ti'))).toBeVisible();
+  await expect(page.locator('[data-post-id], [data-statement-suggestion]').first().or(page.getByText('Ainda não há sugestões para ti'))).toBeVisible();
 });
 
 test('aluno: «Doar um enunciado» vive no menu da conta e não em Provas (#762)', async ({ page }) => {
