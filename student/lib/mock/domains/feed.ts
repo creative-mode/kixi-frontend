@@ -1,5 +1,6 @@
 import { toLocalDateTime } from '../simulation';
 
+import { claimMock } from '../attachments';
 import { acceptAnswer, conversation } from '../feed-comments';
 import { deleteComment, deletePost, editComment, editPost } from '../feed-edit';
 import { payloadOf, problemOf, summaryOf as blocksSummary, type BuiltKind, type PostBlock } from '../../post-blocks';
@@ -163,6 +164,9 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
       ...(blocks.length > 0 ? { blocks } : {}),
       ...(simulation ? { simulation } : {}),
     };
+    const claimed = claimMock(account.id, post.id, body.attachmentIds, body.links);
+    if ('error' in claimed) { db.nextPost--; return problem(claimed.error.startsWith('An attachment') ? 404 : 400, claimed.error); }
+    if (claimed.length > 0) post.attachments = claimed;
     db.posts.unshift(post);
     return json({ ...post, hasReacted: false }, 201);
   }

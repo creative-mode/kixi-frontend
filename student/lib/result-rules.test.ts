@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   aguardaCorrecao,
+  aguardaRevisao,
   calculateScoreBreakdown,
   contagemDeCertas,
   compareWithPrevious,
@@ -320,4 +321,12 @@ test('abertas sem nenhuma corrigida dizem «a aguardar», não «0/0»', () => {
   const b = calculateScoreBreakdown([q({ questionId: 1, options: [{ id: 1, optionText: 'a' }], maxScore: 5, scoreObtained: 5 }), q({ questionId: 2, maxScore: 10, scoreObtained: null })]);
   assert.equal(b.openMax, 0);
   assert.equal(b.openPendingMax, 10);
+});
+
+test('com uma dissertativa por rever a prova corrigida não se mostra', () => {
+  const aberta = q({ questionId: 3, answerText: 'texto', reviewStatus: 'PENDING_REVIEW' });
+  const revista = q({ questionId: 4, answerText: 'texto', reviewStatus: 'REVIEWED', isCorrect: true });
+  assert.equal(aguardaRevisao({ questions: [revista, aberta] }), true);
+  assert.equal(aguardaRevisao({ questions: [revista] }), false);
+  assert.equal(aguardaRevisao({ questions: [] }), false);
 });

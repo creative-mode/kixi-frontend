@@ -7,7 +7,7 @@ import { BACKEND } from './session';
 import { apiPost, authHeaders, problem } from './api';
 import { MOCK } from './mock/backend';
 import { payloadOf, problemOf, type BlockDraft, type BuiltKind } from './post-blocks';
-import { createBuiltPost, createPost, createSimulationPost, acceptComment, addComment, getFeed, loadAuthors, reportPost, setReaction, updatePost, deletePost, updateComment, deleteComment, type FeedPost, type PostComment, type PostType } from './feed';
+import { createBuiltPost, createPost, createSimulationPost, acceptComment, addComment, getFeed, loadAuthors, reportPost, setReaction, updatePost, deletePost, updateComment, deleteComment, type FeedPost, type PostComment, type PostType, type AttachmentsPayload } from './feed';
 import { canPublish, canPublishReflection, type FeedAuthor } from './feed-rules';
 import { FEED_PAGE_SIZE } from './feed-pagination';
 import { getRecommended, RECOMMENDED_PAGE_SIZE, type RecommendedItem } from './recommended';
@@ -59,11 +59,12 @@ export async function publishPostAction(
   type: PostType,
   content: string,
   sharePublicly = false,
+  attachments?: AttachmentsPayload,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   if (!canPublish(content)) {
     return { ok: false, message: 'Escreve pelo menos 5 caracteres.' };
   }
-  const result = await createPost(classId, type, content.trim(), undefined, sharePublicly);
+  const result = await createPost(classId, type, content.trim(), undefined, sharePublicly, attachments);
   if (!result.ok) return { ok: false, message: result.message };
   forgetVisitedPages();
   return { ok: true };
@@ -153,11 +154,12 @@ export async function publishBuiltPostAction(
   title: string,
   drafts: BlockDraft[],
   sharePublicly = false,
+  attachments?: AttachmentsPayload,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const blocks = payloadOf(drafts);
   const invalid = problemOf(kind, title, blocks);
   if (invalid) return { ok: false, message: invalid };
-  const result = await createBuiltPost(classId, kind, blocks, title.trim(), sharePublicly);
+  const result = await createBuiltPost(classId, kind, blocks, title.trim(), sharePublicly, attachments);
   if (!result.ok) {
     return { ok: false, message: result.status === 429 ? 'Estás a publicar depressa demais. Espera um minuto e tenta de novo.' : result.message };
   }

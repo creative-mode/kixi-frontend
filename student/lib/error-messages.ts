@@ -40,6 +40,16 @@ const FEED: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Pessoa não encontrada/i, () => 'Não foi possível concluir. Esta pessoa já não está disponível.'],
   [/^You cannot block yourself/i, () => 'Não podes bloquear-te a ti.'],
   [/^Could not update the block state/i, () => 'O bloqueio mudou entretanto. Atualiza a página e tenta de novo.'],
+  // Anexos das publicações (kixi#678): o tipo recusado diz a causa, para o aluno saber o que enviar em vez.
+  [/^Files with macros/i, () => 'Ficheiros com macros não são aceites. Guarda o documento sem macros.'],
+  [/contains a program or a script/i, () => 'O zip tem um programa ou um script lá dentro, e isso não se pode partilhar.'],
+  [/^The PDF carries script/i, () => 'O PDF tem script ou ficheiros embutidos. Envia fotos das páginas ou um PDF simples.'],
+  [/^This file type is not accepted|^Only MP4, MOV and WebM|^The file is empty or too small|^The zip /i, () => 'Este tipo de ficheiro não é aceite. Envia uma imagem, um vídeo (MP4, MOV ou WebM), um PDF, um documento Office ou OpenDocument, um zip, um txt ou um csv.'],
+  [/^The file is larger than (\d+) MB/i, (m) => `O ficheiro tem de ter no máximo ${m[1]} MB.`],
+  [/^Publish or remove the files you already sent/i, () => 'Tens ficheiros enviados à espera. Publica ou retira alguns antes de enviar mais.'],
+  [/^An attachment was not found|^An attachment was already used/i, () => 'Um dos anexos já não está disponível. Retira-o e envia o ficheiro outra vez.'],
+  [/^A post has at most \d+ (attachments|images|links)/i, () => 'Passaste o limite de anexos de uma publicação.'],
+  [/^A link must/i, () => 'Um dos links não é válido. Usa um endereço http:// ou https:// de um site público.'],
   // Enunciado de uma prova por terminar (kixi#659): as perguntas e opções, e a simulação ou o treino que as usam, abrem no fim.
   [/prova que ainda não terminou/i, () => EMBARGO],
 ];

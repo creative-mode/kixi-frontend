@@ -5,6 +5,8 @@ import { apiGet } from './api';
 import { getBadges } from './stats';
 import { parseServerTime } from './exam-rules';
 import { getFeed, getComments } from './feed';
+import { getMyGrades, getMyMaterials } from './classwork';
+import { scoreLabel } from './classwork-rules';
 import { correctionNoticeOf } from './correction-notice';
 import { listInvitations } from './exam-room';
 import { listSimulationsResult } from './exam';
@@ -17,7 +19,7 @@ import { getMyNotices } from './notices';
 
 export interface Notification {
   key: string;
-  kind: 'reply' | 'badge' | 'result' | 'correction' | 'notice';
+  kind: 'reply' | 'badge' | 'result' | 'correction' | 'notice' | 'material' | 'grade';
   /** Quem fez, quando há uma pessoa (resposta à tua pergunta). */
   who: string | null;
   text: string;
@@ -91,10 +93,12 @@ async function notasDoMotor(me: Me, sims: RawSimulation[]): Promise<NotasDoMotor
  * lido». Uma fonte que falha fica de fora em vez de levar as outras.
  */
 export const loadNotifications = cache(async (me: Me, withReplies = true, comNotasDoMotor = false): Promise<Notifications> => {
-  const [readAt, badges, sims, avisos] = await Promise.all([
+  const [readAt, badges, sims, materials, grades, avisos] = await Promise.all([
     readAtOf(),
     getBadges().catch(() => []),
     listSimulationsResult().then((r) => (r.ok ? r.data : [])),
+    getMyMaterials().then((r) => (r.ok ? r.data : [])).catch(() => []),
+    getMyGrades().then((r) => (r.ok ? r.data : [])).catch(() => []),
     getMyNotices().then((r) => (r.ok ? r.data.items : []), () => []),
   ]);
   const notas = comNotasDoMotor ? await notasDoMotor(me, sims) : null;
@@ -107,6 +111,13 @@ export const loadNotifications = cache(async (me: Me, withReplies = true, comNot
   }
   for (const b of badges) {
     items.push({ key: `badge-${b.code}-${b.unlockedAt}`, kind: 'badge', who: null, text: `Desbloqueaste a medalha ${b.name}`, href: '/perfil', at: b.unlockedAt });
+  }
+  // Materiais e notas que um professor deu ao aluno: a data do registo diz se já foi vista.
+  for (const m of materials) {
+    items.push({ key: `material-${m.id}`, kind: 'material', who: m.authorName, text: `partilhou «${m.title}» em ${m.subjectName}`, href: '/materiais', at: m.createdAt });
+  }
+  for (const g of grades) {
+    items.push({ key: `grade-${g.id}-${g.gradedAt}`, kind: 'grade', who: g.teacherName, text: `deu-te ${scoreLabel(g.score, g.maxScore)} em «${g.title}» (${g.subjectName})`, href: '/materiais?aba=notas', at: g.gradedAt });
   }
   for (const s of sims) {
     // #793: quando a correção fica pronta, a notificação da entrega dá lugar à da
