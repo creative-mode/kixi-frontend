@@ -13,10 +13,11 @@ import { correcaoDaSimulacao, correcaoLigada } from './schoolops/correcao';
 import { eSimulacaoLivre, escalaDaNota } from './schoolops/correcao-rules';
 import type { RawSimulation } from './performance-rules';
 import type { Me } from './types';
+import { getMyNotices } from './notices';
 
 export interface Notification {
   key: string;
-  kind: 'reply' | 'badge' | 'result' | 'correction';
+  kind: 'reply' | 'badge' | 'result' | 'correction' | 'notice';
   /** Quem fez, quando há uma pessoa (resposta à tua pergunta). */
   who: string | null;
   text: string;
@@ -90,14 +91,20 @@ async function notasDoMotor(me: Me, sims: RawSimulation[]): Promise<NotasDoMotor
  * lido». Uma fonte que falha fica de fora em vez de levar as outras.
  */
 export const loadNotifications = cache(async (me: Me, withReplies = true, comNotasDoMotor = false): Promise<Notifications> => {
-  const [readAt, badges, sims] = await Promise.all([
+  const [readAt, badges, sims, avisos] = await Promise.all([
     readAtOf(),
     getBadges().catch(() => []),
     listSimulationsResult().then((r) => (r.ok ? r.data : [])),
+    getMyNotices().then((r) => (r.ok ? r.data.items : []), () => []),
   ]);
   const notas = comNotasDoMotor ? await notasDoMotor(me, sims) : null;
   const items: Omit<Notification, 'unread'>[] = [];
 
+  // Avisos da escola: o «lido» vem do servidor (abriu o aviso, ou «Marcar tudo como lido» depois de emitido).
+  const avisoLido = new Set(avisos.filter((a) => a.read).map((a) => `aviso-${a.id}`));
+  for (const a of avisos) {
+    items.push({ key: `aviso-${a.id}`, kind: 'notice', who: null, text: `Aviso de ${a.institutionName}: ${a.title}`, href: '/avisos', at: a.createdAt });
+  }
   for (const b of badges) {
     items.push({ key: `badge-${b.code}-${b.unlockedAt}`, kind: 'badge', who: null, text: `Desbloqueaste a medalha ${b.name}`, href: '/perfil', at: b.unlockedAt });
   }
@@ -143,7 +150,7 @@ export const loadNotifications = cache(async (me: Me, withReplies = true, comNot
   const stamped = items
     .map((i) => ({ ...i, ts: parseServerTime(i.at) || 0 }))
     .sort((a, b) => b.ts - a.ts)
-    .map(({ ts, ...i }) => ({ ...i, unread: ts > readAt }));
+    .map(({ ts, ...i }) => ({ ...i, unread: i.kind === 'notice' ? !avisoLido.has(i.key) : ts > readAt }));
   return {
     items: stamped,
     unreadCount: stamped.filter((i) => i.unread).length,

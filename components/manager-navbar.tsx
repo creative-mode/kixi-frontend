@@ -13,6 +13,7 @@ import {
   PanelLeftOpen,
   FilePen,
   ClipboardCheck,
+  Megaphone,
   Building2,
   CalendarCheck,
   FileSpreadsheet,
@@ -46,6 +47,7 @@ type NavLink = { href: string; label: string; icon: LucideIcon };
 const allNavLinks: NavLink[] = [
   { href: "/", label: "Painel", icon: LayoutDashboard },
   { href: "/exam-rooms", label: "Salas de Prova", icon: DoorOpen },
+  { href: "/avisos", label: "Avisos", icon: Megaphone },
   { href: "/tarefas", label: "Tarefas das pautas", icon: ClipboardCheck },
   { href: "/planos", label: "Plano do trimestre", icon: CalendarCheck },
   { href: "/coordenacao", label: "Salas da instituição", icon: Building2 },
@@ -67,8 +69,8 @@ const allNavLinks: NavLink[] = [
 // Tem de bater com `teacherMayOpen` em lib/roles.ts: um link aqui fora dessa
 // lista mandava o professor de volta ao início.
 // O coordenador só vê o plano, as pautas e as salas da instituição (o proxy fecha o resto: `coordinatorMayOpen`).
-const COORDINATOR_HREFS = ["/planos", "/pautas", "/coordenacao", "/tarefas"];
-const TEACHER_HREFS = ["/desempenho", "/tarefas", "/planos", "/pautas", "/exam-rooms", "/statements", "/exam-builder", "/simulations", "/classes", "/moderacao/publicacoes"];
+const COORDINATOR_HREFS = ["/avisos", "/planos", "/pautas", "/coordenacao", "/tarefas"];
+const TEACHER_HREFS = ["/avisos", "/desempenho", "/tarefas", "/planos", "/pautas", "/exam-rooms", "/statements", "/exam-builder", "/simulations", "/classes", "/moderacao/publicacoes"];
 
 const teacherHomeLink: NavLink = { href: "/professor", label: "Início", icon: Home };
 
