@@ -29,6 +29,8 @@ async function reduzir(file: File): Promise<File> {
 export function FotoDePerfil({ name, initial, defaultValue }: { name: string; initial: string; defaultValue: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState(defaultValue);
+  // Com S3 o endereço guardado é uma referência que o browser não abre: mostra-se a própria foto escolhida.
+  const [previa, setPrevia] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +56,13 @@ export function FotoDePerfil({ name, initial, defaultValue }: { name: string; in
       form.append('file', envio);
       const res = await enviarFotoAction(form);
       if (res.error) setError(res.error);
-      else if (res.url) setUrl(res.url);
+      else if (res.url) {
+        setUrl(res.url);
+        setPrevia((antes) => {
+          if (antes) URL.revokeObjectURL(antes);
+          return URL.createObjectURL(envio);
+        });
+      }
     } catch {
       // O Next recusa o corpo antes de a action correr (500): sem isto o botão ficava preso em «a enviar».
       setError(MENSAGEM_FALHA_ENVIO);
@@ -68,9 +76,9 @@ export function FotoDePerfil({ name, initial, defaultValue }: { name: string; in
     <div className="grid gap-2">
       <div className="flex items-center gap-4">
         <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border bg-secondary text-lg font-bold text-muted-foreground">
-          {url ? (
+          {url && (previa ?? assetUrl(url, 192)) ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={assetUrl(url, 192)} alt="A tua foto" className="size-full object-cover" />
+            <img src={previa ?? assetUrl(url, 192)} alt="A tua foto" className="size-full object-cover" />
           ) : (
             initial
           )}

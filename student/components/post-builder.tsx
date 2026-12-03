@@ -68,6 +68,7 @@ function ImageField({ block, label, onChange }: { block: BlockDraft; label: stri
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [previa, setPrevia] = useState<string | null>(null);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -75,7 +76,13 @@ function ImageField({ block, label, onChange }: { block: BlockDraft; label: stri
     setError(null);
     const result = await uploadImage(file);
     setBusy(false);
-    if (result.url) onChange({ url: result.url });
+    if (result.url) {
+      onChange({ url: result.url });
+      setPrevia((antes) => {
+        if (antes) URL.revokeObjectURL(antes);
+        return URL.createObjectURL(file);
+      });
+    }
     else setError(result.error ?? 'Não foi possível enviar a imagem.');
     if (input.current) input.current.value = '';
   };
@@ -86,7 +93,7 @@ function ImageField({ block, label, onChange }: { block: BlockDraft; label: stri
       {block.url ? (
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={assetUrl(block.url, 96)} alt="" width={64} height={64} className="size-16 rounded-xl border border-border object-cover" />
+          <img src={previa ?? assetUrl(block.url, 96)} alt="" width={64} height={64} className="size-16 rounded-xl border border-border object-cover" />
           <div className="grid gap-1">
             <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary"><Check className="size-3.5" aria-hidden />Imagem pronta</span>
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'A enviar…' : 'Trocar a imagem'}</Button>

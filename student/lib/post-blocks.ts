@@ -99,7 +99,7 @@ export function draftsFromBlocks(blocks: readonly PostBlock[] | null | undefined
 }
 
 const IMAGE_URL = /^\/uploads\/images\/post\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(png|jpe?g|webp)$/i;
-export const isPostImage = (url: string | undefined): boolean => !!url && IMAGE_URL.test(url) && !url.includes('..');
+export const isPostImage = (url: string | undefined): boolean => !!url && (IMAGE_URL.test(url) || /^storage:\/\/images\/post\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(png|jpe?g|webp)$/i.test(url)) && !url.includes('..');
 
 const clean = (s: string | undefined) => (s ?? '').trim();
 

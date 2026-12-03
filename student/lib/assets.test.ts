@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assetUrl, pickWidth } from './assets.ts';
+import { assetUrl, isStorageRef, pickWidth } from './assets.ts';
 
 test('as imagens enviadas passam pelo prefixo do aluno', () => {
   assert.equal(assetUrl('/uploads/images/post/a.png'), '/aluno/uploads/images/post/a.png');
@@ -24,4 +24,12 @@ test('a largura escolhida cobre o ecrã de densidade 2 e nunca passa do máximo'
   assert.equal(pickWidth(25), 96);
   assert.equal(pickWidth(96), 192);
   assert.equal(pickWidth(5000), 1280);
+});
+
+test('uma referência de armazenamento (S3) guarda-se mas não se mostra', () => {
+  assert.equal(isStorageRef('storage://images/avatar/abc-123.png'), true);
+  assert.equal(isStorageRef('storage://images/post/abc.webp'), true);
+  assert.equal(isStorageRef('storage://questions/1/a.png'), false);
+  assert.equal(isStorageRef('storage://images/avatar/../x.png'), false);
+  assert.equal(assetUrl('storage://images/avatar/abc-123.png', 96), undefined);
 });

@@ -607,3 +607,12 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
+
+/* O viewer do form-js escreve «Select» no código (não passa pelo `translate`): esconde-se o texto e mostra-se o nosso. */
+.form-camunda .fjs-select-display.fjs-select-placeholder {
+  font-size: 0;
+}
+.form-camunda .fjs-select-display.fjs-select-placeholder::before {
+  content: 'Selecionar';
+  font-size: var(--font-size-input, 0.875rem);
+}
