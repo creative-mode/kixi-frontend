@@ -1,68 +1,44 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
-import { Alert } from '@/components/ui/alert';
-import { PostComposer } from '@/components/post-composer';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
-import { RefreshError } from '@/components/refresh-error';
-import { PostCard } from '@/components/post-card';
-import { UserAvatar } from '@/components/user-avatar';
-import { EmptyState } from '@/components/states';
-import { LinkSchoolCard } from '@/components/link-school-card';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { PostComposer } from '@/components/post-composer';
+import { RecommendedFeed } from '@/components/recommended-feed';
+import { UserAvatar } from '@/components/user-avatar';
+import { LinkSchoolCard } from '@/components/link-school-card';
 import { useMe } from '@/lib/me-context';
 import { fullName, photoUrl } from '@/lib/profile';
-import { loadFeedPageAction } from '@/lib/feed-actions';
-import { isLastFeedPage, mergeFeedPages } from '@/lib/feed-pagination';
-import type { FeedPost, PostComment } from '@/lib/feed';
+import type { FeedPost } from '@/lib/feed';
 import type { FeedAuthor } from '@/lib/feed-rules';
+import type { RecommendedItem } from '@/lib/recommended';
 
-/** O centro do início: o compositor e o feed da turma. Os dados vêm por props:
+/** O centro do início: o compositor e um só feed, o «Para ti», onde o algoritmo mistura as publicações dos colegas
+ *  e de outros alunos com enunciados sugeridos. A turma tem a sua secção própria (Turma). Os dados vêm por props:
  *  este ficheiro é cliente e tudo se lê no servidor, com o cookie da sessão (ver ./page.tsx). */
 export function InicioFeed({
   myAccountId,
   classId,
-  posts,
+  items,
   authors = {},
-  conversations = {},
-  feedError,
-  tabs,
+  hasMore,
+  error,
   notice,
 }: {
   myAccountId: number | null;
   classId: number | null;
-  posts: FeedPost[];
+  items: RecommendedItem[];
   authors?: Record<number, FeedAuthor>;
-  /** As conversas das primeiras publicações, já lidas no servidor: o painel abre sem ir à rede. */
-  conversations?: Record<number, PostComment[]>;
-  feedError?: string | null;
-  /** As abas «Turma» / «Para ti», desenhadas pela página: só quem tem turma as tem. */
-  tabs?: React.ReactNode;
+  hasMore: boolean;
+  error?: string | null;
   /** O aviso importante da escola, quando há (discreto, no topo). */
   notice?: React.ReactNode;
 }) {
   const me = useMe();
-  // As páginas seguintes ficam ao lado da primeira: a lista do servidor continua a ser a
-  // página 1, e o «Ver mais» só acrescenta o que ainda não está no ecrã.
-  const [extra, setExtra] = useState<FeedPost[]>([]);
-  const [moreAuthors, setMoreAuthors] = useState<Record<number, FeedAuthor>>({});
   // Otimistas do compositor do telemóvel: entram no topo na mesma sessão (#796).
   const [optimistic, setOptimistic] = useState<FeedPost[]>([]);
-  const [page, setPage] = useState(1);
-  const [end, setEnd] = useState(() => isLastFeedPage(posts.length));
-  const [moreError, setMoreError] = useState<string | null>(null);
-  const [loading, startLoading] = useTransition();
-  // O foco depois de eliminar: o cartão sai com o refresh, por isso o vizinho (ou o compositor,
-  // quando era o último) recebe o foco. Só se foca quando o cartão eliminado já saiu da lista:
-  // antes disso o nó do vizinho ainda vai ser trocado pelo refresh e o foco perder-se-ia.
-  const focusAfterDelete = useRef<{ deletedId: number; nextId: number | null } | null>(null);
-
-  const loaded = mergeFeedPages(posts, extra);
-  const shown = [...optimistic, ...loaded];
 
   // O botão flutuante só existe quando o compositor do topo sai da viewport (#796, revisão):
-  // na parte de cima da página o campo já está vendo e tapar publicações é a queixa original.
+  // na parte de cima da página o campo já está à vista e tapar publicações é a queixa original.
   const composerRef = useRef<HTMLDivElement>(null);
   const [composerVisible, setComposerVisible] = useState(true);
   useEffect(() => {
@@ -75,58 +51,11 @@ export function InicioFeed({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const pending = focusAfterDelete.current;
-    if (!pending || shown.some((p) => p.id === pending.deletedId)) return;
-    focusAfterDelete.current = null;
-    const card = pending.nextId != null ? document.querySelector<HTMLElement>(`[data-post-id="${pending.nextId}"]`) : null;
-    const cardTarget = card?.querySelector<HTMLElement>('button[aria-label^="Comentar"]') ?? card;
-    if (cardTarget) { cardTarget.focus(); return; }
-    const composers = Array.from(document.querySelectorAll<HTMLElement>('[data-feed-composer]'));
-    const visible = composers.find((el) => el.getClientRects().length > 0);
-    (visible ?? document.getElementById('conteudo'))?.focus();
-  }, [shown]);
-
-  // Depois de publicar, o servidor devolve uma página 1 nova. As páginas seguintes já não
-  // encaixam nela (a mais recente empurrou as outras), por isso voltam a ser pedidas.
-  const firstPageIds = posts.map((p) => p.id).join(',');
-  const seenFirstPage = useRef(firstPageIds);
-  useEffect(() => {
-    if (seenFirstPage.current === firstPageIds) return;
-    seenFirstPage.current = firstPageIds;
-    setExtra([]);
-    setOptimistic([]);
-    setPage(1);
-    setEnd(isLastFeedPage(posts.length));
-    setMoreError(null);
-  }, [firstPageIds, posts.length]);
-
-  /** Pede a página seguinte. Um erro deixa as publicações que já estão no ecrã e oferece
-   *  «Tentar de novo»; o fim só se sabe quando o servidor devolve menos do que uma página. */
-  const loadMore = () => {
-    if (!classId || loading || end) return;
-    setMoreError(null);
-    startLoading(async () => {
-      const result = await loadFeedPageAction(classId, page + 1, myAccountId).catch(() => ({
-        ok: false as const,
-        message: 'Não foi possível carregar mais publicações. Verifica a ligação e tenta de novo.',
-      }));
-      if (!result.ok) {
-        setMoreError(result.message);
-        return;
-      }
-      setExtra((current) => mergeFeedPages(current, result.posts));
-      setMoreAuthors((current) => ({ ...current, ...result.authors }));
-      setPage((current) => current + 1);
-      if (isLastFeedPage(result.posts.length)) setEnd(true);
-    });
-  };
   return (
     <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-3 pb-24 md:gap-5 md:px-0 md:pt-7 md:pb-10">
       <h1 className="sr-only">Início</h1>
       {notice}
-      {tabs}
-      {classId && (
+      {classId ? (
         <>
           <Link href="/publicar" data-feed-composer className="hidden items-center gap-3 rounded-full md:flex border border-border bg-white px-3.5 py-3 text-foreground no-underline">
             <UserAvatar name={fullName(me) || 'Aluno'} src={photoUrl(me)} size={44} />
@@ -138,57 +67,16 @@ export function InicioFeed({
             <PostComposer classId={classId} onOptimistic={(post) => setOptimistic((current) => [post, ...current])} onOptimisticFailed={(post) => setOptimistic((current) => current.filter((p) => p.id !== post.id))} />
           </div>
         </>
+      ) : (
+        <LinkSchoolCard
+          compact
+          title="Liga-te à tua escola"
+          message="Com o código de matrícula entras na tua turma e vês o ranking e as salas de prova. Entretanto, o Kixi sugere-te o que pode interessar."
+        />
       )}
 
-      {feedError ? (
-        <div><RefreshError title="Não foi possível carregar as publicações" message={feedError} /></div>
-      ) : !classId ? (
-        <LinkSchoolCard
-          title="O feed é da tua turma"
-          message="Liga-te à tua escola com o código de matrícula para veres e partilhares publicações com a turma. Entretanto, as simulações estão abertas."
-        />
-      ) : shown.length === 0 ? (
-        <EmptyState title="Ainda não há nada por aqui" message="Sê o primeiro a partilhar uma dúvida ou um tema com a turma." />
-      ) : (
-        <>
-          <section aria-label="Publicações" className="flex flex-col">
-          {shown.map((p) => (
-            <PostCard
-              key={p.id}
-              post={p}
-              author={moreAuthors[p.authorAccountId] ?? authors[p.authorAccountId]}
-              initialComments={conversations[p.id]}
-              myClassId={classId}
-              myAccountId={myAccountId}
-              myName={fullName(me)}
-              myPhoto={photoUrl(me)}
-              onDeleted={(nextId, deletedId) => {
-                focusAfterDelete.current = { deletedId, nextId };
-                // Quando o cartão veio de «Ver mais», a página 1 não muda e o refresh não o tira:
-                // sai já da lista local, que é o que faz o efeito de foco correr.
-                setExtra((list) => list.filter((p) => p.id !== deletedId));
-              }}
-            />
-          ))}
-          </section>
-          <div className="pb-2">
-            {moreError ? (
-              <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-3">
-                <span className="min-w-0 flex-1">{moreError}</span>
-                <Button type="button" variant="outline" size="sm" onClick={loadMore} disabled={loading}>
-                  Tentar de novo
-                </Button>
-              </Alert>
-            ) : end ? (
-              <p role="status" className="text-center text-sm text-muted-foreground">Não há mais publicações.</p>
-            ) : (
-              <Button type="button" variant="outline" className="w-full" onClick={loadMore} disabled={loading} aria-busy={loading}>
-                {loading ? <><Spinner />A carregar…</> : 'Ver mais'}
-              </Button>
-            )}
-          </div>
-        </>
-      )}
+      <RecommendedFeed myAccountId={myAccountId} items={items} authors={authors} hasMore={hasMore} error={error} own={optimistic} />
+
       {/* No telemóvel a porta para publicar do fundo existe quando o compositor sai do ecrã;
           com rótulo visível para não ser mais um «+» mudo por cima das publicações. */}
       {classId && !composerVisible && (

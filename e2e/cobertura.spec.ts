@@ -220,10 +220,9 @@ test('aluno: Provas só tem a escola do aluno e a lista geral está em Pesquisa 
   await expect(page.getByLabel('Escola', { exact: true })).toBeAttached();
   await expect(page.getByRole('heading', { name: /Enunciados/ })).toBeVisible();
 
-  // Com escola, o início tem as abas «Turma» e «Para ti»; o «Para ti» mostra o motivo de cada item.
+  // O início é um só feed (o «Para ti»): sem aba «Turma», que tem a sua secção própria.
   await page.goto('/aluno/inicio');
-  await page.getByRole('link', { name: 'Para ti' }).click();
-  await expect(page).toHaveURL(/feed=para-ti/);
+  await expect(page.getByRole('navigation', { name: 'Feed' })).toHaveCount(0);
   await expect(page.locator('[data-post-id], [data-statement-suggestion]').first().or(page.getByText('Ainda não há sugestões para ti'))).toBeVisible();
 });
 
