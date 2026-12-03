@@ -110,3 +110,9 @@ test('uma publicação simples abre como um bloco de texto com o conteúdo, para
   assert.equal(drafts[0].type, 'text');
   assert.equal(drafts[0].text, 'Como se resolve uma equação?');
 });
+
+test('isPostImage aceita a referência S3 de uma imagem de publicação e recusa as de outras áreas', () => {
+  assert.equal(isPostImage('storage://images/post/abc-123.png'), true);
+  assert.equal(isPostImage('storage://images/avatar/abc-123.png'), false);
+  assert.equal(isPostImage('storage://images/post/../x.png'), false);
+});
