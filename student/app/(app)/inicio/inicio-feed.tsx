@@ -28,6 +28,7 @@ export function InicioFeed({
   conversations = {},
   feedError,
   tabs,
+  notice,
 }: {
   myAccountId: number | null;
   classId: number | null;
@@ -38,6 +39,8 @@ export function InicioFeed({
   feedError?: string | null;
   /** As abas «Turma» / «Para ti», desenhadas pela página: só quem tem turma as tem. */
   tabs?: React.ReactNode;
+  /** O aviso importante da escola, quando há (discreto, no topo). */
+  notice?: React.ReactNode;
 }) {
   const me = useMe();
   // As páginas seguintes ficam ao lado da primeira: a lista do servidor continua a ser a
@@ -121,13 +124,14 @@ export function InicioFeed({
   return (
     <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-3 pb-24 md:gap-5 md:px-0 md:pt-7 md:pb-10">
       <h1 className="sr-only">Início</h1>
+      {notice}
       {tabs}
       {classId && (
         <>
-          <Link href="/publicar" data-feed-composer className="hidden items-center gap-3 rounded-full md:flex border border-[#e9ebe7] bg-white px-3.5 py-3 text-[#121c15] no-underline">
+          <Link href="/publicar" data-feed-composer className="hidden items-center gap-3 rounded-full md:flex border border-border bg-white px-3.5 py-3 text-foreground no-underline">
             <UserAvatar name={fullName(me) || 'Aluno'} src={photoUrl(me)} size={44} />
-            <span className="min-w-0 flex-1 truncate text-[15px] text-[#617066]">Partilha uma dúvida ou uma dica…</span>
-            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#1f5a2c] text-white"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg></span>
+            <span className="min-w-0 flex-1 truncate text-[15px] text-muted-foreground">Partilha uma dúvida ou uma dica…</span>
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-white"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg></span>
           </Link>
           {/* #796 no telemóvel: o campo «Partilha…» existe no topo, como no md+. */}
           <div ref={composerRef} className="md:hidden" data-feed-composer tabIndex={-1} aria-label="Compositor de publicações">
@@ -147,7 +151,7 @@ export function InicioFeed({
         <EmptyState title="Ainda não há nada por aqui" message="Sê o primeiro a partilhar uma dúvida ou um tema com a turma." />
       ) : (
         <>
-          <section className="flex flex-col md:rounded-[20px] md:border md:border-[#e9ebe7] md:bg-white md:px-6 md:py-1">
+          <section aria-label="Publicações" className="flex flex-col">
           {shown.map((p) => (
             <PostCard
               key={p.id}
@@ -188,7 +192,7 @@ export function InicioFeed({
       {/* No telemóvel a porta para publicar do fundo existe quando o compositor sai do ecrã;
           com rótulo visível para não ser mais um «+» mudo por cima das publicações. */}
       {classId && !composerVisible && (
-        <Link href="/publicar" aria-label="Criar publicação" data-press className="fixed right-4 bottom-[calc(84px+var(--ck-banner-h,0px))] z-20 flex h-12 items-center gap-2 rounded-full bg-[#1f5a2c] px-4 text-[14px] font-semibold text-white shadow-[0_6px_18px_rgba(18,28,21,.25)] md:hidden">
+        <Link href="/publicar" aria-label="Criar publicação" data-press className="fixed right-4 bottom-[calc(84px+var(--ck-banner-h,0px))] z-20 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-[14px] font-semibold text-white shadow-[0_6px_18px_rgba(18,28,21,.25)] md:hidden">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           <span>Criar publicação</span>
         </Link>

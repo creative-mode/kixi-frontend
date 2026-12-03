@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
+import { ProvaRow } from '@/components/prova-row';
 import { UserAvatar } from '@/components/user-avatar';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { listFriends, listRequests, searchColleagues } from '@/lib/friends';
@@ -31,23 +33,23 @@ const SCHOOLS_FOR_TEACHERS = 5;
 
 function Section({ title, empty, children, count }: { title: string; empty: string; count: number; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="grid gap-1">
-      <h2 className="m-0 text-xl font-extrabold tracking-[-0.01em]">{title}</h2>
-      {count === 0 ? <p className="text-sm text-[#617066]">{empty}</p> : <ul className="m-0 grid list-none border-t border-[#eef0ec] p-0">{children}</ul>}
+    <section aria-label={title} className="grid gap-2.5">
+      <h2 className="m-0 text-[13px] font-bold tracking-[.04em] text-muted-foreground uppercase">{title}</h2>
+      {count === 0 ? <p className="text-sm text-muted-foreground">{empty}</p> : <ul className="m-0 grid list-none gap-2 p-0">{children}</ul>}
     </section>
   );
 }
 
 function Row({ href, name, sub, photo, verified }: { href: string; name: string; sub?: string | null; photo?: string | null; verified?: boolean }) {
   return (
-    <li className="border-b border-[#eef0ec]">
-      <Link href={href} className="flex min-h-[72px] items-center gap-3.5 text-[#121c15] no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
-        <UserAvatar name={name} src={photo} size={46} />
+    <li>
+      <Link href={href} className="flex items-center gap-3.5 rounded-2xl border bg-card px-3.5 py-3 text-foreground no-underline outline-none transition-colors hover:bg-secondary/60 focus-visible:ring-[3px] focus-visible:ring-ring/40">
+        <UserAvatar name={name} src={photo} size={44} />
         <span className="grid min-w-0 flex-1">
-          <span className="flex items-center gap-1 truncate text-base font-bold">{name}{verified && <VerifiedBadge />}</span>
-          {sub && <span className="truncate text-sm text-[#617066]">{sub}</span>}
+          <span className="flex items-center gap-1 truncate font-bold">{name}{verified && <VerifiedBadge />}</span>
+          {sub && <span className="truncate text-[13px] text-muted-foreground">{sub}</span>}
         </span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7a857d" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        <ChevronRight aria-hidden className="size-[18px] shrink-0 text-muted-foreground" />
       </Link>
     </li>
   );
@@ -123,19 +125,19 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex min-w-0 flex-col gap-5 px-4 pt-3 pb-28 md:px-0 md:pt-7 md:pb-12">
       <h1 className="sr-only">Pesquisar</h1>
-      <form role="search" action="" className="flex items-center gap-3 rounded-full bg-[#f5f6f4] px-[18px]">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#617066" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <form role="search" action="" className="flex items-center gap-3 rounded-full bg-secondary px-[18px]">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="text-muted-foreground"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <label htmlFor="q" className="sr-only">Nome de uma escola, de um professor ou de um aluno, ou título de um enunciado</label>
-        <input id="q" name="q" type="search" defaultValue={q} minLength={MIN_QUERY} placeholder="Pesquisar enunciados, escolas, professores ou alunos" className="h-[54px] min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[#617066]" />
+        <input id="q" name="q" type="search" defaultValue={q} minLength={MIN_QUERY} placeholder="Provas, escolas, professores, alunos" className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" />
         <button type="submit" className="sr-only">Pesquisar</button>
       </form>
 
       {q.length > 0 && !ready && <p className="text-sm text-muted-foreground">Escreve pelo menos {MIN_QUERY} letras.</p>}
       {!schoolsResult.ok && ready && <p role="alert" className="text-sm text-destructive">{schoolsResult.message}</p>}
 
-      <nav role="tablist" aria-label="Tipo de resultado" className="flex gap-1">
+      <nav role="tablist" aria-label="Tipo de resultado" className="flex gap-1 rounded-full bg-secondary p-1">
         {([['enunciados', 'Enunciados'], ['escolas', 'Escolas'], ['pessoas', 'Pessoas']] as const).map(([id, label]) => (
-          <Link key={id} href={`/pesquisa?aba=${id}${q ? `&q=${encodeURIComponent(q)}` : ''}`} role="tab" aria-selected={aba === id} className="rounded-full px-4 py-2.5 text-[15px] font-bold text-[#617066] no-underline aria-selected:bg-[#f5f6f4] aria-selected:text-[#121c15]">{label}</Link>
+          <Link key={id} href={`/pesquisa?aba=${id}${q ? `&q=${encodeURIComponent(q)}` : ''}`} role="tab" aria-selected={aba === id} className="flex h-10 flex-1 items-center justify-center rounded-full px-4 text-sm font-bold text-muted-foreground no-underline transition-colors aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-xs">{label}</Link>
         ))}
       </nav>
 
@@ -155,7 +157,7 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
           />
           {catalogo && !catalogo.ok && <p role="alert" className="text-sm text-destructive">Não foi possível carregar os enunciados. Verifica a ligação e tenta de novo.</p>}
           <Section title={ready ? 'Enunciados' : 'Enunciados de todas as escolas'} count={enunciados.length} empty="Nenhum enunciado encontrado.">
-            {enunciados.map((e) => <Row key={e.id} href={`/prova/${e.id}/detalhe`} name={`${e.kind} · ${e.title}`} sub={[e.school, e.year, e.subject].filter(Boolean).join(' · ')} />)}
+            {enunciados.map((e) => <li key={e.id}><ProvaRow item={e} action="Ver a prova" withSchool /></li>)}
           </Section>
           {totalPaginas > 1 && (
             <nav className="flex items-center justify-between text-sm" aria-label="Paginação">
@@ -181,7 +183,7 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
           </Section>
         </div>
       )}
-      {!ready && aba !== 'enunciados' && <p className="text-sm text-[#617066]">Escreve pelo menos {MIN_QUERY} letras para procurar.</p>}
+      {!ready && aba !== 'enunciados' && <p className="text-sm text-muted-foreground">Escreve pelo menos {MIN_QUERY} letras para procurar.</p>}
     </div>
   );
 }

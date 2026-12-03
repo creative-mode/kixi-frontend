@@ -12,6 +12,8 @@ test('o professor abre o seu início, o exam-builder, as listas e o fluxo do enu
     '/exam-rooms/12',
     '/tarefas',
     '/pautas',
+    '/materiais',
+    '/notas',
     '/planos',
     '/tarefas/2251799813726180',
     '/desempenho',
@@ -22,6 +24,7 @@ test('o professor abre o seu início, o exam-builder, as listas e o fluxo do enu
     '/statements/42',
     '/simulations',
     '/classes',
+    '/avisos',
   ]) {
     assert.equal(teacherRoute(p), 'allow', p);
   }
@@ -75,10 +78,14 @@ test('o coordenador entra no gestor e só abre o plano e as pautas', () => {
   assert.equal(isCoordinatorOnly(normalizeRoles(['COORDINATOR', 'TEACHER'])), false);
   assert.equal(isCoordinatorOnly(normalizeRoles(['ADMIN', 'COORDINATOR'])), false);
   assert.equal(coordinatorMayOpen('/planos'), true);
+  assert.equal(coordinatorMayOpen('/avisos'), true);
+  assert.equal(coordinatorMayOpen('/avisos/novo'), false);
   assert.equal(coordinatorMayOpen('/tarefas'), true);
   assert.equal(coordinatorMayOpen('/tarefas/2251799813687487'), true);
   assert.equal(coordinatorMayOpen('/tarefas/abc'), false);
   assert.equal(coordinatorMayOpen('/pautas'), true);
+  assert.equal(coordinatorMayOpen('/materiais'), true);
+  assert.equal(coordinatorMayOpen('/notas'), true);
   assert.equal(coordinatorMayOpen('/coordenacao'), true);
   assert.equal(coordinatorMayOpen('/coordenacao/12'), true);
   assert.equal(coordinatorMayOpen('/exam-rooms'), false);

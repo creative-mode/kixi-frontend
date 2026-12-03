@@ -98,4 +98,6 @@ export async function proxy(req: NextRequest) {
   return pass(req);
 }
 
-export const config = { matcher: ['/((?!_next|favicon.ico|.*\\..*).*)'] };
+// `api/anexos` fica fora: o proxy copia o corpo do pedido (limite `proxyClientMaxBodySize`, 3 MB), e um vídeo tem até 20 MB. A rota
+// verifica a sessão ela própria e o backend verifica o token outra vez.
+export const config = { matcher: ['/((?!_next|favicon.ico|api/anexos|.*\\..*).*)'] };

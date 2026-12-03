@@ -39,20 +39,22 @@ export function EnunciadoFilters({
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      {searchField && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            name="q"
-            aria-label="Procurar enunciados"
-            className="pl-10"
-            placeholder="Procurar por título ou tipo"
-            defaultValue={values.q ?? ''}
-          />
-        </div>
-      )}
-      <CatalogFilters active={[values.disciplina, values.tipo, values.ano, schools ? values.escola : ''].filter(Boolean).length}>
+      <CatalogFilters
+        active={[values.disciplina, values.tipo, values.ano, schools ? values.escola : ''].filter(Boolean).length}
+        lead={searchField ? (
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              name="q"
+              aria-label="Procurar enunciados"
+              className="h-12 rounded-full border-transparent bg-secondary pl-11 text-base shadow-none"
+              placeholder="Procurar enunciados"
+              defaultValue={values.q ?? ''}
+            />
+          </div>
+        ) : undefined}
+      >
         <label className="grid min-w-36 flex-1 gap-1 text-xs font-semibold text-muted-foreground">
           Disciplina
           <NativeSelect name="disciplina" defaultValue={values.disciplina ?? ''} aria-label="Disciplina">

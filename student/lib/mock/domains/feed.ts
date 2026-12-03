@@ -1,10 +1,12 @@
 import { toLocalDateTime } from '../simulation';
 
+import { claimMock } from '../attachments';
 import { acceptAnswer, conversation } from '../feed-comments';
 import { deleteComment, deletePost, editComment, editPost } from '../feed-edit';
 import { payloadOf, problemOf, summaryOf as blocksSummary, type BuiltKind, type PostBlock } from '../../post-blocks';
 import { MockPost, json, maskedName, meResponse, pendingReviewCountOf, problem } from '../store';
 import type { MockCtx } from '../store';
+import { markNoticesReadByBell } from './notices';
 
 /** Rotas do domínio «feed» do mock; devolve `undefined` quando o pedido não é deste domínio. */
 const notificationReads = new Map<number, string>();
@@ -162,6 +164,9 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
       ...(blocks.length > 0 ? { blocks } : {}),
       ...(simulation ? { simulation } : {}),
     };
+    const claimed = claimMock(account.id, post.id, body.attachmentIds, body.links);
+    if ('error' in claimed) { db.nextPost--; return problem(claimed.error.startsWith('An attachment') ? 404 : 400, claimed.error); }
+    if (claimed.length > 0) post.attachments = claimed;
     db.posts.unshift(post);
     return json({ ...post, hasReacted: false }, 201);
   }
@@ -197,6 +202,7 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
   if (pathname === '/me/notifications/read' && method === 'POST') {
     const at = new Date().toISOString();
     notificationReads.set(account.id, at);
+    markNoticesReadByBell(account.id);
     return json({ readAt: at });
   }
 

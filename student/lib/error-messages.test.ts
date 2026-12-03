@@ -51,3 +51,12 @@ test('enunciado de uma prova por terminar: ainda não disponível, abre quando a
   assert.match(msg, /Ainda não está disponível/);
   assert.match(msg, /quando a prova terminar/);
 });
+
+test('os erros dos anexos (kixi#678) dizem a causa em português', () => {
+  assert.match(friendlyMessage(415, 'This file type is not accepted. Send an image'), /não é aceite/);
+  assert.match(friendlyMessage(415, 'Files with macros are not accepted. Save the document without macros.'), /macros/);
+  assert.match(friendlyMessage(415, 'The zip contains a program or a script, which cannot be shared.'), /programa/);
+  assert.equal(friendlyMessage(413, 'The file is larger than 15 MB'), 'O ficheiro tem de ter no máximo 15 MB.');
+  assert.match(friendlyMessage(429, 'Publish or remove the files you already sent before sending more'), /Publica ou retira/);
+  assert.match(friendlyMessage(400, 'A link must start with http:// or https://'), /http/);
+});

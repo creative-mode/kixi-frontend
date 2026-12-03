@@ -41,6 +41,13 @@ export function escalaDaNota(r: ResultadoCorrecao): number {
   return r.escala != null && r.escala > 0 ? r.escala : 20;
 }
 
+/** A nota do motor (0 a `escala`) posta na cotação da prova: uma prova de 10 valores tem nota até 10, não até 20. Sem cotação
+ *  conhecida mantém-se a escala do motor. Duas casas, como a pauta. */
+export function notaNaCotacao(nota: number, escala: number, cotacao: number | null | undefined): { nota: number; total: number } {
+  if (cotacao == null || !(cotacao > 0) || !(escala > 0)) return { nota, total: escala };
+  return { nota: Math.round((nota / escala) * cotacao * 100) / 100, total: cotacao };
+}
+
 /** O que o ecrã mostra: nunca uma nota antes de a correcção estar feita. */
 export type VistaCorrecao =
   | { kind: 'corrigida'; resultado: ResultadoCorrecao }

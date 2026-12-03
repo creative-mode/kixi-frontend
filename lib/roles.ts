@@ -24,7 +24,7 @@ export function isCoordinatorOnly(roles: readonly Role[]): boolean {
 
 export function coordinatorMayOpen(pathname: string): boolean {
   // As tarefas: a homologação das mini-pautas e da pauta é do coordenador (kixi-frontend#772); só vê as que lhe estão atribuídas.
-  return pathname === '/planos' || pathname === '/pautas' || pathname === '/coordenacao' || pathname.startsWith('/coordenacao/') || pathname === '/tarefas' || /^\/tarefas\/\d+$/.test(pathname);
+  return pathname === '/planos' || pathname === '/pautas' || pathname === '/materiais' || pathname === '/notas' || pathname === '/avisos' || pathname === '/coordenacao' || pathname.startsWith('/coordenacao/') || pathname === '/tarefas' || /^\/tarefas\/\d+$/.test(pathname);
 }
 
 /** `coordenacao` é do coordenador (a sua instituição) e do ADMIN (todas), como o `CoordinationController` do backend (#759). */
@@ -100,7 +100,10 @@ export function teacherMayOpen(pathname: string): boolean {
     pathname === '/simulations' ||
     pathname === '/classes' ||
     pathname === '/tarefas' ||
+    pathname === '/avisos' ||
     pathname === '/pautas' ||
+    pathname === '/materiais' ||
+    pathname === '/notas' ||
     pathname === '/planos' ||
     pathname === '/moderacao/publicacoes' ||
     /^\/tarefas\/\d+$/.test(pathname)

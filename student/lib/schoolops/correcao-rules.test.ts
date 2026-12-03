@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { test } from 'node:test';
-import { assinaturaValida, estadoParaEspera, previsaoValida, progressoValido, correcaoIdDoConflito, eSimulacaoLivre, escalaDaNota, notaProvisoria, pedidoDeCorrecao, vistaDaCorrecao, vistaDeUmaRecusa } from './correcao-rules.ts';
+import { assinaturaValida, estadoParaEspera, previsaoValida, progressoValido, correcaoIdDoConflito, eSimulacaoLivre, escalaDaNota, notaNaCotacao, notaProvisoria, pedidoDeCorrecao, vistaDaCorrecao, vistaDeUmaRecusa } from './correcao-rules.ts';
 
 const me = { accountId: 3, first_name: 'Ana', last_name: 'Domingos', username: 'ana.domingos', school: { id: 1, name: 'Instituto', code: 'ITEL' } };
 
@@ -162,4 +162,11 @@ test('a leitura leve leva à espera o progresso e a previsão, e nunca o resulta
   assert.deepEqual(estadoParaEspera({ kind: 'a-corrigir' }), { kind: 'a-corrigir', progresso: null, previsaoSegundos: null });
   assert.deepEqual(estadoParaEspera({ kind: 'falhou', motivo: 'incidente' }), { kind: 'falhou', motivo: 'incidente' });
   assert.deepEqual(estadoParaEspera({ kind: 'corrigida', resultado: { nota: 15 } }), { kind: 'corrigida' });
+});
+
+test('a nota do motor passa para a cotação da prova', () => {
+  assert.deepEqual(notaNaCotacao(14, 20, 10), { nota: 7, total: 10 });
+  assert.deepEqual(notaNaCotacao(13, 20, 14), { nota: 9.1, total: 14 });
+  assert.deepEqual(notaNaCotacao(14, 20, 20), { nota: 14, total: 20 });
+  assert.deepEqual(notaNaCotacao(14, 20, null), { nota: 14, total: 20 });
 });
