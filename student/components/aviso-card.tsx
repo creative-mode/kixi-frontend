@@ -36,12 +36,11 @@ export function AvisoCard({ notice }: { notice: Notice }) {
         {bodyLines(notice.body).map((line, i) => (line === '' ? <span key={i} className="h-2" /> : <p key={i} className="m-0 whitespace-pre-wrap break-words">{line}</p>))}
       </div>
       {anexo && (
-        // eslint-disable-next-line @next/next/no-img-element
         <a href={anexo} target="_blank" rel="noopener noreferrer"><img src={anexo} alt={notice.attachmentName ?? 'Anexo do aviso'} loading="lazy" className="max-h-64 w-full rounded-lg border border-border object-cover" /></a>
       )}
       {(link || !notice.read) && (
         <footer className="flex flex-wrap items-center justify-between gap-2">
-          {link ? <a href={link} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-sm font-bold text-primary">{linkLabel(link)} ↗</a> : <span />}
+          {link ? <a href={link} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-sm font-bold text-primary">{linkLabel(link)}</a> : <span />}
           {!notice.read && <Button type="button" size="sm" variant="outline" disabled={pending} onClick={marcar}>Marcar como lido</Button>}
         </footer>
       )}

@@ -210,11 +210,10 @@ function Received() {
                     <h2 className="text-base font-bold leading-snug">{n.title}</h2>
                     <div className="text-sm">{bodyLines(n.body).map((l, i) => <p key={i} className="whitespace-pre-wrap break-words">{l}</p>)}</div>
                     {n.attachmentUrl && safeHref(n.attachmentUrl) && (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <a href={n.attachmentUrl} target="_blank" rel="noopener noreferrer"><img src={n.attachmentUrl} alt={n.attachmentName ?? 'Imagem do aviso'} loading="lazy" className="max-h-56 w-full rounded-lg border object-cover" /></a>
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      {safeHref(n.linkUrl) ? <a href={safeHref(n.linkUrl)!} target="_blank" rel="noopener noreferrer" className="truncate text-sm font-medium text-primary underline-offset-4 hover:underline">Abrir ligação ↗</a> : <span />}
+                      {safeHref(n.linkUrl) ? <a href={safeHref(n.linkUrl)!} target="_blank" rel="noopener noreferrer" className="truncate text-sm font-medium text-primary underline-offset-4 hover:underline">Abrir ligação</a> : <span />}
                       {!n.read && <Button size="sm" variant="outline" onClick={async () => { await markNoticeRead(n.id); await load(); }}>Marcar como lido</Button>}
                     </div>
                   </CardContent>
