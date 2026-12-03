@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { UserAvatar } from '@/components/user-avatar';
+import { AttachToggle, AttachmentsBar, useAttachments } from '@/components/attachments-editor';
+import { attachmentPayload, isUploading } from '@/lib/attachments';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { MIN_POST_LENGTH, MAX_POST_LENGTH, canPublish } from '@/lib/feed-rules';
@@ -32,13 +34,16 @@ export function PostComposer({ classId, onOptimistic, onOptimisticFailed }: {
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const attach = useAttachments();
+  const [attachOpen, setAttachOpen] = useState(false);
 
-  const ready = canPublish(text) && !publishing;
+  const ready = canPublish(text) && !publishing && !isUploading(attach.drafts);
 
   const publish = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canPublish(text)) return;
+    if (!canPublish(text) || isUploading(attach.drafts)) return;
     const sent = text.trim();
+    const sentAttachments = attachmentPayload(attach.drafts);
     setPublishing(true);
     setPublishError(null);
     setText(''); // o campo esvazia-se logo; se falhar, o texto volta
@@ -54,9 +59,10 @@ export function PostComposer({ classId, onOptimistic, onOptimisticFailed }: {
 
     startTransition(async () => {
       // Uma falha (429/500/rede) não leva a página para o ecrã de erro; o texto volta ao campo.
-      const result = await publishPostAction(classId, 'doubt', sent)
+      const result = await publishPostAction(classId, 'doubt', sent, false, sentAttachments)
         .catch(() => ({ ok: false as const, message: 'Não foi possível publicar agora. O texto ficou no campo.' }));
       setPublishing(false);
+      if (result.ok) { attach.reset(); setAttachOpen(false); }
       if (!result.ok) {
         if (optimisticPost) onOptimisticFailed?.(optimisticPost);
         setText(sent);
@@ -81,6 +87,7 @@ export function PostComposer({ classId, onOptimistic, onOptimisticFailed }: {
         />
         {/* O hit mínimo é o mesmo círculo verde da pílula; quando não dá para publicar, fica
             pálido mas o botão continua focável e a razão vai no texto de ajuda. */}
+        <AttachToggle open={attachOpen} count={attach.drafts.length} onToggle={() => setAttachOpen((v) => !v)} />
         <button
           type="submit"
           disabled={!ready}
@@ -93,6 +100,7 @@ export function PostComposer({ classId, onOptimistic, onOptimisticFailed }: {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </form>
+      {(attachOpen || attach.drafts.length > 0) && <AttachmentsBar state={attach} className="mt-2 px-1" />}
       <span id={AJUDA_ID} className="sr-only">Mínimo {MIN_POST_LENGTH} caracteres. Máximo {MAX_POST_LENGTH} caracteres.</span>
       {text.length > 0 && (
         <p aria-hidden="true" className="pr-3 pt-1 text-right text-[11px] leading-4 text-[#617066]">{text.trim().length}/{MAX_POST_LENGTH}</p>

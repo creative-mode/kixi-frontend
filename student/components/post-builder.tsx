@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { UserAvatar } from '@/components/user-avatar';
+import { AttachmentsBar, useAttachments } from '@/components/attachments-editor';
+import { attachmentPayload, isUploading } from '@/lib/attachments';
 import { enviarImagemPostAction, publishBuiltPostAction, publishPostAction, updatePostAction } from '@/lib/feed-actions';
 import { PostPreview } from '@/components/post-parts';
 import { assetUrl } from '@/lib/assets';
@@ -207,6 +209,7 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
   const [typeOpen, setTypeOpen] = useState(false);
   // Por omissão a publicação fica na escola; marcar isto deixa o Kixi recomendá-la a quem não é da turma (kixi#674).
   const [sharePublicly, setSharePublicly] = useState(false);
+  const attach = useAttachments();
   const [title, setTitle] = useState(editing?.title ?? '');
   const [showTitle, setShowTitle] = useState(Boolean(editing?.title));
   const [blocks, setBlocks] = useState<BlockDraft[]>(() => (editing
@@ -264,8 +267,8 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
       const result = editing
         ? await updatePostAction(editing.id, kind, title, blocks)
         : plainText !== null
-          ? await publishPostAction(classId, kind as 'doubt' | 'topic', plainText.trim(), sharePublicly)
-          : await publishBuiltPostAction(classId, kind, title, blocks, sharePublicly);
+          ? await publishPostAction(classId, kind as 'doubt' | 'topic', plainText.trim(), sharePublicly, attachmentPayload(attach.drafts))
+          : await publishBuiltPostAction(classId, kind, title, blocks, sharePublicly, attachmentPayload(attach.drafts));
       if (result.ok) {
         if (editing) toast('Publicação editada.');
         router.push('/inicio');
@@ -280,6 +283,7 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
   const publish = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (problem) { setError(problem); return; }
+    if (isUploading(attach.drafts)) { setError('Espera que os anexos acabem de enviar.'); return; }
     if (withoutAlt.length > 0) { setError(null); setAltWarning(true); return; }
     send();
   };
@@ -321,7 +325,7 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
           <button type="button" aria-pressed={preview} disabled={filled.length === 0} onClick={() => setPreview((v) => !v)} className={cn('flex h-[42px] items-center gap-1.5 rounded-full border px-4 text-sm font-bold disabled:opacity-40', preview ? 'border-[#1f5a2c] bg-[#f1f6ee] text-[#1f5a2c]' : 'border-[#dde3da] bg-white text-[#3d4a41]')}>
             <Eye className="size-4" aria-hidden />Pré-visualizar
           </button>
-          <button type="submit" disabled={pending || !!problem} className="h-[42px] rounded-full bg-[#1f5a2c] px-5 text-sm font-bold text-white disabled:opacity-50">{pending ? (editing ? 'A guardar…' : 'A publicar…') : (editing ? 'Guardar' : 'Publicar')}</button>
+          <button type="submit" disabled={pending || !!problem || isUploading(attach.drafts)} className="h-[42px] rounded-full bg-[#1f5a2c] px-5 text-sm font-bold text-white disabled:opacity-50">{pending ? (editing ? 'A guardar…' : 'A publicar…') : (editing ? 'Guardar' : 'Publicar')}</button>
         </div>
       </header>
 
@@ -426,6 +430,7 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
             </div>
           )}
           {problem && filled.length > 0 && <p className="mt-3 text-[13px] text-[#617066]">{problem}</p>}
+          {!editing && <AttachmentsBar state={attach} className="mt-4" />}
         </div>
       </div>
 
