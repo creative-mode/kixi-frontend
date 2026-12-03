@@ -57,7 +57,6 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
         me={me}
         visibility={visibility.ok ? visibility.data.visibility : 'school'}
         rankingVisibility={rankingVisibility.ok ? rankingVisibility.data : null}
-        stats={social.stats}
         badges={social.badges}
         history={social.history}
         performance={social.performance}
