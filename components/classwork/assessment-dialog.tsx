@@ -92,7 +92,7 @@ export function AssessmentDialog({ assignment, students, assessment, onClose, on
                 <Label htmlFor="assessment-same">Mesma nota para todos{max ? ` (de ${max})` : ''}</Label>
                 <Input id="assessment-same" className="w-32" inputMode="decimal" value={form.sameScore} onChange={(e) => patch({ sameScore: e.target.value })} placeholder="Ex.: 15" />
               </div>
-              <p className="flex-1 text-xs text-muted-foreground">Vale para os alunos sem nota própria na lista de baixo. Altere a nota de quem for diferente.</p>
+              <p className="w-full text-xs text-muted-foreground sm:w-auto sm:flex-1">Vale para os alunos sem nota própria na lista de baixo. Altere a nota de quem for diferente.</p>
               {form.sameScore.trim() && <Button type="button" variant="outline" size="sm" onClick={() => setForm((f) => ({ ...f, rows: fillEmpty(f.rows, ids, f.sameScore) }))}>Preencher a lista</Button>}
             </div>
           )}

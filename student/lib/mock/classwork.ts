@@ -7,7 +7,7 @@ export interface MockClasswork {
   grades: Record<string, unknown>[];
 }
 
-const day = (n: number) => new Date(Date.UTC(2026, 2, 20) - n * 86_400_000).toISOString();
+const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
 export function ownClasswork(input: { accountId: number; subjects: { id: number; name: string }[]; enrolled: boolean }): MockClasswork {
   if (!input.enrolled || input.subjects.length === 0) return { materials: [], grades: [] };
