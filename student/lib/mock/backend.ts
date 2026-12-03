@@ -4,12 +4,14 @@ import { currentFault, problem, store, accountIdOf, unauthorized, json, meRespon
 import { friendsRoutes } from './domains/friends';
 import { rankingRoutes } from './domains/ranking';
 import { pautasRoutes } from './domains/pautas';
+import { classworkRoutes } from './domains/classwork';
 import { feedRoutes } from './domains/feed';
 import { profilesRoutes } from './domains/profiles';
 import { communityRoutes } from './domains/community';
 import { roomsRoutes } from './domains/rooms';
 import { trainingRoutes } from './domains/training';
 import { tutorRoutes } from './domains/tutor';
+import { noticesRoutes } from './domains/notices';
 
 export async function mockHandle(
   method: string,
@@ -106,7 +108,7 @@ export async function mockHandle(
   }
 
   const ctx: MockCtx = { method, pathname, search, filter, body, text, accountId, account, staff, db };
-  for (const domain of [friendsRoutes, rankingRoutes, pautasRoutes, feedRoutes, profilesRoutes, communityRoutes, roomsRoutes, trainingRoutes, tutorRoutes]) {
+  for (const domain of [friendsRoutes, rankingRoutes, pautasRoutes, classworkRoutes, feedRoutes, profilesRoutes, communityRoutes, roomsRoutes, trainingRoutes, tutorRoutes, noticesRoutes]) {
     const response = await domain(ctx);
     if (response) return response;
   }

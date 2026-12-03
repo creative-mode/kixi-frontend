@@ -425,7 +425,7 @@ async function main() {
     // A lista com nota é do estado semeado, e quem a cobre é o ecrã com o mock ligado.
     await passo('sem tentativas é um estado vazio, não uma lista vazia', 'GET', '/aluno/prova/1/detalhe', {}, async (r) => {
       const html = await r.text();
-      if (!html.includes('Ainda não tentaste esta prova')) return 'não encontrei o estado vazio';
+      if (!html.includes('Ainda sem tentativas')) return 'não encontrei o estado vazio';
       // As tentativas da conta semeada (16,4) são de outra conta e não podem vazar.
       return /16[,.]4/.test(html) ? 'vazou a nota de outro aluno' : null;
     });

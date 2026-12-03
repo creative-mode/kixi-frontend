@@ -1,4 +1,4 @@
-export type NavIconName = 'inicio' | 'provas' | 'explorar' | 'turma' | 'notificacoes';
+export type NavIconName = 'inicio' | 'provas' | 'explorar' | 'turma' | 'materiais' | 'notificacoes';
 
 const STROKE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -25,6 +25,11 @@ export function NavIcon({ name, active = false, size = 24, desktop = false }: { 
     return active
       ? <svg {...box}><circle cx="11" cy="11" r="8" fill="currentColor" /><circle cx="11" cy="11" r="4.2" fill="white" /><path d="m20.5 20.5-4-4" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" /></svg>
       : <svg {...box} {...STROKE}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
+  }
+  if (name === 'materiais') {
+    return active
+      ? <svg {...box}><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5A2.5 2.5 0 0 0 4 20.5z" fill="currentColor" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-3" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" /></svg>
+      : <svg {...box} {...STROKE}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z" /><path d="M20 17v5H6.5a2.5 2.5 0 0 1 0-5" /></svg>;
   }
   if (name === 'turma') {
     return active

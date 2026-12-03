@@ -36,12 +36,10 @@ export async function EnunciadoDaProva({ statementId }: { statementId: number })
           <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span className="min-w-0">
             <span className="block text-[15px] font-bold leading-tight tracking-tight">Ver o enunciado</span>
-            <span className="block text-[13px] text-muted-foreground">A prova como o professor a montou</span>
           </span>
           <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
         </summary>
         <div className="grid gap-3 border-t p-3 sm:p-5">
-          <p className="text-sm text-muted-foreground">A chave só aparece depois de a corrigires.</p>
           <div className="overflow-x-auto rounded-lg border bg-muted/50 p-2 sm:p-3">
             <FolhaDaProva meta={meta} questions={questions} images={Object.fromEntries(entries)} />
           </div>

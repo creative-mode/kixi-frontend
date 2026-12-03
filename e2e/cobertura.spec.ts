@@ -227,7 +227,7 @@ test('aluno: Provas só tem a escola do aluno e a lista geral está em Pesquisa 
   await expect(page.locator('[data-reason]').first().or(page.getByText('Ainda não há sugestões para ti'))).toBeVisible();
 });
 
-test('aluno: «Doar um enunciado» no cartão de /provas e no menu da conta (#762)', async ({ page }) => {
+test('aluno: «Doar um enunciado» vive no menu da conta e não em Provas (#762)', async ({ page }) => {
   await page.goto('/aluno/entrar');
   await page.getByLabel('Utilizador ou email').fill('12345');
   await page.locator('#password').fill(PASSWORD);
@@ -236,17 +236,9 @@ test('aluno: «Doar um enunciado» no cartão de /provas e no menu da conta (#76
 
   // `aba=enunciados` (#795/#806): a conta «12345» é partilhada por toda a suite e, consoante
   // a ordem, pode já ter uma sala a decorrer — e nesse caso /provas abre nas Salas, não aqui.
-  // O cartão de doação só vive na aba dos enunciados, por isso o teste pede-a de propósito.
+  // Provas é a lista da escola do aluno: doar um enunciado é outra tarefa e não a interrompe.
   await page.goto('/aluno/provas?aba=enunciados');
-  const cartao = page.getByRole('link', { name: 'Doar um enunciado' }).first();
-  await expect(cartao).toBeVisible();
-  await expect(cartao).toHaveAttribute('href', /\/doar$/);
-
-  const caixa = await cartao.boundingBox();
-  const ecra = page.viewportSize();
-  expect(caixa, 'o cartão de doação tem de estar no ecrã').not.toBeNull();
-  expect(ecra).not.toBeNull();
-  expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(ecra!.height);
+  await expect(page.getByRole('link', { name: 'Doar um enunciado' })).toHaveCount(0);
 
   // A barra inferior tem 4 destinos por desenho (#704); a doação vive no menu da
   // conta, que está em todos os ecrãs do aluno.

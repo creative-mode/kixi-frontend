@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { Ico } from '@/components/ui/ico';
 import { PostBlocksView } from '@/components/post-blocks-view';
+import { PostAttachments } from '@/components/post-attachments';
 import { SimulationCard, type SimulationCardData } from '@/components/simulation-card';
 import { UserAvatar } from '@/components/user-avatar';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { MathText } from '@/lib/shared/math-text';
 import { CLASSMATE_LABEL, REFLECTION_LABEL } from '@/lib/feed-rules';
 import type { PostBlock } from '@/lib/post-blocks';
+import type { Attachment } from '@/lib/attachments';
 
 /** O que uma publicação mostra: o do feed (`FeedPost`) e o de uma pré-visualização têm esta forma. */
 export interface PostContent {
@@ -14,6 +16,8 @@ export interface PostContent {
   content: string;
   simulation?: SimulationCardData | null;
   blocks?: PostBlock[] | null;
+  /** Imagens, vídeos, ficheiros e links (kixi#678). */
+  attachments?: Attachment[] | null;
 }
 
 /**
@@ -63,6 +67,7 @@ export function PostBody({ post, correctionHref = null }: { post: PostContent; c
       {post.blocks && post.blocks.length > 0
         ? <PostBlocksView blocks={post.blocks} />
         : post.content && <p className="text-[15px] leading-normal break-words"><MathText text={post.content} normalize /></p>}
+      <PostAttachments attachments={post.attachments} />
     </div>
   );
 }

@@ -21,7 +21,7 @@ import { getLeaderboard } from '@/lib/ranking';
 import { CorrecaoEmCurso } from '@/components/correcao-em-curso';
 import { abertasDaProva } from '@/lib/correcao-previsao';
 import { listInvitations } from '@/lib/exam-room';
-import { comCorrecao, eSimulacaoLivre, escalaDaNota, notaProvisoria } from '@/lib/schoolops/correcao-rules';
+import { comCorrecao, eSimulacaoLivre, escalaDaNota, notaNaCotacao, notaProvisoria } from '@/lib/schoolops/correcao-rules';
 import { correcaoDaSimulacaoComId, consultarEstadoCorrecao, correcaoLigada, correcaoSimulada } from '@/lib/schoolops/correcao';
 import { getQuestionImagesBatch, getStatementFull, loadPaperMeta } from '@/lib/exam';
 import { FolhaDaProva } from '@/components/folha-da-prova';
@@ -33,6 +33,7 @@ import {
   formatDelta,
   formatDuration,
   aguardaCorrecao,
+  aguardaRevisao,
   contagemDeCertas,
   formatScore,
   givenAnswers,
@@ -228,15 +229,20 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
       }
       if (correcao.kind === 'corrigida') {
         result = comCorrecao(resultadoDoBackend, correcao.resultado);
-        // A nota do motor é 0–20: o denominador é a escala, não a cotação em pontos da prova (#60).
-        totalMax = escalaDaNota(correcao.resultado);
+        // A nota do motor é 0–20, mas a prova tem a sua cotação (10, 14, 20…): a nota estampada e o anel falam na cotação
+        // da prova, não numa escala que o aluno nunca viu. Sem cotação conhecida fica a escala do motor.
+        const posta = notaNaCotacao(result.finalScore ?? 0, escalaDaNota(correcao.resultado), view.totalMaxScore);
+        if (result.finalScore != null) result = { ...result, finalScore: posta.nota };
+        totalMax = posta.total;
       }
     }
   }
   const classId = me?.currentClass?.id ?? null;
   const questions = inOrder(result.questions);
-  const score = formatScore(result.finalScore);
   const time = formatDuration(result.timeSpentSeconds);
+  // Dissertativas por rever: a prova corrigida só chega ao aluno depois de o professor as avaliar.
+  const aguarda = aguardaCorrecao(result) || aguardaRevisao(result);
+  const score = aguarda ? null : formatScore(result.finalScore);
   const pending = result.pendingReviewCount ?? 0;
   const hasMistakes = questions.some((q) => ['wrong', 'blank'].includes(verdict(q)));
 
@@ -263,7 +269,6 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
     sampleSize: community?.ok ? community.data.sampleSize : null,
     delta: comparison?.delta ?? null,
   });
-  const aguarda = aguardaCorrecao(result);
   const certas = contagemDeCertas(questions);
   // Sem veredicto não há medalhas: «Tema dominado» sobre uma prova por corrigir seria um elogio sem nota.
   const medalhasNovas = aguarda ? [] : badgesUnlockedIn(badges, view.startedAt, view.finishedAt);
@@ -273,7 +278,7 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
   const statement = statementId != null ? await getStatementFull(statementId, { cached: true }) : null;
   const paperMeta = statement?.ok ? await loadPaperMeta(statement.data) : { kind: 'Prova', totalMaxScore: totalMax };
   const figures = await getQuestionImagesBatch(questions.map((q) => q.questionId));
-  const stamp = stampOf(result.finalScore, totalMax, pending);
+  const stamp = aguarda ? null : stampOf(result.finalScore, totalMax, pending);
 
   return (
     <Page>
@@ -329,7 +334,7 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
           <Button asChild variant="ghost" className="text-primary"><Link href="/provas">Voltar às provas</Link></Button>
         </div>
 
-        {questions.length > 0 && (
+        {questions.length > 0 && !aguarda && (
           <ScoreBreakdown
             objectiveScore={breakdown.objectiveScore}
             objectiveGraded={breakdown.objectiveGraded}
@@ -355,14 +360,14 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
                 questions={paperQuestions(questions)}
                 images={figures}
                 answers={answersOf(questions)}
-                marks={marksOf(questions)}
+                marks={aguarda ? undefined : marksOf(questions)}
                 stamp={stamp ?? undefined}
               />
             </div>
           </Card>
         )}
 
-        <Card className="gap-0 py-0" aria-label="Revisão questão a questão">
+        {!aguarda && <Card className="gap-0 py-0" aria-label="Revisão questão a questão">
           <CardHeader className="pt-5 pb-3"><CardTitle>{!aguarda && questions.filter((q) => ['wrong', 'blank'].includes(verdict(q))).length > 0 ? 'As que falhaste e as que acertaste' : 'Revisão questão a questão'}</CardTitle></CardHeader>
           {questions.length === 0 ? (
             <p className="border-t px-5 py-4 text-sm text-muted-foreground">Não respondeste a nenhuma questão desta prova.</p>
@@ -371,7 +376,7 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
               {questions.map((question, i) => <Review key={question.questionId} question={question} context={showsContext(questions, i)} simulationId={result.simulationId} />)}
             </ul>
           )}
-        </Card>
+        </Card>}
 
         {partilha(classId, result.finalScore, me != null) === 'sem-perfil' && (
           <p data-testid="resultado-sem-perfil" className="rounded-xl border border-dashed px-5 py-4 text-sm text-muted-foreground">
