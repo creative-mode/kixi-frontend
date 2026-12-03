@@ -42,6 +42,56 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
     );
   }
 
+  // «Para ti» (kixi#674): no mock, uma versão simples da regra do servidor. Publicações dos outros (o mock
+  // não tem «partilhar com todo o Kixi», por isso valem todas) e enunciados visíveis ainda sem tentativa
+  // concluída, intercalados, cada um com o seu motivo. Só `canComment` respeita a turma, como o servidor.
+  if (pathname === '/feed/recommended' && method === 'GET') {
+    const page = Math.max(1, filter('page') ?? 1);
+    const size = Math.min(20, Math.max(1, filter('size') ?? 10));
+    const myClasses = new Set(
+      db.enrollments.filter((e) => e.accountId === account.id && e.status === 'ACTIVE').map((e) => e.classId),
+    );
+    const posts = db.posts
+      .filter((p) => p.authorAccountId !== account.id)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+      .map((p) => ({
+        kind: 'post' as const,
+        reason: myClasses.has(p.classId) ? 'Da tua turma' : 'Descobre o que os outros partilham',
+        canComment: myClasses.has(p.classId),
+        post: { ...p, hasReacted: db.postReactions.some((r) => r.postId === p.id && r.accountId === account.id) },
+        statement: null,
+      }));
+    const done = new Set(db.simulations.filter((x) => x.accountId === account.id && x.status === 'FINISHED').map((x) => x.statementId));
+    const statements = db.statements
+      .filter((x) => x.visible && !done.has(x.id))
+      .slice(0, 12)
+      .map((x) => ({
+        kind: 'statement_suggestion' as const,
+        reason: 'Novo enunciado no Kixi',
+        canComment: false,
+        post: null,
+        statement: {
+          id: x.id,
+          title: x.title,
+          examType: x.examType,
+          subject: x.subjectId != null ? db.subjects.find((su) => su.id === x.subjectId)?.name ?? null : null,
+          schoolName: db.institutions.find((i) => i.id === x.institutionId)?.name ?? null,
+          myStatus: null,
+          recentAttempts: 0,
+        },
+      }));
+    // Um enunciado depois de cada duas publicações; os que sobrarem vão para o fim.
+    const all: unknown[] = [];
+    let next = 0;
+    posts.forEach((item, i) => {
+      all.push(item);
+      if (i % 2 === 1 && next < statements.length) all.push(statements[next++]);
+    });
+    all.push(...statements.slice(next));
+    const start = (page - 1) * size;
+    return json({ items: all.slice(start, start + size), page, size, hasMore: start + size < all.length });
+  }
+
   if (pathname === '/feed/posts' && method === 'POST') {
     const type = text('type').toLowerCase();
     const classId = Number(body.classId);

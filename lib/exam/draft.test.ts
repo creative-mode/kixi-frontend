@@ -24,6 +24,7 @@ import {
   optionsFor,
   optionsReady,
   problems,
+  questionStatuses,
   questionWriteBody,
   round2,
   toRequest,
@@ -645,4 +646,27 @@ test('move preserva os uid das perguntas trocadas', () => {
   assert.deepEqual(move(items, 0, 1).map((item) => item.uid), ['q2', 'q1', 'q3', 'q4']);
   // sem sair da lista: os uid ficam os mesmos
   assert.deepEqual(move(items, 0, -1).map((item) => item.uid), ['q1', 'q2', 'q3', 'q4']);
+});
+
+test('questionStatuses: vazia, incompleta, a rever e pronta (#875)', () => {
+  const ok: DraftQuestion = { text: 'Q', points: 2, options: [], kind: 'open' };
+  const mc = (correct: boolean): DraftQuestion => ({ text: 'Q', points: 2, kind: 'multiple_choice', options: [{ label: 'A', text: 'x', correct }, { label: 'B', text: 'y', correct: false }] });
+  const statuses = questionStatuses([
+    { text: '', points: '', options: [] },
+    ok,
+    mc(false),
+    mc(true),
+    { ...ok, points: '' },
+    { ...ok, review: true },
+    { ...ok, review: true, reviewed: true },
+    { text: 'Q', points: '', options: [], kind: 'group', items: [{ text: 'a', points: 1, options: [], kind: 'open' }, { text: 'b', points: '', options: [], kind: 'open' }] },
+    { text: 'Q', points: '', options: [], kind: 'group', items: [] },
+    { text: 'Q', points: 1, kind: 'multiple_choice', options: [{ label: 'A', text: '', correct: true }, { label: 'B', text: 'y', correct: false }] },
+  ]);
+  assert.deepEqual(statuses.map((s) => s.state), ['empty', 'ok', 'incomplete', 'ok', 'incomplete', 'review', 'ok', 'incomplete', 'incomplete', 'incomplete']);
+  assert.deepEqual(statuses[2].reasons, ['falta a resposta correcta']);
+  assert.deepEqual(statuses[4].reasons, ['sem cotação']);
+  assert.deepEqual(statuses[7].reasons, ['sem cotação b)']);
+  assert.deepEqual(statuses[8].reasons, ['sem alíneas']);
+  assert.deepEqual(statuses[9].reasons, ['há opções por escrever']);
 });

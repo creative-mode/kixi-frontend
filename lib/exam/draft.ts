@@ -164,6 +164,46 @@ export function trueFalseAnswer(options: DraftOption[]): 'V' | 'F' | null {
   return marked === 0 ? 'V' : marked === 1 ? 'F' : null;
 }
 
+/** O estado de uma questão no índice do construtor: o que falta para ela ficar pronta. */
+export interface QuestionStatus {
+  /** `empty` sem texto; `incomplete` falta algo que trava a publicação; `review` só falta confirmar a leitura do OCR. */
+  state: 'empty' | 'incomplete' | 'review' | 'ok';
+  /** O que falta, em frases curtas, para o nome acessível e a dica do botão do índice. */
+  reasons: string[];
+}
+
+/**
+ * O estado de cada questão do rascunho, pela ordem em que o editor as mostra (o índice `i` é o `questao-${i + 1}`).
+ *
+ * Soma as mesmas faltas que `problemDetails` junta por tipo, mas por questão, para o professor ver de relance
+ * onde ainda há trabalho. `incomplete` pesa mais do que `review`: uma questão sem resposta marcada não se publica,
+ * uma por confirmar só pede um olhar.
+ */
+export function questionStatuses(questions: DraftQuestion[]): QuestionStatus[] {
+  return questions.map((question) => {
+    const group = kindOf(question) === 'group';
+    const leaves: { where: string; leaf: Pick<DraftItem, 'text' | 'points' | 'options'> & { kind: LeafKind } }[] = group
+      ? (question.items ?? []).map((item, j) => ({ where: ` ${sourceItemLabel(item, j)})`, leaf: { ...item, kind: kindOf(item) as LeafKind } }))
+      : [{ where: '', leaf: { ...question, kind: kindOf(question) as LeafKind } }];
+    const hasText = question.text.trim().length > 0 || leaves.some(({ leaf }) => leaf.text.trim().length > 0);
+    if (!hasText) return { state: 'empty', reasons: ['por escrever'] };
+
+    const reasons: string[] = [];
+    if (group && leaves.length === 0) reasons.push('sem alíneas');
+    for (const { where, leaf } of leaves) {
+      if (leaf.kind === 'multiple_choice' && leaf.options.length > 0 && !leaf.options.some((o) => o.correct)) reasons.push(`falta a resposta correcta${where}`);
+      if (leaf.kind === 'true_false' && trueFalseAnswer(leaf.options) === null) reasons.push(`falta Verdadeiro ou Falso${where}`);
+      if (leaf.options.some((o) => o.text.trim().length === 0)) reasons.push(`há opções por escrever${where}`);
+      if (leaf.points === '') reasons.push(`sem cotação${where}`);
+    }
+    if (reasons.length > 0) return { state: 'incomplete', reasons: [...new Set(reasons)] };
+
+    const pendingReview = [question, ...(question.items ?? [])]
+      .some((part) => (part.review || mathNeedsReview(part.formulas, part.blocks)) && !part.reviewed);
+    return pendingReview ? { state: 'review', reasons: ['a rever'] } : { state: 'ok', reasons: [] };
+  });
+}
+
 /** An empty alínea of a kind. */
 export function emptyItem(kind: LeafKind = 'open'): DraftItem {
   return { text: '', points: '', kind, options: kind === 'true_false' ? trueFalseOptions() : [], uid: newUid() };

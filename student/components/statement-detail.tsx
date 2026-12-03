@@ -27,6 +27,7 @@ export function StatementDetailView({
   current,
   community,
   embargoed = false,
+  back = { href: '/provas', label: 'Voltar às provas' },
 }: {
   summary: StatementSummaryView;
   /** null when the history could not be loaded: the banner below says so, rather than
@@ -38,6 +39,8 @@ export function StatementDetailView({
   community: { stats: CommunityStats | null; solutions: SharedSolution[]; schools: Named[]; locked?: boolean } | null;
   /** Enunciado de uma prova que ainda não terminou: não há simulação nem treino, e o botão não pode levar a um 403. */
   embargoed?: boolean;
+  /** Para onde volta: as provas da escola (por omissão) ou a lista geral, em Pesquisa. */
+  back?: { href: string; label: string };
 }) {
   const id = summary.id;
   const duration = summary.durationMinutes;
@@ -53,7 +56,7 @@ export function StatementDetailView({
     <Page>
       <Column>
         <Button asChild variant="ghost" size="sm" className="-ml-2 self-start text-muted-foreground">
-          <Link href="/provas"><ArrowLeft aria-hidden />Voltar às provas</Link>
+          <Link href={back.href}><ArrowLeft aria-hidden />{back.label}</Link>
         </Button>
 
         <PageHeader

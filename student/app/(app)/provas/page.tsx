@@ -1,13 +1,10 @@
 import Link from 'next/link';
-import { Search } from 'lucide-react';
 import { Column, Page, PageHeader } from '@/components/page';
 import { Badge } from '@/components/ui/badge';
 import { ACTION_LABEL, VER_RESULTADO } from '@/components/ver-resultado';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { CatalogFilters } from '@/components/catalog-filters';
-import { NativeSelect } from '@/components/ui/native-select';
+import { EnunciadoFilters } from '@/components/enunciado-filters';
 import { EmptyState } from '@/components/states';
 import { RefreshError } from '@/components/refresh-error';
 import { getCatalog, getCatalogNames, type CatalogItem, type ExamState } from '@/lib/catalog';
@@ -26,11 +23,6 @@ export const metadata = { title: 'Provas · Kixi' };
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
 const PAGE_SIZE = 10;
-/** Copied from the manager's KINDS (lib/exam/schools.ts): examType is free text
- *  in the backend and the catalog matches case-insensitively, so the filter
- *  must offer exactly what the manager writes. Kept as a copy because the apps
- *  do not share imports. */
-const EXAM_TYPES = ['Trabalho prático', 'Teste', 'Prova', 'Exame'];
 
 function one(raw: string | string[] | undefined): string {
   const value = Array.isArray(raw) ? raw[0] : raw;
@@ -121,85 +113,12 @@ function Abas({ aba, salas, enunciados, convites }: { aba: Aba; salas: string; e
   );
 }
 
-function Filters({
-  values,
-  subjects,
-  years,
-  schools,
-}: {
-  values: Record<string, string>;
-  subjects: { id: number; name: string }[];
-  years: { id: number; label: string }[];
-  schools: { id: number; name: string }[];
-}) {
-  return (
-    <form method="get" className="grid gap-3">
-      {/* Este formulário só se desenha na aba dos enunciados; sem este campo, submetê-lo
-       *  perdia o `aba=enunciados` da URL e, para quem tem uma sala a decorrer, o valor por
-       *  omissão passa a ser «Salas» — um filtro aplicado devolvia à aba errada (#795 — code review). */}
-      <input type="hidden" name="aba" value="enunciados" />
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          name="q"
-          aria-label="Procurar enunciados"
-          className="pl-10"
-          placeholder="Procurar por título ou tipo"
-          defaultValue={values.q ?? ''}
-        />
-      </div>
-      <CatalogFilters active={[values.disciplina, values.tipo, values.ano, values.escola].filter(Boolean).length}>
-        <label className="grid min-w-36 flex-1 gap-1 text-xs font-semibold text-muted-foreground">
-          Disciplina
-          <NativeSelect name="disciplina" defaultValue={values.disciplina ?? ''} aria-label="Disciplina">
-            <option value="">Todas</option>
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-          </NativeSelect>
-        </label>
-        <label className="grid min-w-36 flex-1 gap-1 text-xs font-semibold text-muted-foreground">
-          Tipo de prova
-          <NativeSelect name="tipo" defaultValue={values.tipo ?? ''} aria-label="Tipo de prova">
-            <option value="">Todos</option>
-            {EXAM_TYPES.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </NativeSelect>
-        </label>
-        <label className="grid min-w-36 flex-1 gap-1 text-xs font-semibold text-muted-foreground">
-          Ano letivo
-          <NativeSelect name="ano" defaultValue={values.ano ?? ''} aria-label="Ano letivo">
-            <option value="">Todos</option>
-            {years.map((y) => (
-              <option key={y.id} value={y.id}>{y.label}</option>
-            ))}
-          </NativeSelect>
-        </label>
-        <label className="grid min-w-36 flex-1 gap-1 text-xs font-semibold text-muted-foreground">
-          Escola
-          <NativeSelect name="escola" defaultValue={values.escola ?? ''} aria-label="Escola">
-            <option value="">Todas</option>
-            {schools.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-          </NativeSelect>
-        </label>
-      </CatalogFilters>
-      {/* Sem JavaScript os filtros não se aplicam ao mudar, por isso o botão fica nesse caso. */}
-      <noscript>
-        <Button type="submit" variant="outline" size="sm">
-          Filtrar
-        </Button>
-      </noscript>
-    </form>
-  );
-}
-
-/** Real exam catalog (`StatementCatalogController`, BE-108): paged and filtered
- *  by the backend, with names resolved from /subjects, /school-years and
- *  /institutions. Filters live in the URL; no mock data on this page. */
+/** As provas da escola do aluno (`StatementCatalogController` com `scope=school`, kixi#674): paginadas e
+ *  filtradas no backend, com os nomes lidos de /subjects e /school-years. Os filtros vivem no URL.
+ *
+ *  Esta página é só da escola a que o aluno está ligado: enunciados e salas. A lista de todas as escolas
+ *  vive em Pesquisa (`/pesquisa?aba=enunciados`). Sem ligação à escola mostra o convite para se ligar,
+ *  mas a entrada «Provas» continua na navegação — o treino livre (`/provas/montar`) é de qualquer aluno. */
 export default async function Provas({ searchParams }: { searchParams: Params }) {
   const params = await searchParams;
   const filters = {
@@ -207,12 +126,13 @@ export default async function Provas({ searchParams }: { searchParams: Params })
     subjectId: num(params.disciplina),
     examType: one(params.tipo),
     schoolYearId: num(params.ano),
-    institutionId: num(params.escola),
   };
   const page = Math.max(0, (Number(one(params.pagina)) || 1) - 1);
 
   const [names, invResult, profile] = await Promise.all([getCatalogNames(), listInvitations(), getProfile()]);
-  // Sem vínculo à escola só há simulações: as salas de prova são de alunos matriculados.
+  // Sem vínculo à escola só há simulações: o catálogo «da escola» e as salas são de quem está ligado.
+  // `school` vem do vínculo à instituição; `currentClass` é a matrícula, que as salas exigem.
+  const schoolLinked = profile.kind !== 'ok' || !!(profile.me.school || profile.me.currentClass);
   const linked = profile.kind !== 'ok' || !!profile.me.currentClass;
   const invitations = invResult.ok ? invResult.data : [];
   const invitationsError = invitationsErrorOf(invResult);
@@ -231,16 +151,35 @@ export default async function Provas({ searchParams }: { searchParams: Params })
   // que é o que o `npm run dev` atrás do gateway serve.
   const donateHref = `${appOrigin() ?? ''}/doar`;
 
+  if (!schoolLinked) {
+    return (
+      <Page variant="wide">
+        <Column className="gap-5">
+          <PageHeader title="Provas" description="Os enunciados e as salas de prova da tua escola." />
+          <LinkSchoolCard
+            title="As provas e salas são da tua escola"
+            message="Liga-te à tua escola com o código de matrícula para veres os enunciados e as salas de prova dela. Sem ligação, podes explorar enunciados de todas as escolas e fazer simulações à vontade."
+          >
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button asChild variant="outline"><Link href="/pesquisa?aba=enunciados">Explorar enunciados</Link></Button>
+              <Button asChild variant="outline"><Link href="/provas/montar">Montar um treino</Link></Button>
+            </div>
+          </LinkSchoolCard>
+        </Column>
+      </Page>
+    );
+  }
+
   if (aba === 'salas') {
     return (
       <Page variant="wide">
         <Column className="gap-5">
-          <PageHeader title="Provas" description="Simula provas anteriores e vê onde precisas de reforçar." />
+          <PageHeader title="Provas" description="Os enunciados e as salas de prova da tua escola." />
           {abas}
           {!linked ? (
             <LinkSchoolCard
               title="As salas de prova são da tua escola"
-              message="Para fazeres provas numa sala, liga-te à tua escola com o código de matrícula. Os enunciados continuam abertos para simulares."
+              message="Para fazeres provas numa sala, liga-te à tua turma com o código de matrícula. Os enunciados da escola estão na outra aba e os de todas as escolas, em Pesquisa."
             />
           ) : invitations.length === 0 && !invitationsError ? (
             <EmptyState
@@ -256,12 +195,12 @@ export default async function Provas({ searchParams }: { searchParams: Params })
     );
   }
 
-  const result = await getCatalog({ ...filters, page, size: PAGE_SIZE }, names);
+  const result = await getCatalog({ ...filters, scope: 'school', page, size: PAGE_SIZE }, names);
   if (!result.ok) {
     return (
       <Page variant="wide">
         <Column className="gap-5">
-          <PageHeader title="Provas" description="Simula provas anteriores e vê onde precisas de reforçar." />
+          <PageHeader title="Provas" description="Os enunciados e as salas de prova da tua escola." />
           {abas}
           <RefreshError
             title="Não foi possível carregar os enunciados"
@@ -281,7 +220,6 @@ export default async function Provas({ searchParams }: { searchParams: Params })
     if (filters.subjectId) search.set('disciplina', String(filters.subjectId));
     if (filters.examType) search.set('tipo', filters.examType);
     if (filters.schoolYearId) search.set('ano', String(filters.schoolYearId));
-    if (filters.institutionId) search.set('escola', String(filters.institutionId));
     if (pagina > 1) search.set('pagina', String(pagina));
     return `/provas?${search.toString()}`;
   };
@@ -291,7 +229,7 @@ export default async function Provas({ searchParams }: { searchParams: Params })
   return (
     <Page variant="wide">
       <Column className="gap-5">
-        <PageHeader title="Provas" description="Simula provas anteriores e vê onde precisas de reforçar." />
+        <PageHeader title="Provas" description="Os enunciados e as salas de prova da tua escola." />
 
         {abas}
 
@@ -299,17 +237,20 @@ export default async function Provas({ searchParams }: { searchParams: Params })
 
         <Calendario invitations={invitations} className="xl:hidden" />
 
-        <Filters
+        {/* Este formulário só se desenha na aba dos enunciados; sem o `aba=enunciados`, submetê-lo
+         *  perdia a aba e, para quem tem uma sala a decorrer, o valor por omissão passa a ser «Salas» —
+         *  um filtro aplicado devolvia à aba errada (#795 — code review). */}
+        <EnunciadoFilters
+          searchField
+          hidden={{ aba: 'enunciados' }}
           values={{
             q: filters.q,
             disciplina: filters.subjectId ? String(filters.subjectId) : '',
             tipo: filters.examType,
             ano: filters.schoolYearId ? String(filters.schoolYearId) : '',
-            escola: filters.institutionId ? String(filters.institutionId) : '',
           }}
           subjects={names.subjects}
           years={names.years}
-          schools={names.schools}
         />
 
         <Card className="gap-0 divide-y overflow-hidden py-0" aria-label="Enunciados disponíveis">
@@ -326,12 +267,17 @@ export default async function Provas({ searchParams }: { searchParams: Params })
           ))}
           {result.items.length === 0 && (
             <EmptyState
-              title="Nenhum enunciado encontrado"
-              message="Muda os filtros ou carrega o enunciado que procuras."
+              title="Nenhum enunciado da tua escola"
+              message="Muda os filtros ou explora os enunciados de outras escolas em Pesquisa."
               action={<Button asChild variant="outline" size="sm"><DonateLink href={donateHref} origem="provas-empty">Doar um enunciado</DonateLink></Button>}
             />
           )}
         </Card>
+
+        <p className="text-sm text-muted-foreground">
+          Procuras provas de outras escolas?{' '}
+          <Link href="/pesquisa?aba=enunciados" className="font-semibold text-primary hover:underline">Explora todos os enunciados</Link>
+        </p>
 
         {result.totalPages > 1 ? (
           <nav className="flex items-center justify-between text-sm" aria-label="Paginação">
