@@ -127,7 +127,7 @@ export function StatementDetailView({
                     )}
                     <div className="min-w-0 flex-1 leading-snug">
                       <b className="block text-sm">
-                        {a.label === 'corrected' ? 'Corrigida' : a.label === 'cancelled' ? 'Cancelada' : a.label === 'correcting' ? 'Entregue' : 'Por terminar'}
+                        {a.label === 'corrected' ? 'Prova corrigida' : a.label === 'cancelled' ? 'Prova cancelada' : a.label === 'correcting' ? 'Prova entregue' : 'Prova por terminar'}
                       </b>
                       <span className="text-[13px] text-muted-foreground">
                         {a.since ?? 'sem data'}

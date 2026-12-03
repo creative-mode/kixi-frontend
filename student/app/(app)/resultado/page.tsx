@@ -384,7 +384,7 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
           </p>
         )}
 
-        {classId != null && result.finalScore != null && !aguarda && (
+        {classId != null && result.finalScore != null && (
           <PublishResult
             classId={classId}
             simulationId={result.simulationId}

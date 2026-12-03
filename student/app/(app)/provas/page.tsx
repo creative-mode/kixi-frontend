@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { EnunciadoFilters } from '@/components/enunciado-filters';
 import { EmptyState } from '@/components/states';
 import { RefreshError } from '@/components/refresh-error';
-import { getCatalog, getCatalogNames, type CatalogItem, type ExamState } from '@/lib/catalog';
+import { getCatalog, getCatalogNames, type ExamState } from '@/lib/catalog';
 import { listInvitations } from '@/lib/exam-room';
 import { hasLiveRoom, invitationsErrorOf, openRooms } from '@/lib/exam-room-rules';
 import { SalasDeProva } from '@/components/salas-de-prova';
@@ -47,7 +47,7 @@ type Aba = 'salas' | 'enunciados';
 /** As duas abas da página: as salas de prova a que o professor convidou o aluno e os enunciados para simular.
  *  São ligações (a aba vive no URL), por isso funcionam sem JavaScript e o botão Voltar respeita-as. */
 function Abas({ aba, salas, enunciados, convites }: { aba: Aba; salas: string; enunciados: string; convites: number }) {
-  const item = (id: Aba, href: string, label: string) => (
+  const item = (id: Aba, href: string, label: string, count = 0) => (
     <Link
       key={id}
       href={href}
@@ -55,13 +55,14 @@ function Abas({ aba, salas, enunciados, convites }: { aba: Aba; salas: string; e
       className={`flex h-10 flex-1 items-center justify-center rounded-full px-4 text-sm font-bold transition-colors ${aba === id ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
     >
       {label}
+      {count > 0 && <span className="ml-2 grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] leading-5 font-bold text-primary-foreground">{count}</span>}
     </Link>
   );
   return (
     <nav aria-label="Provas" className="flex gap-1 rounded-full bg-secondary p-1">
       {item('enunciados', enunciados, 'Enunciados')}
-      {item('salas', salas, // O mesmo número do ponto da barra («Provas»): as salas abertas, não todos os convites (10 contra 13).
-      convites > 0 ? `Salas · ${convites}` : 'Salas de prova')}
+      {item('salas', salas, 'Salas de prova', // O mesmo número do ponto da barra («Provas»): as salas abertas, não todos os convites (10 contra 13).
+      convites)}
     </nav>
   );
 }
@@ -199,14 +200,14 @@ export default async function Provas({ searchParams }: { searchParams: Params })
 
         <Calendario invitations={invitations} className="xl:hidden" />
 
-        <ul className="m-0 grid list-none gap-2 p-0" aria-label="Enunciados disponíveis">
+        <section aria-label="Enunciados disponíveis" className="grid gap-2">
           {result.items.map((item) => (
             // The card opens the detail (#19), not the room: the three modes live
             // there, and going straight to the room would make them unreachable from
             // the list — which is exactly what the acceptance criterion asks for.
-            <li key={item.id}><ProvaRow item={item} action={actionOf(item.state)} /></li>
+            <ProvaRow key={item.id} item={item} action={actionOf(item.state)} />
           ))}
-        </ul>
+        </section>
         {result.items.length === 0 && (
           <EmptyState
             title="Nenhum enunciado da tua escola"

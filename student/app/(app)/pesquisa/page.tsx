@@ -156,7 +156,7 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
             schools={names.schools}
           />
           {catalogo && !catalogo.ok && <p role="alert" className="text-sm text-destructive">Não foi possível carregar os enunciados. Verifica a ligação e tenta de novo.</p>}
-          <Section title={ready ? 'Enunciados' : 'De todas as escolas'} count={enunciados.length} empty="Nenhum enunciado encontrado.">
+          <Section title={ready ? 'Enunciados' : 'Enunciados de todas as escolas'} count={enunciados.length} empty="Nenhum enunciado encontrado.">
             {enunciados.map((e) => <li key={e.id}><ProvaRow item={e} action="Ver a prova" withSchool /></li>)}
           </Section>
           {totalPaginas > 1 && (
