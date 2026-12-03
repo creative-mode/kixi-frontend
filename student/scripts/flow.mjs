@@ -605,7 +605,7 @@ async function main() {
       'GET', '/aluno/provas?aba=salas', {},
       async (r) => {
         const html = await r.text();
-        return html.includes('Ainda não tens salas de prova') && !html.includes('id="salas"') ? null : 'a aba das salas não mostra o estado vazio';
+        return html.includes('Sem salas de prova') && !html.includes('id="salas"') ? null : 'a aba das salas não mostra o estado vazio';
       },
     );
 
