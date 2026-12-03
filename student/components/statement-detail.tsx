@@ -136,8 +136,8 @@ export function StatementDetailView({
                         
                         {/* #793: FAILED quer dizer que o motor não vai corrigir sozinho;
                             prometer a nota pelo sino aqui seria uma mentira. */}
-                        {a.label === 'correcting' && a.failed ? ' · falhou, fala com o professor' : ''}
-                        {a.label === 'correcting' && !a.failed ? ' · a nota chega no sino' : ''}
+                        {a.label === 'correcting' && a.failed ? ' · a correção falhou, fala com o professor' : ''}
+                        {a.label === 'correcting' && !a.failed ? ' · a nota chega pelo sino' : ''}
                       </span>
                     </div>
                     {/* Uma tentativa cancelada não tem nada para continuar; uma por corrigir
