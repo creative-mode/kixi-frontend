@@ -2,7 +2,7 @@
 
 import { call, fail, guard, message, ok, type Result } from '@/lib/crud/http';
 import { MAX_FILE_BYTES, fileProblem } from '@/lib/classwork';
-import type { Assessment, AssessmentPayload, Assignment, ClassStudent, Material, MaterialPayload } from '@/types/classwork';
+import type { Assignment, ClassStudent, Material, MaterialPayload } from '@/types/classwork';
 
 const BASE = '/api/v1/classwork';
 const id = (value: number) => Number(value);
@@ -60,24 +60,5 @@ export async function uploadMaterialFile(form: FormData): Promise<Result<{ id: n
     const res = await call(`${BASE}/files`, { method: 'POST', body: out });
     if (!res.ok) return fail(await message(res));
     return ok((await res.json()) as { id: number; name: string; mimeType: string; size: number });
-  });
-}
-
-export async function listAssessments(assignmentId: number): Promise<Result<Assessment[]>> {
-  return read<Assessment[]>(`/assessments?assignmentId=${id(assignmentId)}`);
-}
-
-export async function getAssessment(assessmentId: number): Promise<Result<Assessment>> {
-  return read<Assessment>(`/assessments/${id(assessmentId)}`);
-}
-
-export async function saveAssessment(assessmentId: number | null, payload: AssessmentPayload): Promise<Result<Assessment>> {
-  return send<Assessment>(assessmentId ? 'PUT' : 'POST', assessmentId ? `/assessments/${id(assessmentId)}` : '/assessments', payload);
-}
-
-export async function deleteAssessment(assessmentId: number): Promise<Result> {
-  return guard(async () => {
-    const res = await call(`${BASE}/assessments/${id(assessmentId)}`, { method: 'DELETE' });
-    return res.ok ? ok(undefined) : fail(await message(res));
   });
 }
