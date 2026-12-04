@@ -72,7 +72,7 @@ export function SheetView({ statementId }: { statementId: number }) {
   return (
     <div className="grid gap-3">
       <style>{`@media print{body *{visibility:hidden}#exam-sheet,#exam-sheet *{visibility:visible}#exam-sheet{position:absolute;left:0;top:0;width:100%;box-shadow:none}@page{size:A4;margin:10mm}}`}</style>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-0">
         <div className="flex gap-1 rounded-lg border bg-card p-1" role="group" aria-label="Vista da folha">
           <Button type="button" size="sm" variant={view === 'enunciado' ? 'default' : 'ghost'} aria-pressed={view === 'enunciado'} onClick={() => setView('enunciado')}>
             <FileText aria-hidden />Enunciado
@@ -85,7 +85,8 @@ export function SheetView({ statementId }: { statementId: number }) {
           <Printer aria-hidden />Imprimir {view === 'chave' ? 'a chave' : 'o enunciado'}
         </Button>
       </div>
-      <div className="overflow-x-auto rounded-lg border bg-muted/50 p-2 sm:p-4">
+      {/* A folha encosta ao cartão: o papel já tem a sua margem, e moldura + fundo + folga à volta só a encolhiam. */}
+      <div className="overflow-x-auto border-y sm:rounded-lg sm:border">
         <ExamSheet school={sheet.school} draft={sheet.draft} keyMode={view === 'chave' ? 'always' : 'never'} />
       </div>
     </div>
@@ -105,7 +106,7 @@ export function StatementSheet({ statementId }: { statementId: number }) {
           <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}><FileText aria-hidden />Ver a folha</Button>
         )}
       </CardHeader>
-      {open && <CardContent><SheetView statementId={statementId} /></CardContent>}
+      {open && <CardContent className="px-0 sm:px-6"><SheetView statementId={statementId} /></CardContent>}
     </Card>
   );
 }

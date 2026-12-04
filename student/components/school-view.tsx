@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { BookOpen, GraduationCap, Users } from 'lucide-react';
-import { Page, PageHeader } from '@/components/page';
+import { Page } from '@/components/page';
 import { ProfileHero } from '@/components/profile-hero';
 import { EmptyState } from '@/components/states';
 import { UserAvatar } from '@/components/user-avatar';
@@ -20,9 +20,8 @@ import type { SchoolProfile, TeacherCard } from '@/lib/profiles';
 export function SchoolView({ school, teachers, statements }: { school: SchoolProfile; teachers: TeacherCard[]; statements: CatalogItem[] }) {
   return (
     <Page className="gap-0 p-0 pb-24 md:pb-10">
-      <PageHeader title={school.name} kicker={school.code} back="/pesquisa" className="m-0" />
-      <ProfileHero name={school.name} photoName={school.shortName ?? school.name} photo={school.logo} verified={school.verified} verifiedLabel="Escola verificada">
-        <p className="mt-1 text-[15px] text-muted-foreground">{school.verified ? 'Escola verificada pela Kixi.' : 'Escola ainda não verificada.'}</p>
+      <ProfileHero back="/pesquisa" name={school.name} photoName={school.shortName ?? school.name} photo={school.logo} verified={school.verified} verifiedLabel="Escola verificada">
+        <p className="mt-1 text-[15px] text-muted-foreground">{[school.code, school.verified ? null : 'Escola ainda não verificada'].filter(Boolean).join(' · ') || 'Escola'}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Pill variant="secondary"><GraduationCap className="size-3" aria-hidden />{school.teacherCount} {school.teacherCount === 1 ? 'professor' : 'professores'}</Pill>
           <Pill variant="outline"><Users className="size-3" aria-hidden />{school.studentCount} {school.studentCount === 1 ? 'aluno' : 'alunos'}</Pill>
