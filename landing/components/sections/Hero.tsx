@@ -1,25 +1,31 @@
-import { HERO_SUB, HERO_TITLE, LOGIN_URL, SIGNUP_URL } from '@/lib/content';
-import { Cta, TrackedLink } from './CtaLink';
-import { GameConsole } from './GameConsole';
+import { HERO_SUB, HERO_TITLE, SIGNUP_URL } from '@/lib/content';
+import { Cta } from './CtaLink';
+import { Stage } from './Stage';
 
-/** Primeiro ecrã: a promessa, as duas saídas (#512), a doação (#762) e o Game Boy, que se joga mas não pede nada. */
+/* Recorte: aluna com telemóvel, foto de Daniel Banks (Pexels License), fundo removido.
+   Ver public/img/CREDITOS.md. */
 export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="wrap hero__in">
+      <div className="wrap g12">
         <div className="hero__copy">
-          <p className="hero__eyebrow">Para alunos e escolas de Angola</p>
           <h1 id="hero-title" className="hero__title">{HERO_TITLE}</h1>
           <p className="hero__sub">{HERO_SUB}</p>
           <div className="actions hero__actions">
-            <Cta href={SIGNUP_URL} origem="hero">Começar a estudar</Cta>
-            <Cta href={LOGIN_URL} origem="hero" secondary>Já tenho conta</Cta>
+            <Cta href={SIGNUP_URL} origem="hero">Criar conta de aluno</Cta>
+            <Cta href="#escolas" origem="hero" secondary>Para professores e escolas</Cta>
           </div>
-          <p className="hero__donate-line">
-            Tens provas antigas? <TrackedLink href="/doar" origem="hero" className="hero__donate">Doar um enunciado</TrackedLink>
-          </p>
         </div>
-        <GameConsole />
+        <Stage
+          forma="hero"
+          className="hero__stage"
+          src="/img/recorte-hero.webp"
+          width={601}
+          height={1000}
+          sizes="(min-width: 960px) 440px, 90vw"
+          alt="Aluna de camisa branca e gravata vermelha, com um telemóvel na mão, a olhar para a câmara."
+          priority
+        />
       </div>
     </section>
   );

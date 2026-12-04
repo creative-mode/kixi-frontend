@@ -1,16 +1,20 @@
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';
 import { Audiences } from '@/components/sections/Audiences';
+import { Escolas } from '@/components/sections/Escolas';
+import { Scroll } from '@/components/Scroll';
 import { Final } from '@/components/sections/Final';
 import { Footer } from '@/components/sections/Footer';
 import { Header } from '@/components/sections/Header';
+import { Porque } from '@/components/sections/Porque';
 import { Hero } from '@/components/sections/Hero';
 import { Flow } from '@/components/sections/Flow';
 import { organizationLd, serviceLd, webPageLd, webSiteLd } from '@/lib/structured-data';
 
-const TITLE = 'Kixi · Estuda a prova que vai mesmo sair';
+const OG_IMAGE = { url: '/opengraph-image', width: 1200, height: 630, alt: 'Kixi: simulações de provas reais da escola, correção com explicação e salas de prova.' };
+const TITLE = 'Kixi · Treina com as provas reais da tua escola';
 const DESCRIPTION =
-  'Treina com as provas reais da tua escola: simulações com o tempo da prova, correção por IA e um tutor que explica cada questão. Para alunos, professores e escolas de Angola.';
+  'Treina com as provas reais da tua escola, recebe a correção com explicação e faz a prova na sala. Para alunos, professores e escolas de Angola.';
 
 /** #764: reavaliado e mantido dinâmico. A raiz varia com o cookie de sessão (o
  *  proxy redireciona quem tem sessão) e o `Vary: Cookie` que o diria não sobrevive
@@ -25,8 +29,8 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
   robots: { index: true, follow: true },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: '/', locale: 'pt_AO', type: 'website', siteName: 'Kixi' },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
+  openGraph: { images: [OG_IMAGE], title: TITLE, description: DESCRIPTION, url: '/', locale: 'pt_AO', type: 'website', siteName: 'Kixi' },
+  twitter: { card: 'summary_large_image', images: [OG_IMAGE.url], title: TITLE, description: DESCRIPTION },
 };
 
 export default function Landing() {
@@ -37,11 +41,14 @@ export default function Landing() {
       <Header />
       <main id="conteudo" tabIndex={-1}>
         <Hero />
+        <Porque />
         <Flow />
         <Audiences />
+        <Escolas />
         <Final />
       </main>
       <Footer />
+      <Scroll />
     </>
   );
 }
