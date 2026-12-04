@@ -106,8 +106,8 @@ export function ExamBuilder({ openImport = false, donationId = null }: { openImp
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4 print:hidden">
         <div>
           <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">Montar prova</h1>
-          <p className="mt-1 text-muted-foreground">A prova segue o modelo oficial. Só o logótipo, o nome da escola e a disciplina mudam. Construa visualmente; confira no enunciado.</p>
-          <Link href="/exam-builder/novo" className="mt-1 inline-block text-sm font-medium text-primary hover:underline">Experimentar o novo construtor</Link>
+          <p className="mt-1 text-muted-foreground">Segue o modelo oficial: só o logótipo, a escola e a disciplina mudam.</p>
+          <Link href="/exam-builder/novo" className="-ml-2 mt-0.5 inline-flex min-h-10 items-center px-2 text-sm font-medium text-primary hover:underline">Experimentar o novo construtor</Link>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => { setImportOpen((v) => !v); setView('editar'); }} aria-expanded={importOpen} disabled={pendingPublication !== null}>
@@ -138,7 +138,7 @@ export function ExamBuilder({ openImport = false, donationId = null }: { openImp
             key={id}
             type="button"
             onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            className="rounded-full border px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex min-h-10 items-center rounded-full border px-4 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
             {label}
           </button>

@@ -133,7 +133,7 @@ export function VerificationList() {
         <div className="rounded-md bg-accent p-2 text-primary"><BadgeCheck size={20} aria-hidden /></div>
         <div>
           <h1 className="text-[26px] font-extrabold text-foreground md:text-3xl">Verificação</h1>
-          <p className="text-sm text-muted-foreground">Pedidos do selo de escola verificada. Só o administrador aprova, recusa ou revoga.</p>
+          <p className="text-sm text-muted-foreground">Só o administrador aprova, recusa ou revoga.</p>
         </div>
       </div>
 
