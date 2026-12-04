@@ -27,7 +27,7 @@ Todas estas entram no **build** (`ARG`/`ENV` em `docker/app.Dockerfile`, `build.
 - `proxy.ts`, `app/api/markdown`, `app/llms.txt`, `lib/markdown.ts` — negociação de conteúdo: `Accept: text/markdown` recebe Markdown, e um caminho que não existe recebe 404 em Markdown em vez de HTML.
 - `lib/structured-data.ts`, `components/JsonLd.tsx` — JSON-LD, gerado do `content.ts`.
 - `app/opengraph-image.tsx`, `app/robots.ts`, `app/sitemap.ts` — SEO; as fontes da imagem de partilha estão em `assets/og/` (TTF, porque o gerador não lê woff2).
-- `components/sections/*` — uma secção por ficheiro: herói, como funciona, para alunos, para professores e escolas (`Escolas.tsx`: benefícios, números do produto e planos sem valores) e chamada final. As fotografias são recortes sem fundo (`Stage.tsx`) em `public/img/` e a licença e o fotógrafo de cada uma em `public/img/CREDITOS.md`.
+- `components/sections/*` — uma secção por ficheiro: herói, como funciona, para alunos, para professores e escolas (`Escolas.tsx`: benefícios, números do produto e planos sem valores) e chamada final. As fotografias são recortes sem fundo sobre formas orgânicas (`Stage.tsx`), em `public/img/`; os preços dos planos estão em `lib/precos.ts` (hoje «Sob proposta»); `components/motion.tsx` tem as animações (entrada ao descer, números, parallax leve), todas desligadas com movimento reduzido e a licença e o fotógrafo de cada uma em `public/img/CREDITOS.md`.
 - `components/kixi.tsx` — o logótipo. `styles/*` — tokens (cópia gerada de `design-system/tokens.css` em `ds-tokens.css`) e componentes no desenho do design system.
 - `app/globals.css` — estilos da página; animações só com `prefers-reduced-motion: no-preference`.
 

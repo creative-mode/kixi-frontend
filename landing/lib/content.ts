@@ -69,35 +69,36 @@ export const MODULES = [
 /** Quem lê e o que ganha. As listas aparecem tal e qual no ecrã e no JSON-LD; o detalhe das escolas está em `ESCOLAS_BLOCOS`. */
 export const AUDIENCES = [
   { id: 'alunos', title: 'Alunos', line: 'Treina com o que a tua escola já perguntou.', items: ['Simulações de provas reais da tua escola, com o tempo da prova.', 'Correção por IA, com explicação de cada resposta.', 'Sala de prova, quando o professor abre uma prova à turma.', 'A tua turma e o ranking, para veres como estás.'] },
-  { id: 'escolas', title: 'Professores e escolas', line: 'A avaliação da escola num só sítio, com o professor a decidir a nota.', items: ['Provas e salas de prova', 'Correção com revisão do professor', 'Pautas e tarefas por trimestre', 'Turma, materiais e avisos'] },
+  { id: 'escolas', title: 'Professores e escolas', line: 'Prepara as provas, corrige com o SchoolOps e fecha as pautas de cada trimestre, com o professor a decidir a nota.', items: ['SchoolOps', 'Salas de prova e correção', 'Pautas e trimestres', 'Comunicação'] },
 ] as const;
 
 /** Para escolas: o que a escola ganha, em quatro blocos. Só afirma o que o produto faz hoje. */
 export const ESCOLAS_BLOCOS = [
-  { head: 'Provas e salas de prova', text: 'Cria enunciados à mão ou a partir de uma foto, com questões de escolha múltipla, verdadeiro ou falso e resposta aberta. Abre uma sala de prova para a turma, e os alunos simulam com os enunciados da própria escola.' },
-  { head: 'Correção com revisão do professor', text: 'O motor SchoolOps corrige as respostas e o professor revê antes de fechar a nota. A correção das respostas abertas deixa de ser trabalho de fim de semana.' },
-  { head: 'Pautas e tarefas por trimestre', text: 'O plano do trimestre de cada turma e disciplina gera a pauta, com as componentes P1, P2, MAC e MD. As tarefas que pedem o professor, como validar uma pauta ou corrigir uma resposta aberta, chegam-lhe organizadas.' },
-  { head: 'Turma, materiais e avisos', text: 'Turmas por ano letivo, materiais e avisos da escola à mão dos alunos, e relatórios de desempenho individual e da turma.' },
+  { head: 'SchoolOps', text: 'O motor que automatiza a correção, as pautas por trimestre, os planos e as tarefas do professor, para que a escola não dependa de folhas de cálculo.' },
+  { head: 'Salas de prova e correção', text: 'Enunciados criados à mão ou a partir de uma foto, com escolha múltipla, verdadeiro ou falso e resposta aberta. A IA corrige, o professor revê e só então fecha a nota.' },
+  { head: 'Pautas e trimestres', text: 'O plano do trimestre de cada turma e disciplina gera a pauta, com as componentes P1, P2, MAC e MD, nos três trimestres do ano letivo.' },
+  { head: 'Comunicação', text: 'Materiais e avisos da escola chegam aos alunos, e os relatórios mostram o desempenho individual e da turma.' },
 ] as const;
 
 /** Números que se confirmam no produto: trimestres semeados, componentes da pauta, tipos de questão, escala de notas e perfis. */
 export const ESCOLAS_NUMEROS = [
-  { valor: '3', rotulo: 'trimestres por ano letivo' },
-  { valor: '4', rotulo: 'componentes na pauta: P1, P2, MAC e MD' },
-  { valor: '3', rotulo: 'tipos de questão: escolha múltipla, verdadeiro ou falso e resposta aberta' },
-  { valor: '0 a 20', rotulo: 'escala das notas' },
-  { valor: '3', rotulo: 'perfis: administrador, professor e aluno' },
+  { valor: 3, rotulo: 'trimestres por ano letivo' },
+  { valor: 4, rotulo: 'componentes na pauta: P1, P2, MAC e MD' },
+  { valor: 3, rotulo: 'tipos de questão: escolha múltipla, verdadeiro ou falso e resposta aberta' },
+  { valor: 20, prefixo: '0 a ', rotulo: 'escala das notas' },
+  { valor: 3, rotulo: 'perfis: administrador, professor e aluno' },
 ] as const;
 
 /** Planos: estrutura sem valores. Não há preços oficiais no projeto, por isso o preço é «sob proposta». */
 export const PLANOS = [
-  { id: 'escola', nome: 'Escola', para: 'Uma instituição', inclui: [true, true, true, false] },
-  { id: 'rede', nome: 'Rede de escolas', para: 'Duas ou mais instituições', inclui: [true, true, true, true] },
+  { id: 'escola', nome: 'Escola', para: 'Uma instituição', inclui: [true, true, true, true, false] },
+  { id: 'rede', nome: 'Rede de escolas', para: 'Duas ou mais instituições', inclui: [true, true, true, true, true] },
 ] as const;
 export const PLANOS_LINHAS = [
-  'Provas, salas de prova e correção com revisão do professor',
-  'Pautas e planos por trimestre',
-  'Turma, materiais, avisos e relatórios',
+  'SchoolOps: correção, planos e tarefas',
+  'Salas de prova, enunciados e simulações da escola',
+  'Pautas por trimestre e relatórios',
+  'Turmas, materiais e avisos',
   'Condições combinadas para o conjunto das escolas',
 ] as const;
 

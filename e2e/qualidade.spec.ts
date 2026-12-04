@@ -1385,6 +1385,13 @@ test.describe('secção para escolas da landing (#945)', () => {
     await expect(page.locator('main, footer').getByText(/gestor/i)).toHaveCount(0);
   });
 
+  test('os números chegam com o valor final no HTML, sem JS, e a página não tem preços', async ({ request }) => {
+    const html = await (await request.get('/')).text();
+    expect(html).toContain('0 a 20');
+    expect(html).toContain('trimestres por ano letivo');
+    expect(html).not.toMatch(/\b\d[\d .]*\s?(Kz|AOA)\b/);
+  });
+
   test('em 375 px não há scroll horizontal', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');

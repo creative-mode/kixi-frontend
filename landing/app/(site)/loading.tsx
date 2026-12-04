@@ -17,7 +17,7 @@ export default function Loading() {
       </header>
       <main role="status" aria-label="A carregar">
         <section className="hero" aria-hidden="true">
-          <div className="wrap hero__in">
+          <div className="wrap g12">
             <div className="hero__copy" style={{ display: 'grid', gap: 16, width: '100%' }}>
               <i className="lp-sk" style={{ width: 'min(520px, 92%)', height: 'clamp(36px, 5vw, 56px)' }} />
               <i className="lp-sk" style={{ width: 'min(400px, 70%)', height: 'clamp(36px, 5vw, 56px)' }} />
@@ -26,7 +26,7 @@ export default function Loading() {
                 <i className="lp-sk" style={{ width: 176, height: 50 }} /><i className="lp-sk" style={{ width: 208, height: 50 }} />
               </span>
             </div>
-            <i className="lp-sk lp-sk-photo" />
+            <i className="lp-sk lp-sk-photo hero__stage" />
           </div>
         </section>
       </main>

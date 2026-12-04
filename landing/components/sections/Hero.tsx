@@ -7,7 +7,7 @@ import { Stage } from './Stage';
 export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="wrap hero__in">
+      <div className="wrap g12">
         <div className="hero__copy">
           <h1 id="hero-title" className="hero__title">{HERO_TITLE}</h1>
           <p className="hero__sub">{HERO_SUB}</p>
@@ -17,12 +17,12 @@ export function Hero() {
           </div>
         </div>
         <Stage
-          shape="arch"
+          forma="hero"
           className="hero__stage"
-          src="/img/recorte-aluno-telemovel.webp"
-          width={661}
-          height={1100}
-          sizes="(min-width: 960px) 360px, 70vw"
+          src="/img/recorte-hero.webp"
+          width={601}
+          height={1000}
+          sizes="(min-width: 960px) 440px, 90vw"
           alt="Aluna de camisa branca e gravata vermelha, com um telemóvel na mão, a olhar para a câmara."
           priority
         />
