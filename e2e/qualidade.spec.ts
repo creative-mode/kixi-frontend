@@ -2052,3 +2052,18 @@ test.describe('número de processo do aluno (#512)', () => {
     expect(await graves(page), 'pautas do aluno').toEqual([]);
   });
 });
+
+test.describe('avisos dentro das notificações (#935)', () => {
+  test('os avisos são um separador das notificações e /avisos redireciona para lá', async ({ page }) => {
+    await alunoLogin(page);
+    await page.goto('/aluno/avisos');
+    await expect(page).toHaveURL(/\/aluno\/notificacoes\?aba=avisos/);
+    await expect(page.getByRole('heading', { name: 'Notificações', level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^Avisos/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('aviso').first()).toBeVisible();
+    // Os avisos não se repetem como linhas da atividade.
+    await page.getByRole('tab', { name: /^Atividade/ }).click();
+    await expect(page).not.toHaveURL(/aba=avisos/);
+    await expect(page.getByRole('link', { name: /^Aviso de / })).toHaveCount(0);
+  });
+});

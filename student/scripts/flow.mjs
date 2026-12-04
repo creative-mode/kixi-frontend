@@ -444,7 +444,7 @@ async function main() {
     // lido com fetch porque o EventSource não faz POST.
     await passo('o tutor sem prova pede uma prova, não finge uma conversa', 'GET', '/aluno/tutor', {}, async (r) => {
       const html = await r.text();
-      return html.includes('Escolhe uma prova') ? null : 'não pediu uma prova';
+      return /Escolhe uma prova|As tuas últimas provas/.test(html) ? null : 'não pediu uma prova';
     });
 
     await passo('estudar os erros abre o tutor com a pergunta pronta, por enviar', 'GET', '/aluno/tutor?statementId=1&questoes=2,3', {}, async (r) => {

@@ -31,7 +31,7 @@ export function AvisoCard({ notice }: { notice: Notice }) {
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {!notice.read && <span className="size-[7px] shrink-0 rounded-full bg-destructive" aria-label="Novo" />}
         {important && <Badge variant="warning">Importante</Badge>}
-        <span className="min-w-0 text-sm text-muted-foreground">{notice.institutionName} · {sinceLabel(notice.createdAt, now) ?? ''}{validade ? ` · ${validade}` : ''}</span>
+        <span className="min-w-0 text-sm text-muted-foreground">{sinceLabel(notice.createdAt, now) ?? ''}{validade ? ` · ${validade}` : ''}</span>
       </header>
       <h2 className="m-0 text-[17px] font-extrabold leading-snug tracking-[-0.01em]">{notice.title}</h2>
       <div className="flex flex-col gap-1 text-[15px] leading-[1.5]">
