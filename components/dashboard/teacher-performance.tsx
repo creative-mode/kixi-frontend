@@ -94,7 +94,6 @@ export function TeacherPerformance() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-foreground">Desempenho da turma</h1>
-          <p className="mt-1 text-muted-foreground">Onde a turma falha, quem precisa de ajuda e como evolui.</p>
         </div>
         {classes && classes.length > 1 ? (
           <NativeSelect
@@ -133,7 +132,7 @@ export function TeacherPerformance() {
             <Card className="lg:col-span-3">
               <CardHeader>
                 <CardTitle className="text-lg font-semibold text-foreground">Questões mais falhadas</CardTitle>
-                <CardDescription>Só as de escolha, corrigidas automaticamente. A primeira é a lacuna mais urgente.</CardDescription>
+                <CardDescription>Só as de escolha. A primeira é a lacuna mais urgente.</CardDescription>
               </CardHeader>
               <CardContent>
                 <SectionState
@@ -150,7 +149,6 @@ export function TeacherPerformance() {
             <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle className="text-lg font-semibold text-foreground">Alunos</CardTitle>
-                <CardDescription>Os que precisam de ajuda primeiro.</CardDescription>
               </CardHeader>
               <CardContent>
                 <SectionState
@@ -168,7 +166,7 @@ export function TeacherPerformance() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg font-semibold text-foreground">Evolução por semana</CardTitle>
-              <CardDescription>Simulações concluídas e nota média, nas últimas 8 semanas.</CardDescription>
+              <CardDescription>Últimas 8 semanas.</CardDescription>
             </CardHeader>
             <CardContent>
               <SectionState

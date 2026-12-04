@@ -284,7 +284,8 @@ export async function deleteCommentAction(
 
 /** «Marcar tudo como lido» nas notificações. */
 export async function marcarNotificacoesLidasAction(): Promise<{ ok: boolean }> {
-  const result = await apiPost<{ readAt: string }>('/me/notifications/read', {});
+  // «Tudo» inclui os avisos da escola, que vivem no outro separador mas contam para o mesmo ponto do sino.
+  const [result] = await Promise.all([apiPost<{ readAt: string }>('/me/notifications/read', {}), apiPost('/me/notices/read', {})]);
   revalidatePath('/notificacoes');
   revalidatePath('/inicio');
   return { ok: result.ok };

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Archive, Check, DoorOpen, Eye, EyeOff, FileSearch, ScanText, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportActionError } from '@/lib/notify-session-expired';
+import { useCompact } from '@/hooks/use-compact';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -70,6 +71,54 @@ export function StatementsManager() {
     } else reportActionError(res.error ?? 'Erro');
   }
 
+  const compact = useCompact();
+
+  function rowActions(row: Row) {
+    return (
+      <>
+                        <Button variant="ghost" size="sm" asChild aria-label="Ver questões" title="Ver questões">
+          <Link href={`/statements/${row.id}`}><FileSearch size={16} /></Link>
+        </Button>
+        {row.visible && !row.needsReview ? (
+          <Button variant="ghost" size="sm" asChild aria-label="Criar sala com este enunciado" title="Criar sala com este enunciado">
+            <Link href={`/exam-rooms/new?statementId=${row.id}`}><DoorOpen size={16} /></Link>
+          </Button>
+        ) : null}
+        {row.needsReview ? (
+          <Button variant="ghost" size="sm" aria-label="Aprovar revisão" title="Aprovar revisão" onClick={() => act(approveStatement(row.id), 'Revisão aprovada')}>
+            <Check size={16} />
+          </Button>
+        ) : null}
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={row.visible ? 'Ocultar aos alunos' : 'Publicar aos alunos'}
+          title={row.visible ? 'Ocultar aos alunos' : 'Publicar aos alunos'}
+          onClick={() => act(setStatementVisible(row.id, !row.visible), row.visible ? 'Enunciado ocultado' : 'Enunciado publicado')}
+        >
+          {row.visible ? <EyeOff size={16} /> : <Eye size={16} />}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hover:bg-danger-soft hover:text-destructive"
+          aria-label="Mover para a lixeira"
+          onClick={() =>
+            setConfirm({
+              title: 'Mover para a lixeira?',
+              description: `«${row.title}» deixa de aparecer aos alunos. Pode restaurá-lo na lixeira.`,
+              action: 'Mover para a lixeira',
+              destructive: true,
+              run: () => act(deleteRow('statements', row.id), 'Enunciado movido para a lixeira'),
+            })
+          }
+        >
+          <Trash2 size={16} />
+        </Button>
+      </>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-7xl p-4 md:p-8">
       <PageHead
@@ -94,6 +143,34 @@ export function StatementsManager() {
         onChange={setFilter}
         tabs={STATEMENT_FILTERS.map((f) => ({ key: f.key, label: f.label, count: counts ? counts[f.key] : null }))}
       />
+      {/* Telemóvel: um cartão por enunciado; a tabela, com cinco colunas e ações, não cabe. */}
+      {compact ? (
+      <div {...filterPanelProps('enunciados', filter)}>
+        {error ? (
+          <LoadError message={error} onRetry={() => void load()} />
+        ) : scope?.error ? (
+          <LoadError message={`Não foi possível determinar as suas turmas, por isso a lista fica vazia: ${scope.error}`} onRetry={retryScope} />
+        ) : shown === null ? (
+          <p role="status" className="py-8 text-center text-sm text-muted-foreground">A carregar…</p>
+        ) : shown.length === 0 ? (
+          <p className="py-12 text-center text-sm text-muted-foreground">Nenhum enunciado neste filtro.</p>
+        ) : (
+          <ul className="grid gap-3">
+            {shown.map((row) => (
+              <li key={row.id} className="rounded-[20px] border bg-card p-4">
+                <Link href={`/statements/${row.id}`} className="block font-semibold">{row.title}</Link>
+                <p className="mt-1 text-sm text-muted-foreground">{row.examType}{row.durationMinutes ? ` · ${row.durationMinutes} min` : ''} · {row.source}</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <Badge variant={row.visible ? 'default' : 'outline'}>{row.visible ? 'Publicado' : 'Oculto'}</Badge>
+                  {row.needsReview ? <Badge variant="secondary">A rever</Badge> : null}
+                </div>
+                <div className="mt-2 flex justify-end gap-1 border-t pt-2 [&_a]:min-h-11 [&_button]:min-h-11">{rowActions(row)}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      ) : (
       <Card {...filterPanelProps('enunciados', filter)}>
         <CardContent className="p-0">
           <Table>
@@ -128,47 +205,7 @@ export function StatementsManager() {
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" asChild aria-label="Ver questões" title="Ver questões">
-                          <Link href={`/statements/${row.id}`}><FileSearch size={16} /></Link>
-                        </Button>
-                        {row.visible && !row.needsReview ? (
-                          <Button variant="ghost" size="sm" asChild aria-label="Criar sala com este enunciado" title="Criar sala com este enunciado">
-                            <Link href={`/exam-rooms/new?statementId=${row.id}`}><DoorOpen size={16} /></Link>
-                          </Button>
-                        ) : null}
-                        {row.needsReview ? (
-                          <Button variant="ghost" size="sm" aria-label="Aprovar revisão" title="Aprovar revisão" onClick={() => act(approveStatement(row.id), 'Revisão aprovada')}>
-                            <Check size={16} />
-                          </Button>
-                        ) : null}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={row.visible ? 'Ocultar aos alunos' : 'Publicar aos alunos'}
-                          title={row.visible ? 'Ocultar aos alunos' : 'Publicar aos alunos'}
-                          onClick={() => act(setStatementVisible(row.id, !row.visible), row.visible ? 'Enunciado ocultado' : 'Enunciado publicado')}
-                        >
-                          {row.visible ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="hover:bg-danger-soft hover:text-destructive"
-                          aria-label="Mover para a lixeira"
-                          onClick={() =>
-                            setConfirm({
-                              title: 'Mover para a lixeira?',
-                              description: `«${row.title}» deixa de aparecer aos alunos. Pode restaurá-lo na lixeira.`,
-                              action: 'Mover para a lixeira',
-                              destructive: true,
-                              run: () => act(deleteRow('statements', row.id), 'Enunciado movido para a lixeira'),
-                            })
-                          }
-                        >
-                          <Trash2 size={16} />
-                        </Button>
-                      </div>
+                      <div className="flex justify-end gap-1">{rowActions(row)}</div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -177,7 +214,7 @@ export function StatementsManager() {
           </Table>
         </CardContent>
       </Card>
-      <p className="mt-3 text-xs text-muted-foreground">Os enunciados chegam pelo OCR (Importar prova): aqui revê-se, publica-se e arquiva-se.</p>
+      )}
       <Confirm state={confirm} onClose={() => setConfirm(null)} />
     </div>
   );

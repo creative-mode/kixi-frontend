@@ -63,7 +63,7 @@ export function ReportedPosts() {
       <div>
         <h1 className="text-[26px] font-extrabold text-foreground md:text-3xl">Publicações denunciadas</h1>
         <p className="text-sm text-muted-foreground">
-          Publicações do feed que os alunos denunciaram. Ocultar retira-a a toda a turma, incluindo ao autor; pode repô-la quando quiser.
+          Ocultar retira-a a toda a turma, incluindo ao autor; pode repô-la quando quiser.
         </p>
       </div>
       <Button variant="outline" size="sm" asChild>
@@ -76,7 +76,7 @@ export function ReportedPosts() {
 
   if (!posts) {
     return (
-      <div className="grid gap-6">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 p-4 md:p-8">
         {cabecalho}
         {erro ? <p className="text-sm text-destructive" role="alert">{erro}</p> : <p className="text-sm text-muted-foreground">A carregar publicações…</p>}
       </div>
@@ -112,7 +112,7 @@ export function ReportedPosts() {
   );
 
   return (
-    <div className="grid gap-6">
+    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 p-4 md:p-8">
       {cabecalho}
       {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
 

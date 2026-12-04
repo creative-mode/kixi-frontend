@@ -389,6 +389,12 @@ async function main() {
     await passo('o resultado mostra a revisão e as ações', 'GET', `/aluno/resultado?prova=${sessao}`, {}, async (r, final, status) => {
       if (status !== 200) return `esperado 200, veio ${status}`;
       const html = await r.text();
+      // Uma simulação com abertas por corrigir espera pela IA (e o resultado é final, sem professor): o ecrã de espera é só um
+      // anel, uma frase e «Voltar às provas». Nunca «a aguardar o professor» numa simulação.
+      if (html.includes('data-testid="correcao-em-curso"')) {
+        if (/professor/i.test(textoLegivel(html).replace(/Voltar às provas/g, ''))) return 'a simulação diz que espera pelo professor';
+        return html.includes('Voltar às provas') ? null : 'a espera pela IA não tem saída';
+      }
       const falta = ['Revisão questão a questão', 'Refazer simulação', 'Voltar às provas'].find((t) => !html.includes(t));
       return falta ? `não encontrei "${falta}"` : null;
     });
@@ -444,7 +450,7 @@ async function main() {
     // lido com fetch porque o EventSource não faz POST.
     await passo('o tutor sem prova pede uma prova, não finge uma conversa', 'GET', '/aluno/tutor', {}, async (r) => {
       const html = await r.text();
-      return html.includes('Escolhe uma prova') ? null : 'não pediu uma prova';
+      return /Escolhe uma prova|As tuas últimas provas/.test(html) ? null : 'não pediu uma prova';
     });
 
     await passo('estudar os erros abre o tutor com a pergunta pronta, por enviar', 'GET', '/aluno/tutor?statementId=1&questoes=2,3', {}, async (r) => {
@@ -626,8 +632,8 @@ async function main() {
         const html = await r.text();
         if (html.includes('aria-label="Escola"')) return 'Provas ainda tem o filtro de escola';
         if (!html.includes('aria-label="Disciplina"')) return 'faltam os filtros de Provas';
-        const inicio = await (await pedir('GET', '/aluno/inicio?feed=para-ti')).resposta.text();
-        return inicio.includes('aria-label="Feed"') && inicio.includes('Para ti') ? null : 'o início não tem as abas Turma e Para ti';
+        const inicio = await (await pedir('GET', '/aluno/inicio')).resposta.text();
+        return !inicio.includes('aria-label="Feed"') && inicio.includes('aria-label="Para ti"') ? null : 'o início deve ser só o feed «Para ti», sem a aba Turma';
       },
     );
 

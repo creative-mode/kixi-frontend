@@ -110,7 +110,7 @@ export function FolhaDaProva({
 
       {head && <p className="mt-2 text-center text-[12px] font-semibold uppercase">{head}</p>}
 
-      <ol className="mt-5 list-none space-y-4 p-0 text-justify">
+      <ol className="mt-6 list-none space-y-6 p-0 text-left [hyphens:auto] sm:text-justify">
         {paper.map((p) => (
           <li key={p.number}>
             <Question
@@ -245,15 +245,16 @@ function Question({
   current?: number | null;
   onSelect?: (id: number) => void;
 }) {
-  const score = paper.maxScore != null ? <span className="whitespace-nowrap"> ({paper.maxScore} val.)</span> : null;
+  const score = paper.maxScore != null ? <Cotacao value={paper.maxScore} /> : null;
 
   if (paper.id == null) {
     // Questão com alíneas: o enunciado comum e, por baixo, cada alínea com a sua resposta.
     return (
       <div className={cn('rounded-md', containsLeaf(paper, current) && 'bg-amber-50/60')}>
-        <p><span className="mr-2 font-bold">{paper.number}.</span><MathText text={paper.text} formulas={paper.formulas} blocks={paper.blocks} />{score}</p>
-        <Figures images={paper.groupId != null ? images[paper.groupId] : undefined} />
-        <ol className="mt-1.5 list-none space-y-1.5 pl-5">
+        <Numbered number={paper.number}>
+          <p className="m-0"><MathText text={paper.text} formulas={paper.formulas} blocks={paper.blocks} />{score}</p>
+          <Figures images={paper.groupId != null ? images[paper.groupId] : undefined} />
+        <ol className="mt-2 list-none space-y-2 p-0">
           {paper.items.map((item) => (
             <li key={item.id}>
               <Leaf id={item.id} label={leafNumber(paper, item)} current={current} onSelect={onSelect} mark={marks?.[item.id]}>
@@ -262,16 +263,34 @@ function Question({
             </li>
           ))}
         </ol>
+        </Numbered>
       </div>
     );
   }
 
   return (
     <Leaf id={paper.id} label={leafNumber(paper)} current={current} onSelect={onSelect} mark={marks?.[paper.id]}>
-      <p><span className="mr-2 font-bold">{paper.number}.</span><MathText text={paper.text} formulas={paper.formulas} blocks={paper.blocks} />{score}</p>
-      <Figures images={images[paper.id]} />
-      <Answer options={paper.options} answer={answers?.[paper.id]} mark={marks?.[paper.id]} lines={3} />
+      <Numbered number={paper.number}>
+        <p className="m-0"><MathText text={paper.text} formulas={paper.formulas} blocks={paper.blocks} />{score}</p>
+        <Figures images={images[paper.id]} />
+        <Answer options={paper.options} answer={answers?.[paper.id]} mark={marks?.[paper.id]} lines={3} />
+      </Numbered>
     </Leaf>
+  );
+}
+
+/** A cotação, à maneira da folha: entre parênteses, sem partir a linha e em negrito suave para se ver de relance. */
+function Cotacao({ value }: { value: number }) {
+  return <span className="ml-1 whitespace-nowrap font-semibold tabular-nums">({fmt(value)} val.)</span>;
+}
+
+/** O número da questão fica pendurado à esquerda, e tudo o que é dela (enunciado, figuras, opções, linhas) alinha pela mesma margem. */
+function Numbered({ number, children }: { number: number | string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <span className="w-6 shrink-0 font-bold tabular-nums">{number}.</span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
   );
 }
 
@@ -281,7 +300,7 @@ function ItemBody({ item, images, answer, mark }: { item: PaperItem; images?: Qu
       <span className="font-semibold">{item.label})</span>
       <span className="min-w-0 flex-1">
         <MathText text={item.text} formulas={item.formulas} blocks={item.blocks} />
-        {item.maxScore != null && <span className="whitespace-nowrap"> ({item.maxScore} val.)</span>}
+        {item.maxScore != null && <Cotacao value={item.maxScore} />}
         <Figures images={images} />
         <Answer options={item.options} answer={answer} mark={mark} lines={2} />
       </span>
@@ -348,7 +367,7 @@ function Figures({ images }: { images?: QuestionImage[] }) {
  *  errada que o aluno marcou a vermelho com cruz (e a dizer-lo por palavras, para quem não distingue cores). */
 function Options({ options, chosen, correct, reviewed, verdict }: { options: ExamOption[]; chosen: number | null; correct: number | null; reviewed: boolean; verdict: PaperMark['verdict'] }) {
   return (
-    <ul className="mt-1 list-none space-y-0.5 pl-4">
+    <ul className="mt-1.5 list-none space-y-1 p-0">
       {options.map((o, i) => {
         const state = optionMark({ optionId: o.id, chosen, correct, reviewed, verdict });
         const right = state === 'right';

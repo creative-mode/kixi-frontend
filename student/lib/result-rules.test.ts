@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import {
   aguardaCorrecao,
   aguardaRevisao,
+  eProvaDeSala,
+  esperaDoResultado,
   calculateScoreBreakdown,
   contagemDeCertas,
   compareWithPrevious,
@@ -323,10 +325,30 @@ test('abertas sem nenhuma corrigida dizem «a aguardar», não «0/0»', () => {
   assert.equal(b.openPendingMax, 10);
 });
 
-test('com uma dissertativa por rever a prova corrigida não se mostra', () => {
+test('só uma PROVA DE SALA com uma dissertativa por rever aguarda o professor', () => {
   const aberta = q({ questionId: 3, answerText: 'texto', reviewStatus: 'PENDING_REVIEW' });
   const revista = q({ questionId: 4, answerText: 'texto', reviewStatus: 'REVIEWED', isCorrect: true });
-  assert.equal(aguardaRevisao({ questions: [revista, aberta] }), true);
-  assert.equal(aguardaRevisao({ questions: [revista] }), false);
-  assert.equal(aguardaRevisao({ questions: [] }), false);
+  assert.equal(aguardaRevisao({ questions: [revista, aberta], examRoomId: 9 }), true);
+  assert.equal(aguardaRevisao({ questions: [revista], examRoomId: 9 }), false);
+  assert.equal(aguardaRevisao({ questions: [], examRoomId: 9 }), false);
+  // Uma simulação livre nunca espera pelo professor, nem com abertas por corrigir.
+  assert.equal(aguardaRevisao({ questions: [revista, aberta], examRoomId: null }), false);
+  assert.equal(aguardaRevisao({ questions: [revista, aberta] }), false);
+  // O ecrã pode saber a sala por outra via (um backend mais antigo): o parâmetro manda.
+  assert.equal(aguardaRevisao({ questions: [aberta] }, true), true);
+  assert.equal(eProvaDeSala({ examRoomId: 3 }), true);
+  assert.equal(eProvaDeSala({ examRoomId: null }), false);
+});
+
+test('o que se espera: professor numa prova de sala, IA numa simulação, falha se a IA falhou, nada se está corrigida', () => {
+  const aberta = q({ questionId: 3, answerText: 'texto', reviewStatus: 'PENDING_REVIEW' });
+  const corrigida = q({ questionId: 4, answerText: 'texto', reviewStatus: 'AI_GRADED', isCorrect: true });
+  assert.equal(esperaDoResultado({ finalScore: 4, questions: [aberta], examRoomId: 9 }), 'professor');
+  assert.equal(esperaDoResultado({ finalScore: 4, questions: [aberta], examRoomId: null }), 'ia');
+  assert.equal(esperaDoResultado({ finalScore: 4, questions: [aberta], correctionStatus: 'IN_PROGRESS' }), 'ia');
+  assert.equal(esperaDoResultado({ finalScore: 4, questions: [aberta], correctionStatus: 'FAILED' }), 'falha');
+  // Numa prova de sala a falha não muda nada: continua a ser o professor.
+  assert.equal(esperaDoResultado({ finalScore: 4, questions: [aberta], examRoomId: 9, correctionStatus: 'FAILED' }), 'professor');
+  assert.equal(esperaDoResultado({ finalScore: 4, questions: [corrigida], examRoomId: null }), null);
+  assert.equal(esperaDoResultado({ finalScore: 4, questions: [corrigida], examRoomId: 9 }), null);
 });

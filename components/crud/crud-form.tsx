@@ -160,7 +160,7 @@ export function CrudForm({ entityKey, id }: { entityKey: EntityKey; id?: string 
       <PageHead
         entity={entity}
         title={editing ? `Editar ${entity.singular.toLowerCase()}` : `${newLabel(entity)} ${entity.singular.toLowerCase()}`}
-        subtitle={editing ? title : entity.description}
+        subtitle={editing ? title : undefined}
         back={{ href: listHref, label: 'Voltar à lista' }}
       />
       <Card>

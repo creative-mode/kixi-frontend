@@ -47,9 +47,8 @@ export default function TutorStylePage() {
         </Button>
         <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-foreground">Estilo do tutor</h1>
         <p className="text-muted-foreground">
-          Diga ao tutor de IA como costuma explicar: o tom, os passos, os exemplos. Ele usa este texto quando os
-          seus alunos estudam um enunciado da turma e disciplina correspondentes. As regras do tutor não mudam:
-          continua a não dar a resposta certa e a ficar pelo enunciado.
+          Diga ao tutor de IA como costuma explicar: o tom, os passos, os exemplos. Ele usa este texto com os seus
+          alunos nas suas turmas e disciplinas, e continua a não dar a resposta certa.
         </p>
       </div>
 

@@ -75,6 +75,49 @@ export function setMockPendingReviewCount(simulationId: number, count: unknown):
   return true;
 }
 
+/** Quanto a IA do mock demora a corrigir as abertas de uma simulação acabada de entregar (`KIXI_MOCK_IA_MS`, 6 s). */
+const IA_MS = Number(process.env.KIXI_MOCK_IA_MS ?? '6000');
+
+/** Só para o e2e e as capturas: a IA «acaba» de corrigir as abertas dentro de `ms` (`null` cancela). */
+export function setMockIa(simulationId: number, ms: number | null): boolean {
+  const row = store().simulations.find((s) => s.id === simulationId);
+  if (!row) return false;
+  if (ms === null) delete row.iaEm;
+  else row.iaEm = Date.now() + Math.max(0, ms);
+  return true;
+}
+
+/** Só para o e2e: põe a simulação numa sala de prova (a única com professor) ou tira-a (`null`). */
+export function setMockSala(simulationId: number, roomId: number | null): boolean {
+  const row = store().simulations.find((s) => s.id === simulationId);
+  if (!row) return false;
+  if (roomId === null) delete row.examRoomId;
+  else row.examRoomId = roomId;
+  return true;
+}
+
+/** A IA corrige as abertas por corrigir de uma simulação livre (nunca de uma prova de sala) quando chega a hora: a nota é final. */
+export function resolveIa(db: Store, row: SimulationRow): void {
+  if (row.iaEm == null || Date.now() < row.iaEm) return;
+  delete row.iaEm;
+  if (row.examRoomId != null) return;
+  row.notaAntesDaIa = row.finalScore;
+  const answers = db.answers.filter((a) => a.simulationId === row.id);
+  for (const answer of answers) {
+    if (answer.reviewStatus !== 'PENDING_REVIEW') continue;
+    const question = db.questions.find((q) => q.id === answer.questionId);
+    const score = Math.round((question?.maxScore ?? 0) * 0.7 * 10) / 10;
+    Object.assign(answer, {
+      reviewStatus: 'AI_GRADED' as const,
+      scoreObtained: score,
+      isCorrect: question?.maxScore != null && score >= question.maxScore / 2,
+      aiFeedback: 'Resposta com a ideia certa, falta justificar melhor.',
+      aiLevel: 'PARCIAL',
+    });
+  }
+  row.finalScore = finalScore(answers);
+}
+
 /** O que estava na resposta aberta antes de o e2e a pôr a aguardar correção. */
 const previousReview = new Map<number, ReviewBackup>();
 
@@ -91,6 +134,8 @@ export function setMockPendingReview(simulationId: number, pending: boolean): bo
   if (!pending) {
     const antes = previousReview.get(simulationId);
     if (!antes) return true;
+    const row = db.simulations.find((s) => s.id === simulationId);
+    if (row && row.notaAntesDaIa !== undefined) { row.finalScore = row.notaAntesDaIa; delete row.notaAntesDaIa; }
     const resposta = db.answers.find((a) => a.id === antes.id);
     if (resposta) Object.assign(resposta, withReviewBackup(resposta, antes));
     previousReview.delete(simulationId);
@@ -188,6 +233,10 @@ export type SimulationRow = {
   correctedAt?: string | null;
   /** Fixture transitório do e2e para uma correção aberta; não existe no contrato. */
   pendingReviewCountOverride?: number;
+  /** O instante (ms) em que a IA acaba de corrigir as abertas de uma simulação livre. Só no mock: no servidor é o motor. */
+  iaEm?: number;
+  /** A nota que a simulação tinha antes de a «IA» do mock a mudar, para o e2e a repor. */
+  notaAntesDaIa?: number | null;
 };
 
 export type Store = {
@@ -889,16 +938,21 @@ export function roomDeadlineOf(db: Store, row: SimulationRow): string | null {
   return room ? roomDeadline(row.startedAt, room.durationMinutes, room.endsAt) : null;
 }
 
-export function simulationResponse(db: Store, row: SimulationRow) {
-  const statement = db.statements.find((s) => s.id === row.statementId);
-  const owner = db.accounts.find((a) => a.id === row.accountId);
+/** O estado da correção das abertas (kixi#609) e quando ficou corrigida; nulo antes de a prova ser entregue. */
+export function correctionOf(db: Store, row: SimulationRow): { status: MockCorrectionStatus | null; correctedAt: string | null } {
   // kixi#609: enquanto a prova não é entregue não há correção; depois, o estado vem
   // das respostas. O override serve só para o e2e simular uma correção em curso.
-  const answers = db.answers.filter((a) => a.simulationId === row.id);
-  const summary = correctionSummary(answers.map((a) => a.reviewStatus));
+  const summary = correctionSummary(db.answers.filter((a) => a.simulationId === row.id).map((a) => a.reviewStatus));
   const status = row.status === 'FINISHED' ? (row.correctionOverride ?? summary.status) : null;
   const temCorrecao = row.correctionOverride ? row.correctionOverride === 'DONE' : summary.corrected;
-  const correctedAt = status === 'DONE' && temCorrecao ? row.correctedAt ?? row.finishedAt : null;
+  return { status, correctedAt: status === 'DONE' && temCorrecao ? row.correctedAt ?? row.finishedAt : null };
+}
+
+export function simulationResponse(db: Store, row: SimulationRow) {
+  resolveIa(db, row);
+  const statement = db.statements.find((s) => s.id === row.statementId);
+  const owner = db.accounts.find((a) => a.id === row.accountId);
+  const { status, correctedAt } = correctionOf(db, row);
   return {
     id: row.id,
     account: owner ? { id: owner.id, username: owner.username, email: owner.email } : null,
@@ -964,6 +1018,8 @@ export function closeSimulation(db: Store, row: SimulationRow): void {
   row.finalScore = finalScore(answers);
   row.status = 'FINISHED';
   row.finishedAt = toLocalDateTime(new Date());
+  // Uma simulação livre não espera pelo professor: a IA corrige as abertas e a nota é final.
+  if (row.examRoomId == null && answers.some((a) => a.reviewStatus === 'PENDING_REVIEW')) row.iaEm = Date.now() + IA_MS;
   const start = row.startedAt ? parseServerTime(row.startedAt) : null;
   row.timeSpentSeconds =
     start === null || Number.isNaN(start)
@@ -972,6 +1028,8 @@ export function closeSimulation(db: Store, row: SimulationRow): void {
 }
 
 export function simulationResult(db: Store, row: SimulationRow) {
+  resolveIa(db, row);
+  const { status: correctionStatus, correctedAt } = correctionOf(db, row);
   const answers = db.answers.filter((a) => a.simulationId === row.id);
   const questions = db.questions.filter((q) => answers.some((a) => a.questionId === q.id));
   const pending = pendingReviewCountOf(db, row);
@@ -984,8 +1042,12 @@ export function simulationResult(db: Store, row: SimulationRow) {
     // O total é o da prova, e não só o das questões respondidas: «0 de 5» e não «0 de 1».
     totalQuestions: countLeafQuestions(QUESTIONS_BY_STATEMENT[row.statementId] ?? [], db.questions.map((q) => q.parentId)) || questions.length,
     pendingReviewCount: pending,
+    ...(correctionStatus ? { correctionStatus } : {}),
+    ...(correctedAt ? { correctedAt } : {}),
     timeSpentSeconds: row.timeSpentSeconds,
     finishedAt: row.finishedAt,
+    // A sala de onde veio a entrega; só uma prova de sala aguarda o professor (nulo numa simulação).
+    examRoomId: row.examRoomId ?? null,
     questions: questions.map((question) => {
       const answer = answers.find((a) => a.questionId === question.id)!;
       const correct = question.options.find((o) => o.isCorrect);
@@ -1005,6 +1067,7 @@ export function simulationResult(db: Store, row: SimulationRow) {
         scoreObtained: answer.scoreObtained,
         isCorrect: answer.isCorrect,
         reviewStatus: answer.reviewStatus,
+        ...(answer.aiLevel ? { aiFeedback: answer.aiFeedback ?? null, aiLevel: answer.aiLevel } : {}),
         options: question.options.map((o) => ({
           id: o.id,
           optionLabel: o.optionLabel,

@@ -6,7 +6,7 @@
  * fica a saber a mesma coisa que um humano lê ao abrir a página.
  */
 
-import { AUDIENCES, CONTACT_EMAIL, FAQ, MODULES, SIGNUP_URL, SITE_URL } from './content.ts';
+import { AUDIENCES, CONTACT_EMAIL, FAQ, HERO_TITLE, MODULES, SIGNUP_URL, SITE_URL } from './content.ts';
 
 /** O `Contact` de um documento Markdown. Sem ele o bloco de YAML não liga a nada. */
 type FrontMatter = Record<string, string>;
@@ -27,18 +27,18 @@ export function homeMarkdown(): string {
     yaml({
       title: 'Kixi',
       description:
-        'Provas simuladas, um tutor de IA que conhece cada questão e uma rede de estudo entre escolas.',
+        'Provas reais da escola para treinar, correção com explicação, salas de prova e acompanhamento da turma.',
       url: `${SITE_URL}/`,
       lang: 'pt-AO',
     }),
     '',
     '# Kixi',
     '',
-    'E se estudar fosse... divertido?',
+    HERO_TITLE,
     '',
-    'O Kixi transforma cada prova num gémeo digital: fotografas a prova, fazes uma simulação',
-    'com os parâmetros que o teu professor definiu, comparas como outras escolas resolveram e',
-    'perguntas ao tutor o que não percebes. Feito por alunos do ITEL, para alunos.',
+    'No Kixi treinas com as provas reais da tua escola: fazes uma simulação com o tempo da prova,',
+    'recebes a correção com a explicação de cada resposta e, quando o professor abre uma sala de',
+    'prova, fazes a prova com a turma. Feito por alunos do ITEL, para alunos.',
     '',
     heading('O que podes fazer'),
     '',
@@ -88,14 +88,14 @@ export function llmsTxt(): string {
   const lines: (string | string[])[] = [
     `# Kixi`,
     '',
-    '> Plataforma de avaliação e estudo, feita por alunos do ITEL para alunos. Simulações de',
-    '> provas com os parâmetros definidos pelo professor, tutor de IA que trabalha só com os',
-    '> conteúdos oficiais, salas de prova em tempo real e uma rede de estudo entre escolas.',
+    '> Plataforma para treinar com as provas reais da escola, feita por alunos do ITEL para alunos.',
+    '> Simulações com o tempo da prova, correção com explicação, salas de prova e, para a escola,',
+    '> pautas por trimestre, materiais, avisos e acompanhamento da turma.',
     '',
     '## Quando usar o Kixi',
     '',
-    '- **Queres preparar um exame específico.** As provas que os teus professores carregaram estão no teu feed, e o repositório tem enunciados de anos anteriores filtrados por tipo e ano letivo. Fazes a simulação com os parâmetros reais e usas o tutor nos pontos onde erraste.',
-    '- **Queres perceber uma questão.** O tutor explica cada questão, sugere exercícios parecidos e funciona sobre os conteúdos oficiais da plataforma — não sobre a web toda.',
+    '- **Queres preparar um exame específico.** As provas que os teus professores carregaram estão no teu feed, e há enunciados de anos anteriores por tipo de prova e ano letivo. Fazes a simulação com o tempo da prova e vês a explicação nas respostas onde erraste.',
+    '- **Queres perceber uma questão.** Cada resposta vem com a explicação, e o Kixi sugere perguntas parecidas. Trabalha com os conteúdos da plataforma, não com a internet toda.',
     '- **Queres ver como outros resolveram.** Vês resoluções e desempenho de alunos de outras instituições, para comparar formas de pensar em vez de decorar a resposta.',
     '',
     'Quando **não** usar: para tirar dúvidas genéricas de qualquer tema, para pesquisar',

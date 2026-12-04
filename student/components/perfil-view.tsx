@@ -143,9 +143,7 @@ export function PerfilView({
           <section aria-label="Publicações" className="flex flex-col">
             {feedError ? (
               <RefreshError title="Não foi possível carregar as publicações" message={feedError} />
-            ) : !classId ? (
-              <Vazio icon="school">Matricula-te para publicares na tua turma.</Vazio>
-            ) : posts.length === 0 ? (
+            ) : !classId ? null : posts.length === 0 ? (
               <Vazio icon="chat">Ainda não publicaste nada.</Vazio>
             ) : (
               posts.map((p) => <PostCard key={p.id} post={p} myAccountId={me.accountId} myName={name} myPhoto={me.photo} />)
@@ -233,7 +231,7 @@ export function PerfilView({
             <Grupo titulo="Conta">
               {/* #802: o caminho antigo também conta, para comparar com a entrada nova do menu. */}
               <Link href="/pautas" onClick={() => track('pautas_aberta', { origem: 'perfil' })} className={linha}><Ico name="file" size={20} className="text-muted-foreground" aria-hidden /><span className="flex-1">As minhas pautas</span><Ico name="chevron" size={18} className="text-muted-foreground" aria-hidden /></Link>
-              <a href={`${landingOrigin ?? ''}/privacidade`} className={linha}><Ico name="lock" size={20} className="text-muted-foreground" aria-hidden /><span className="flex-1">Privacidade</span><Ico name="chevron" size={18} className="text-muted-foreground" aria-hidden /></a>
+              <a href={`${landingOrigin ?? ''}/privacidade`} className={linha}><Ico name="lock" size={20} className="text-muted-foreground" aria-hidden /><span className="flex-1">Política de privacidade</span><Ico name="chevron" size={18} className="text-muted-foreground" aria-hidden /></a>
               <a href={`${landingOrigin ?? ''}/cookies`} className={linha}><Ico name="bookmark" size={20} className="text-muted-foreground" aria-hidden /><span className="flex-1">Cookies</span><Ico name="chevron" size={18} className="text-muted-foreground" aria-hidden /></a>
             </Grupo>
             <form action={sairAction} className="mt-6">

@@ -1,22 +1,34 @@
-import { AUDIENCES } from '@/lib/content';
+import { AUDIENCES, SIGNUP_URL } from '@/lib/content';
+import { Cta } from './CtaLink';
+import { Stage } from './Stage';
 
+/** Para alunos: o recorte à esquerda e, à direita, quatro frases-âncora que acendem com o scroll.
+ *  Foto de gladistone-photographer, Pexels License, fundo removido e brasão da camisa retocado
+ *  (public/img/CREDITOS.md). Os professores e as escolas têm a sua secção em `Escolas.tsx`. */
 export function Audiences() {
+  const a = AUDIENCES[0];
   return (
-    <section className="sec sec--deep" id="para-quem" aria-labelledby="aud-title">
-      <div className="wrap">
-        <header className="sec__head">
-          <h2 id="aud-title" className="h2">Cada um ganha o seu tempo de volta.</h2>
-        </header>
-        <div className="aud">
-          {AUDIENCES.map((a) => (
-            <article key={a.id} id={a.id} className="aud__col">
-              <h3 className="aud__title">{a.title}</h3>
-              <p className="aud__line">{a.line}</p>
-              <ul className="aud__list">
-                {a.items.map((it) => <li key={it}>{it}</li>)}
-              </ul>
-            </article>
-          ))}
+    <section className="sec sec--line" id="alunos" aria-labelledby="alunos-title">
+      <div className="wrap g12">
+        <Stage
+          forma="alunos"
+          morfaDe="hero"
+          className="feature__stage feature__stage--left"
+          src="/img/recorte-alunos.webp"
+          width={778}
+          height={1000}
+          sizes="(min-width: 960px) 440px, 90vw"
+          alt="Aluna de camisa branca com gola azul, a sorrir levemente para a câmara."
+        />
+        <div className="feature__copy feature__copy--right">
+          <h2 id="alunos-title" className="h2">Para alunos</h2>
+          <p className="feature__lead">{a.line}</p>
+          <ul className="frases">
+            {a.items.map((it) => <li key={it} className="frase">{it}</li>)}
+          </ul>
+          <div className="actions feature__actions">
+            <Cta href={SIGNUP_URL} origem="outro">Criar conta de aluno</Cta>
+          </div>
         </div>
       </div>
     </section>

@@ -8,13 +8,10 @@ import { Card } from '@/components/ui/card';
 import type { TutorLists } from '@/lib/tutor-papers';
 import type { TutorPaper } from '@/lib/tutor-papers-rules';
 
-function PaperList({ title, description, papers }: { title: string; description: string; papers: TutorPaper[] }) {
+function PaperList({ title, papers }: { title: string; papers: TutorPaper[] }) {
   return (
     <section className="grid gap-2" aria-label={title}>
-      <div>
-        <h2 className="text-[17px] font-bold tracking-tight">{title}</h2>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>
-      </div>
+      <h2 className="text-[17px] font-bold tracking-tight">{title}</h2>
       <Card className="gap-0 overflow-hidden py-0">
         <ul className="divide-y">
           {papers.map((paper) => (
@@ -54,10 +51,7 @@ export function TutorPicker({ lists }: { lists: TutorLists }) {
   return (
     <Page>
       <Column className="gap-5">
-        <PageHeader
-          title="Tutor"
-          description="Escolhe uma prova e estuda-a com o tutor, questão a questão."
-        />
+        <PageHeader title="Tutor" />
 
         {lists.kind === 'error' ? (
           <RefreshError
@@ -79,13 +73,11 @@ export function TutorPicker({ lists }: { lists: TutorLists }) {
                 conversa, e é isso que este ecrã diz ao oferecer uma. */}
             <PaperList
               title="As tuas últimas provas"
-              description="As provas em que trabalhaste mais recentemente."
               papers={lists.recent}
             />
             {lists.review.length > 0 && (
               <PaperList
                 title="Para rever"
-                description="As provas em que acertaste menos: é por aí que se começa."
                 papers={lists.review}
               />
             )}

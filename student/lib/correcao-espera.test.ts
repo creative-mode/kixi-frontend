@@ -30,7 +30,7 @@ test('só depois de muito tempo há um conselho, dito sem alarme, e diz que o al
   assert.equal(faseDaEspera(5 * MINUTO).conselho, null);
   const c = faseDaEspera(11 * MINUTO).conselho ?? '';
   assert.match(c, /fecha este ecrã e volta mais tarde/);
-  assert.match(c, /professor/);
+  assert.doesNotMatch(c, /professor/);
 });
 
 test('um tempo negativo conta como o início', () => {
