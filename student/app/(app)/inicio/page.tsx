@@ -1,7 +1,9 @@
 import { FireEventOnce } from '@/components/analytics/fire-event-once';
 import { RefreshError } from '@/components/refresh-error';
 import { getProfile } from '@/lib/me';
-import { loadAuthors } from '@/lib/feed';
+import { getFeed, loadAuthors } from '@/lib/feed';
+import { loadFirstConversations } from '@/lib/comments';
+import { FEED_PAGE_SIZE } from '@/lib/feed-pagination';
 import { getRecommended } from '@/lib/recommended';
 import { InicioFeed } from './inicio-feed';
 import { AvisoDestaque } from '@/components/aviso-destaque';
@@ -39,7 +41,14 @@ export default async function InicioPage() {
   // Um só feed: o «Para ti» mistura as publicações da turma, as de outros alunos e enunciados sugeridos.
   const recommended = await getRecommended(1);
   const items = recommended.ok ? recommended.data.items : [];
-  const authors = await loadAuthors(items.flatMap((i) => (i.post ? [i.post] : [])), me.accountId);
+  // O servidor nunca recomenda as publicações do próprio aluno: as mais recentes dele (da turma) vão no topo, para
+  // quem publica ver a sua publicação no início, e ficam fora do resto para não repetir.
+  const classFeed = classId ? await getFeed(classId, 1, FEED_PAGE_SIZE) : null;
+  const own = classFeed?.ok ? classFeed.data.filter((p) => p.authorAccountId === me.accountId) : [];
+  const [authors, conversations] = await Promise.all([
+    loadAuthors(items.flatMap((i) => (i.post ? [i.post] : [])), me.accountId),
+    loadFirstConversations(own),
+  ]);
 
   return (
     <>
@@ -50,6 +59,8 @@ export default async function InicioPage() {
         classId={classId}
         items={items}
         authors={authors}
+        ownPosts={own}
+        conversations={conversations}
         hasMore={recommended.ok ? recommended.data.hasMore : false}
         error={recommended.ok ? null : 'Não foi possível carregar as sugestões. Verifica a ligação e tenta de novo.'}
         notice={<AvisoDestaque items={avisos} />}

@@ -14,7 +14,7 @@ import { loadRecommendedPageAction } from '@/lib/feed-actions';
 import { attemptsLabel, itemKey, mergeRecommended, statementAction, statementMeta } from '@/lib/recommended-rules';
 import type { RecommendedItem } from '@/lib/recommended';
 import type { FeedAuthor } from '@/lib/feed-rules';
-import type { FeedPost } from '@/lib/feed';
+import type { FeedPost, PostComment } from '@/lib/feed';
 
 /** O cartão de um enunciado sugerido: o que é e um botão para o abrir. Abre o detalhe (#19), onde se escolhe o modo. */
 function StatementCard({ item }: { item: Extract<RecommendedItem, { kind: 'statement_suggestion' }> }) {
@@ -57,6 +57,7 @@ export function RecommendedFeed({
   hasMore,
   error,
   own = [],
+  conversations = {},
 }: {
   myAccountId: number | null;
   items: RecommendedItem[];
@@ -65,6 +66,7 @@ export function RecommendedFeed({
   error?: string | null;
   /** As publicações que o aluno acabou de fazer: o servidor nunca recomenda as do próprio, por isso entram no topo daqui. */
   own?: FeedPost[];
+  conversations?: Record<number, PostComment[]>;
 }) {
   const me = useMe();
   const [extra, setExtra] = useState<RecommendedItem[]>([]);
@@ -111,7 +113,7 @@ export function RecommendedFeed({
     <>
       <section aria-label="Para ti" className="flex flex-col md:rounded-[20px] md:border md:border-[#e9ebe7] md:bg-white md:px-6 md:py-1">
         {own.map((post) => (
-          <PostCard key={`own-${post.id}`} post={post} myClassId={me?.currentClass?.id ?? null} myAccountId={myAccountId} myName={fullName(me)} myPhoto={photoUrl(me)} />
+          <PostCard key={`own-${post.id}`} post={post} initialComments={conversations[post.id]} myClassId={me?.currentClass?.id ?? null} myAccountId={myAccountId} myName={fullName(me)} myPhoto={photoUrl(me)} />
         ))}
         {shown.map((item) =>
           item.kind === 'post' ? (

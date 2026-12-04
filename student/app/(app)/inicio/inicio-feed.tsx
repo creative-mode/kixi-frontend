@@ -8,7 +8,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { LinkSchoolCard } from '@/components/link-school-card';
 import { useMe } from '@/lib/me-context';
 import { fullName, photoUrl } from '@/lib/profile';
-import type { FeedPost } from '@/lib/feed';
+import type { FeedPost, PostComment } from '@/lib/feed';
 import type { FeedAuthor } from '@/lib/feed-rules';
 import type { RecommendedItem } from '@/lib/recommended';
 
@@ -23,6 +23,8 @@ export function InicioFeed({
   hasMore,
   error,
   notice,
+  ownPosts = [],
+  conversations = {},
 }: {
   myAccountId: number | null;
   classId: number | null;
@@ -32,6 +34,9 @@ export function InicioFeed({
   error?: string | null;
   /** O aviso importante da escola, quando há (discreto, no topo). */
   notice?: React.ReactNode;
+  /** As publicações recentes do próprio aluno (o servidor não as recomenda): vão no topo. */
+  ownPosts?: FeedPost[];
+  conversations?: Record<number, PostComment[]>;
 }) {
   const me = useMe();
   // Otimistas do compositor do telemóvel: entram no topo na mesma sessão (#796).
@@ -75,7 +80,7 @@ export function InicioFeed({
         />
       )}
 
-      <RecommendedFeed myAccountId={myAccountId} items={items} authors={authors} hasMore={hasMore} error={error} own={optimistic} />
+      <RecommendedFeed myAccountId={myAccountId} items={items} authors={authors} hasMore={hasMore} error={error} own={[...optimistic, ...ownPosts.filter((p) => !optimistic.some((o) => o.id === p.id))]} conversations={conversations} />
 
       {/* No telemóvel a porta para publicar do fundo existe quando o compositor sai do ecrã;
           com rótulo visível para não ser mais um «+» mudo por cima das publicações. */}
