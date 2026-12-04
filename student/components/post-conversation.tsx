@@ -68,6 +68,8 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
   const [editDraft, setEditDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [hashMissing, setHashMissing] = useState(false);
+  /** O comentário a levar ao ecrã assim que estiver desenhado: escolher o alvo e deixar o efeito mexer evita correr com o React. */
+  const [target, setTarget] = useState<number | null>(null);
   const live = useRef({ comments, pages, writing: false, version: 0 });
   live.current.comments = comments;
   live.current.pages = pages;
@@ -81,6 +83,14 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
     setFlash((f) => [...new Set([...f, ...ids])]);
     window.setTimeout(() => setFlash((f) => f.filter((x) => !ids.includes(x))), FLASH_MS);
   }, []);
+
+  useEffect(() => {
+    if (target == null || !comments.some((c) => c.id === target)) return;
+    if (scrollToComment(target)) {
+      highlight([target]);
+      setTarget(null);
+    }
+  }, [target, comments, highlight]);
 
   // A caixa fixa sobe com o teclado virtual: no Android o teclado encolhe só a janela visível e a barra ficaria por baixo dele.
   useEffect(() => {
@@ -100,13 +110,13 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
   useEffect(() => {
     let cancelled = false;
     const go = async () => {
-      const target = commentIdOfHash(window.location.hash);
-      if (target == null) return;
+      const wanted = commentIdOfHash(window.location.hash);
+      if (wanted == null) return;
       setHashMissing(false);
       let list = live.current.comments;
       let page = live.current.pages;
       let keep = more;
-      while (!list.some((c) => c.id === target) && keep && page < MAX_DEEP_LINK_PAGES && !cancelled) {
+      while (!list.some((c) => c.id === wanted) && keep && page < MAX_DEEP_LINK_PAGES && !cancelled) {
         const r = await getCommentsAction(postId, page + 1, COMMENTS_PAGE);
         if (!r.ok) break;
         page += 1;
@@ -118,8 +128,8 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
         setMore(keep);
       }
       if (cancelled) return;
-      if (!list.some((c) => c.id === target)) { setHashMissing(true); return; }
-      window.requestAnimationFrame(() => { if (scrollToComment(target)) highlight([target]); });
+      if (!list.some((c) => c.id === wanted)) { setHashMissing(true); return; }
+      setTarget(wanted);
     };
     void go();
     const onHash = () => { void go(); };
@@ -180,7 +190,7 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
       setTotal(count + 1);
       setAnnounce('Comentário publicado.');
       // O comentário novo vem para o ecrã e realça-se, como quando chega o de outra pessoa; a ordem «recentes» põe-no no topo.
-      window.requestAnimationFrame(() => { if (scrollToComment(r.comment.id)) highlight([r.comment.id]); });
+      setTarget(r.comment.id);
     });
   };
 
@@ -215,7 +225,8 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
 
   const showFresh = () => {
     const first = arrangeComments(comments.filter((c) => fresh.includes(c.id)), order).rest[0];
-    if (first && scrollToComment(first.id)) highlight(fresh);
+    if (first) setTarget(first.id);
+    highlight(fresh);
     setFresh([]);
   };
 

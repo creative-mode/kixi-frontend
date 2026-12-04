@@ -23,14 +23,22 @@ async function entrar(page: Page) {
 
 test('clicar no corpo do post abre a página; os botões do cartão não; a seta volta ao início', async ({ page }) => {
   await entrar(page);
-  const cartao = page.getByRole('article').filter({ hasText: 'subnetting' }).first();
+  // Uma publicação nova, no topo do início, para não depender do que as outras jornadas deixaram no feed.
+  const id = randomUUID().slice(0, 6);
+  await page.goto('/aluno/publicar');
+  await page.getByLabel('Texto 1', { exact: true }).fill(`Pergunta para abrir ${id}`);
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await expect(page).toHaveURL(/\/aluno\/inicio/);
+  const cartao = page.getByRole('article').filter({ hasText: id }).first();
+  await expect(cartao).toBeVisible();
   // O aplauso trata do seu próprio clique: continua no início.
   await cartao.getByRole('button', { name: /^Aplaud/ }).click();
   await expect(page).toHaveURL(/\/aluno\/inicio/);
-  // O texto do post leva à página.
-  await cartao.locator('p').first().click();
+  // O texto do post leva à página, com o post completo e a conversa.
+  await cartao.getByText(`Pergunta para abrir ${id}`).click();
   await expect(page).toHaveURL(/\/aluno\/post\/\d+$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Publicação' })).toBeVisible();
+  await expect(page.getByText(`Pergunta para abrir ${id}`)).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: /Conversa/ })).toBeVisible();
   await page.getByRole('link', { name: 'Voltar' }).click();
   await expect(page).toHaveURL(/\/aluno\/inicio/);
