@@ -60,7 +60,14 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
         kind: 'post' as const,
         reason: myClasses.has(p.classId) ? 'Da tua turma' : 'Descobre o que os outros partilham',
         canComment: myClasses.has(p.classId),
-        post: { ...p, hasReacted: db.postReactions.some((r) => r.postId === p.id && r.accountId === account.id) },
+        // Como no feed da turma (#612): quando o autor esconde a nota, o servidor não a envia a mais ninguém.
+        post: {
+          ...p,
+          ...(p.showScore === false && p.simulation != null
+            ? { simulation: { ...p.simulation, finalScore: null, maxScore: null, correctAnswers: null, totalQuestions: null } }
+            : {}),
+          hasReacted: db.postReactions.some((r) => r.postId === p.id && r.accountId === account.id),
+        },
         statement: null,
       }));
     const done = new Set(db.simulations.filter((x) => x.accountId === account.id && x.status === 'FINISHED').map((x) => x.statementId));
