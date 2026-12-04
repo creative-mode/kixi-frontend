@@ -38,7 +38,7 @@ export default function Privacidade() {
             <tr><td>Conta: nome, número de processo ou email, palavra-passe (guardada cifrada) e foto, se a colocares</td><td>Criar e proteger a tua conta e entrar no Kixi</td></tr>
             <tr><td>Escola, curso, turma e ano letivo</td><td>Mostrar-te as provas e o feed da tua turma e da tua escola</td></tr>
             <tr><td>Desempenho: simulações, notas, pontos, medalhas e sequência de estudo</td><td>Corrigir, mostrar a tua evolução e o ranking</td></tr>
-            <tr><td>Publicações, comentários e conversas com o tutor</td><td>Fazer funcionar o feed e o tutor de IA</td></tr>
+            <tr><td>Publicações, comentários e conversas com o tutor</td><td>Fazer funcionar o feed e o tutor</td></tr>
             <tr><td>Doações de enunciados: ficheiro e, se deixares, um contacto</td><td>Tratar o enunciado doado e, se for preciso, falar contigo</td></tr>
           </tbody>
         </table>

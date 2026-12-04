@@ -19,9 +19,9 @@ export function trustMarkdown(path: string): string | null {
 
 export const aboutMd = `# Sobre o Kixi
 
-O Kixi é uma plataforma de avaliação e estudo para escolas, feita por alunos do ITEL
-para alunos. Resolve um problema concreto: uma prova fica disponível em segundos e ninguém
-tem dificuldade em a estudar como deve ser.
+O Kixi é uma plataforma para estudar com as provas reais da escola, feita por alunos do ITEL
+para alunos. Resolve um problema concreto: as provas que a escola já fez ficam à mão e dá para
+treinar com elas, com correção e explicação.
 
 O que o Kixi faz:
 
@@ -33,12 +33,12 @@ já tem continua onde estava.
 
 ## Para quem é
 
-- **Alunos** — simulam provas com os parâmetros que o professor definiu, estudam com o
-  tutor e comparam como outras escolas resolveram.
-- **Professores** — carregam o enunciado e a chave numa foto, criam salas de prova em
-  tempo real e lançam notas sem preencher folhas.
-- **Instituições** — acompanham desempenho e lacunas de aprendizagem sem mudar o que já
-  usam.
+- **Alunos** — fazem simulações com o tempo da prova, recebem a correção com explicação e
+  fazem a prova na sala quando o professor a abre.
+- **Professores** — criam o enunciado no ecrã ou a partir de uma foto, abrem salas de prova,
+  corrigem as respostas abertas de uma vez e confirmam a pauta do trimestre, que chega calculada.
+- **Coordenação e escola** — veem os prazos e só decidem o que foge do normal, e usam os avisos
+  e os materiais da turma, sem mudar o que já usam.
 
 ## Onde estamos
 
@@ -53,7 +53,7 @@ já tem continua onde estava.
 
 export const contactMd = `# Contacto
 
-O Kixi é uma plataforma de avaliação e estudo para escolas, feita por alunos do ITEL.
+O Kixi é uma plataforma para estudar com as provas da escola, feita por alunos do ITEL.
 
 ## Falar connosco
 
@@ -64,7 +64,7 @@ ${CONTACT_EMAIL ? `- **Email:** ${CONTACT_EMAIL} — a via mais direta para qual
 - **Quero criar conta** — o registo é em ${SIGNUP_URL}, e não pede nada além do essencial.
 - **Quero doar uma prova** — ${SITE_URL}/doar aceita uma foto ou um PDF de um enunciado
   antigo. É a forma mais concreta de ajudar outro aluno.
-- **Quero saber o que a plataforma faz** — o FAQ está na página inicial, e também em
+- **Quero saber o que a plataforma faz** — as perguntas frequentes estão em
   ${SITE_URL}/llms.txt em texto simples.
 
 ## O que não conseguimos responder por email
@@ -83,7 +83,7 @@ export const TRUST_PAGES = {
   about: {
     title: 'Sobre · Kixi',
     description:
-      'O Kixi é uma plataforma de avaliação e estudo para escolas: simulações de provas, tutor de IA, salas de prova em tempo real e uma rede de estudo entre escolas. Feita por alunos do ITEL.',
+      'O Kixi é uma plataforma para estudar com as provas reais da escola: simulações com o tempo da prova, correção com explicação e salas de prova. Feita por alunos do ITEL.',
     markdown: aboutMd,
   },
   contact: {

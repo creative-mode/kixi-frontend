@@ -1,7 +1,7 @@
 // node --test lib/structured-data.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FAQ, MODULES } from './content.ts';
+import { AUDIENCES, FAQ } from './content.ts';
 import { faqPageLd, jsonLdScript, organizationLd, organizationLdFrom, serviceLd, webPageLd, webSiteLd } from './structured-data.ts';
 
 /** Os dados estruturados (#218). Duas coisas interessam aqui: que o JSON-LD diga o
@@ -33,12 +33,12 @@ test('as perguntas do FAQPage são as mesmas que a página mostra, palavra por p
   assert.deepEqual(main.map((q) => q.acceptedAnswer.text), FAQ.map((f) => f.a));
 });
 
-test('os módulos aparecem todos, com número e texto', () => {
-  const catalog = (serviceLd().hasOfferCatalog as { itemListElement: { position: number; item: { name: string; description: string } }[] }).itemListElement;
-  assert.equal(catalog.length, MODULES.length);
+test('o serviço só lista o que a página mostra em «Para alunos» e «Para professores e escolas»', () => {
+  const catalog = (serviceLd().hasOfferCatalog as { itemListElement: { position: number; item: { name: string } }[] }).itemListElement;
+  const visiveis = AUDIENCES.flatMap((a) => a.items);
+  assert.equal(catalog.length, visiveis.length);
   assert.equal(catalog[0].position, 1);
-  MODULES.forEach((m, i) => assert.ok(catalog[i].item.name.includes(m.title), m.title));
-  MODULES.forEach((m, i) => assert.equal(catalog[i].item.description, m.text));
+  assert.deepEqual(catalog.map((c) => c.item.name), visiveis);
 });
 
 test('um `</script>` no conteúdo não fecha o bloco do JSON-LD', () => {
