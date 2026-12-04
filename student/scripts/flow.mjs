@@ -639,6 +639,20 @@ async function main() {
       },
     );
 
+    // Partilhar publicações (kixi#700): as dos colegas oferecem o botão com a contagem; a página de notificações,
+    // que agora lê as partilhas recebidas, continua a responder.
+    await passo(
+      'o início oferece «Partilhar» nas publicações dos colegas, com a contagem',
+      'GET', '/aluno/inicio', {},
+      async (r) => {
+        const html = await r.text();
+        if (!/aria-label="Partilhar, (ainda sem partilhas|\d+ partilhas?)"/.test(html)) return 'o início não tem o botão «Partilhar» nas publicações dos colegas';
+        if (!html.includes('data-share-trigger')) return 'o botão «Partilhar» perdeu o marcador do menu';
+        return null;
+      },
+    );
+    await passo('as notificações abrem com as partilhas recebidas', 'GET', '/aluno/notificacoes', {}, async (r) => (r.status === 200 ? null : `respondeu ${r.status}`));
+
     await passo(
       'com escola, Provas já não tem o filtro de escola e o início tem as abas Turma e Para ti',
       'GET', '/aluno/provas?aba=enunciados', {},

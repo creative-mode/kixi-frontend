@@ -22,7 +22,7 @@ export default async function PostRoute({ params }: { params: Promise<{ id: stri
     return <RefreshError title="Não foi possível abrir a publicação" message="O servidor não respondeu a tempo. Tenta de novo." />;
   }
   const me = profile.me;
-  const post = await findPost(id, me.currentClass?.id ?? null);
+  const post = await findPost(id);
   if (!post) notFound();
   const [authors, conversation] = await Promise.all([loadAuthors([post], me.accountId), readConversation(id, 1, COMMENTS_PAGE)]);
 

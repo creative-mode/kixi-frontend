@@ -13,9 +13,9 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kixi-consent', 'necessary'));
 });
 
-async function entrar(page: Page) {
+async function entrar(page: Page, utilizador = '12345') {
   await page.goto('/aluno/entrar');
-  await page.getByLabel('Utilizador ou email').fill('12345');
+  await page.getByLabel('Utilizador ou email').fill(utilizador);
   await page.locator('#password').fill(PASSWORD);
   await page.getByTestId('aluno-entrar-submeter').click();
   await expect(page).toHaveURL(/\/aluno\/inicio/);
@@ -104,4 +104,48 @@ test.describe('telemóvel', () => {
     const w = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, i: window.innerWidth }));
     expect(w.s).toBeLessThanOrEqual(w.i);
   });
+});
+
+test('uma citação abre na página com o cartão do original incorporado; sem original diz que já não está disponível', async ({ page, browser }) => {
+  const texto = `Original ${randomUUID().slice(0, 8)}`;
+  const nota = `Citação ${randomUUID().slice(0, 8)}`;
+  // O colega Nuno publica o original numa sessão à parte.
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  const nuno = await ctx.newPage();
+  await nuno.addInitScript(() => localStorage.setItem('kixi-consent', 'necessary'));
+  await entrar(nuno, 'nuno.dias');
+  await nuno.getByRole('textbox', { name: 'Nova publicação' }).fill(texto);
+  await nuno.getByRole('button', { name: 'Publicar' }).click();
+  await expect(async () => {
+    await nuno.reload();
+    await expect(nuno.getByRole('article').filter({ hasText: texto })).toHaveCount(1, { timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+
+  await entrar(page, '12345');
+  await page.goto('/aluno/inicio');
+  await page.getByRole('article').filter({ hasText: texto }).getByRole('button', { name: /^Partilhar, / }).click();
+  await page.getByRole('button', { name: /Partilhar com comentário/ }).click();
+  await page.getByRole('textbox', { name: 'O teu comentário' }).fill(nota);
+  await page.getByRole('button', { name: 'Partilhar', exact: true }).click();
+  const citacao = page.getByRole('article').filter({ hasText: nota });
+  await expect(citacao).toBeVisible();
+
+  // Clicar na citação abre a página dela, com o original incorporado e a conversa.
+  await citacao.getByText(nota).click();
+  await expect(page).toHaveURL(/\/aluno\/post\/\d+$/);
+  await expect(page.getByText(nota)).toBeVisible();
+  await expect(page.locator('[data-shared-post]').filter({ hasText: texto })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /Conversa/ })).toBeVisible();
+  const url = page.url();
+
+  // O Nuno apaga o original: a página da citação continua, sem o conteúdo dele.
+  await nuno.reload();
+  await nuno.getByRole('article').filter({ hasText: texto }).getByRole('button', { name: 'Ações da publicação' }).click();
+  await nuno.getByRole('menuitem', { name: 'Eliminar' }).click();
+  await nuno.getByRole('alertdialog').getByRole('button', { name: 'Eliminar' }).click();
+  await expect(nuno.getByRole('article').filter({ hasText: texto })).toHaveCount(0);
+  await page.goto(url);
+  await expect(page.locator('[data-shared-post="unavailable"]')).toContainText('Esta publicação já não está disponível');
+  await expect(page.getByText(texto)).toHaveCount(0);
+  await ctx.close();
 });

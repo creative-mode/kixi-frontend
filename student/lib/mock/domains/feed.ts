@@ -7,9 +7,21 @@ import { payloadOf, problemOf, summaryOf as blocksSummary, type BuiltKind, type 
 import { MockPost, json, maskedName, meResponse, pendingReviewCountOf, problem } from '../store';
 import type { MockCtx } from '../store';
 import { markNoticesReadByBell } from './notices';
+import { createShare, receivedShares, removeShare, shareFields, shareListed, type Viewer } from '../feed-share';
+import { storyOf } from '../../share-rules';
 
 /** Rotas do domínio «feed» do mock; devolve `undefined` quando o pedido não é deste domínio. */
 const notificationReads = new Map<number, string>();
+
+/** Quem lê, para as regras de partilha: as turmas onde está matriculado e quem está bloqueado com ele. */
+function viewerOf(db: MockCtx['db'], accountId: number): Viewer {
+  return {
+    accountId,
+    classIds: new Set(db.enrollments.filter((e) => e.accountId === accountId && e.status === 'ACTIVE').map((e) => e.classId)),
+    blockedWith: (other) => db.blocks.some((b) => (b.accountId === accountId && b.blockedAccountId === other) || (b.accountId === other && b.blockedAccountId === accountId)),
+    nameOf: (id) => maskedName(db, id),
+  };
+}
 
 export async function feedRoutes({ method, pathname, search, filter, body, text, accountId, account, staff, db }: MockCtx): Promise<Response | undefined> {
   void [method, pathname, search, filter, body, text, accountId, account, staff, db];
@@ -24,8 +36,9 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
     if (classId !== undefined && !myClasses.has(classId)) return problem(403, 'Not in your scope');
     const page = filter('page') ?? 1;
     const limit = filter('limit') ?? 10;
+    const viewer = viewerOf(db, account.id);
     const scoped = db.posts
-      .filter((p) => myClasses.has(p.classId) && (classId === undefined || p.classId === classId))
+      .filter((p) => myClasses.has(p.classId) && (classId === undefined || p.classId === classId) && shareListed(db.posts, p, viewer))
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
     const start = (page - 1) * limit;
     return json(
@@ -39,6 +52,7 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
             ? { simulation: { ...p.simulation, finalScore: null, maxScore: null, correctAnswers: null, totalQuestions: null } }
             : {}),
           hasReacted: db.postReactions.some((r) => r.postId === p.id && r.accountId === account.id),
+          ...shareFields(db.posts, p, viewer),
         };
       }),
     );
@@ -53,9 +67,13 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
     const myClasses = new Set(
       db.enrollments.filter((e) => e.accountId === account.id && e.status === 'ACTIVE').map((e) => e.classId),
     );
+    const viewer = viewerOf(db, account.id);
+    // Uma história (o original e as partilhas que o levam) aparece uma só vez, como no servidor.
+    const stories = new Set<number>();
     const posts = db.posts
-      .filter((p) => p.authorAccountId !== account.id)
+      .filter((p) => p.authorAccountId !== account.id && shareListed(db.posts, p, viewer))
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+      .filter((p) => !stories.has(storyOf({ id: p.id, type: p.type, sharedPost: p.sharedPostId != null ? { id: p.sharedPostId } : null })) && !!stories.add(storyOf({ id: p.id, type: p.type, sharedPost: p.sharedPostId != null ? { id: p.sharedPostId } : null })))
       .map((p) => ({
         kind: 'post' as const,
         reason: myClasses.has(p.classId) ? 'Da tua turma' : 'Descobre o que os outros partilham',
@@ -67,6 +85,7 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
             ? { simulation: { ...p.simulation, finalScore: null, maxScore: null, correctAnswers: null, totalQuestions: null } }
             : {}),
           hasReacted: db.postReactions.some((r) => r.postId === p.id && r.accountId === account.id),
+          ...shareFields(db.posts, p, viewer),
         },
         statement: null,
       }));
@@ -167,6 +186,7 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
       commentCount: 0,
       createdAt: now,
       updatedAt: now,
+      ...(body.sharePublicly === true ? { sharedPublicly: true } : {}),
       ...(isSimulation ? { showScore: body.showScore !== false } : {}),
       ...(blocks.length > 0 ? { blocks } : {}),
       ...(simulation ? { simulation } : {}),
@@ -175,7 +195,44 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
     if ('error' in claimed) { db.nextPost--; return problem(claimed.error.startsWith('An attachment') ? 404 : 400, claimed.error); }
     if (claimed.length > 0) post.attachments = claimed;
     db.posts.unshift(post);
-    return json({ ...post, hasReacted: false }, 201);
+    return json({ ...post, hasReacted: false, shareCount: 0, sharedByMe: false }, 201);
+  }
+
+  // Partilhar publicações (kixi#700): com ou sem comentário; desfazer; abrir uma publicação pelo id; o que o autor recebeu.
+  const sharesMatch = pathname.match(/^\/feed\/posts\/(\d+)\/shares$/);
+  if (sharesMatch && method === 'POST') {
+    const viewer = viewerOf(db, account.id);
+    const done = createShare(
+      db.posts, db.nextPost, Number(sharesMatch[1]), viewer, text('comment'),
+      (classId) => {
+        const klass = db.classes.find((c) => c.id === classId);
+        return klass ? { institutionId: klass.institutionId, schoolYearId: klass.schoolYearId, courseId: klass.courseId, classId } : undefined;
+      },
+      toLocalDateTime(new Date()),
+    );
+    if (!done.ok) return problem(done.status, done.message);
+    if (done.created) db.nextPost += 1;
+    return json({ ...done.post, hasReacted: false, ...shareFields(db.posts, done.post, viewer) }, done.created ? 201 : 200);
+  }
+  if (sharesMatch && method === 'DELETE') {
+    const done = removeShare(db.posts, Number(sharesMatch[1]), account.id);
+    if (!done.ok) return problem(done.status, done.message);
+    return new Response(null, { status: 204 });
+  }
+  if (pathname === '/feed/shares/received' && method === 'GET') {
+    return json(receivedShares(db.posts, account.id, viewerOf(db, account.id)));
+  }
+  const onePostMatch = pathname.match(/^\/feed\/posts\/(\d+)$/);
+  if (onePostMatch && method === 'GET') {
+    const viewer = viewerOf(db, account.id);
+    const post = db.posts.find((p) => p.id === Number(onePostMatch[1]));
+    const reachable = post && (post.sharedPublicly || viewer.classIds.has(post.classId)) && !viewer.blockedWith(post.authorAccountId) && shareListed(db.posts, post, viewer);
+    if (!post || !reachable) return problem(404, 'Post not found');
+    return json({
+      ...post,
+      hasReacted: db.postReactions.some((r) => r.postId === post.id && r.accountId === account.id),
+      ...shareFields(db.posts, post, viewer),
+    });
   }
 
   const reactionMatch = pathname.match(/^\/feed\/posts\/(\d+)\/reactions$/);
@@ -265,18 +322,6 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
 
   // Editar e eliminar publicações (#753). O autor edita; o autor ou um moderador elimina.
   const postMatch = pathname.match(/^\/feed\/posts\/(\d+)$/);
-  // Uma publicação pelo id, como o servidor: no mock todas são legíveis (a partilha com todo o Kixi não existe aqui);
-  // a nota escondida (#612) só chega ao autor.
-  if (postMatch && method === 'GET') {
-    const post = db.posts.find((p) => p.id === Number(postMatch[1]));
-    if (!post) return problem(404, 'Post not found');
-    const hidden = post.showScore === false && post.authorAccountId !== account.id && post.simulation != null;
-    return json({
-      ...post,
-      ...(hidden ? { simulation: { ...post.simulation, finalScore: null, maxScore: null, correctAnswers: null, totalQuestions: null } } : {}),
-      hasReacted: db.postReactions.some((r) => r.postId === post.id && r.accountId === account.id),
-    });
-  }
   if (postMatch && method === 'PUT') {
     const post = db.posts.find((p) => p.id === Number(postMatch[1]));
     if (!post) return problem(404, 'Post not found');
@@ -312,8 +357,10 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
   if (reportMatch && method === 'POST') {
     const postId = Number(reportMatch[1]);
     const reason = text('reason');
-    if (!db.posts.some((p) => p.id === postId)) return problem(404, 'Post not found');
+    const reported = db.posts.find((p) => p.id === postId);
+    if (!reported) return problem(404, 'Post not found');
     if (!reason) return problem(400, 'Report reason is required');
+    reported.reports = (reported.reports ?? 0) + 1;
     return json({ id: 1, postId, reporterAccountId: account.id, reason }, 201);
   }
 

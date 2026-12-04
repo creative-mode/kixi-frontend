@@ -4,7 +4,8 @@ import { cache } from 'react';
 import { apiGet } from './api';
 import { getBadges } from './stats';
 import { parseServerTime } from './exam-rules';
-import { getFeed, getComments } from './feed';
+import { getFeed, getComments, getReceivedShares } from './feed';
+import { receivedShareText } from './share-rules';
 import { getMyMaterials } from './classwork';
 import { correctionNoticeOf } from './correction-notice';
 import { listInvitations } from './exam-room';
@@ -18,7 +19,7 @@ import { getMyNotices } from './notices';
 
 export interface Notification {
   key: string;
-  kind: 'reply' | 'badge' | 'result' | 'correction' | 'notice' | 'material';
+  kind: 'reply' | 'share' | 'badge' | 'result' | 'correction' | 'notice' | 'material';
   /** Quem fez, quando há uma pessoa (resposta à tua pergunta). */
   who: string | null;
   text: string;
@@ -92,12 +93,14 @@ async function notasDoMotor(me: Me, sims: RawSimulation[]): Promise<NotasDoMotor
  * lido». Uma fonte que falha fica de fora em vez de levar as outras.
  */
 export const loadNotifications = cache(async (me: Me, withReplies = true, comNotasDoMotor = false): Promise<Notifications> => {
-  const [readAt, badges, sims, materials, avisos] = await Promise.all([
+  const [readAt, badges, sims, materials, avisos, shares] = await Promise.all([
     readAtOf(),
     getBadges().catch(() => []),
     listSimulationsResult().then((r) => (r.ok ? r.data : [])),
     getMyMaterials().then((r) => (r.ok ? r.data : [])).catch(() => []),
     getMyNotices().then((r) => (r.ok ? r.data.items : []), () => []),
+    // Quem partilhou as publicações do aluno: uma linha por publicação (o servidor agrega), kixi#700.
+    getReceivedShares().then((r) => (r.ok ? r.data : []), () => []),
   ]);
   const notas = comNotasDoMotor ? await notasDoMotor(me, sims) : null;
   const items: Omit<Notification, 'unread'>[] = [];
@@ -106,6 +109,9 @@ export const loadNotifications = cache(async (me: Me, withReplies = true, comNot
   const avisoLido = new Set(avisos.filter((a) => a.read).map((a) => `aviso-${a.id}`));
   for (const a of avisos) {
     items.push({ key: `aviso-${a.id}`, kind: 'notice', who: null, text: `Aviso de ${a.institutionName}: ${a.title}`, href: '/notificacoes?aba=avisos', at: a.createdAt });
+  }
+  for (const share of shares) {
+    items.push({ key: `share-${share.postId}-${share.shareCount}`, kind: 'share', who: share.lastSharerName ?? 'Um colega', text: receivedShareText(share), href: `/post/${share.postId}`, at: share.lastSharedAt });
   }
   for (const b of badges) {
     items.push({ key: `badge-${b.code}-${b.unlockedAt}`, kind: 'badge', who: null, text: `Desbloqueaste a medalha ${b.name}`, href: '/perfil', at: b.unlockedAt });
