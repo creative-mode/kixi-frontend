@@ -26,3 +26,11 @@ test('os metadados saltam o que falta e as tentativas a zero não se mostram', (
   assert.equal(attemptsLabel(1), '1 tentativa nas últimas duas semanas');
   assert.equal(attemptsLabel(5), '5 tentativas nas últimas duas semanas');
 });
+
+test('mergeRecommended: o original e a partilha dele são a mesma história (kixi#700)', () => {
+  const original = { kind: 'post', post: { id: 7 } };
+  const share = { kind: 'post', post: { id: 20, type: 'share', sharedPost: { id: 7 } } };
+  const other = { kind: 'post', post: { id: 8 } };
+  assert.deepEqual(mergeRecommended([share, other], [original]).map((i) => i.post.id), [20, 8]);
+  assert.deepEqual(mergeRecommended([original, other], [share]).map((i) => i.post.id), [7, 8]);
+});

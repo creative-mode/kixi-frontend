@@ -1,4 +1,5 @@
 /** As regras do feed «Para ti» que não precisam de rede nem de React, para `node --test` chegar a elas. */
+import { storyKey } from './share-rules.ts';
 
 export interface StatementSuggestion {
   id: number;
@@ -17,13 +18,16 @@ export function itemKey(item: { kind: string; post?: { id: number } | null; stat
   return item.kind === 'post' ? `p${item.post?.id}` : `s${item.statement?.id}`;
 }
 
-/** Junta páginas sem repetir: fica a primeira cópia, na ordem em que apareceu. */
-export function mergeRecommended<T extends { kind: string; post?: { id: number } | null; statement?: { id: number } | null }>(...pages: T[][]): T[] {
+/**
+ * Junta páginas sem repetir: fica a primeira cópia, na ordem em que apareceu. Um original e as partilhas que o levam
+ * (kixi#700) são a mesma história: só aparece a primeira, nunca o original e a partilha lado a lado.
+ */
+export function mergeRecommended<T extends { kind: string; post?: { id: number; sharedPost?: { id: number } | null; type?: string } | null; statement?: { id: number } | null }>(...pages: T[][]): T[] {
   const seen = new Set<string>();
   const merged: T[] = [];
   for (const page of pages) {
     for (const item of page) {
-      const key = itemKey(item);
+      const key = storyKey(item);
       if (seen.has(key)) continue;
       seen.add(key);
       merged.push(item);
@@ -56,7 +60,7 @@ export const MIX_EVERY = 2;
  * publicações recentes da turma intercaladas (uma a cada {@link MIX_EVERY} itens), para o aluno ver sempre o que os colegas
  * acabaram de partilhar. Sem repetir: um post que o algoritmo já trouxe não volta. A ordem é determinística.
  */
-export function mixFeeds<T extends { kind: string; post?: { id: number; authorAccountId: number } | null; statement?: { id: number } | null }>(
+export function mixFeeds<T extends { kind: string; post?: { id: number; authorAccountId: number; sharedPost?: { id: number } | null; type?: string } | null; statement?: { id: number } | null }>(
   recommended: T[],
   classPosts: T[],
   myAccountId: number | null,

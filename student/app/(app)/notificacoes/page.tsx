@@ -18,7 +18,7 @@ const prova = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 function Item({ n }: { n: Notification }) {
   return (
     <Link href={n.href} className="flex items-start gap-3.5 border-t border-[#e4e7e1] py-3.5 text-[#121c15] no-underline first:border-t-0">
-      {n.kind === 'reply' ? (
+      {n.kind === 'reply' || n.kind === 'share' ? (
         <UserAvatar name={n.who ?? 'Colega'} src={null} size={40} />
       ) : (
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full" style={n.kind === 'badge' ? { background: '#fdeec2', color: '#9a6400' } : { background: '#eef6ea', color: '#1b4d27' }} aria-hidden="true">{n.kind === 'badge' ? estrela : prova}</span>

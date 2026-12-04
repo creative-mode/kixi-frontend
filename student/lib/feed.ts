@@ -5,6 +5,9 @@ import { getPerson } from './profiles';
 import { authorOfPerson, type FeedAuthor } from './feed-rules';
 import type { BuiltKind, PostBlock } from './post-blocks';
 import type { Attachment } from './attachments';
+import type { ReceivedShare, SharedPostView } from './share-rules';
+
+export type { ReceivedShare, SharedPostView };
 
 /** O que uma publicação leva de anexos ao ser criada (kixi#678): os ids dos ficheiros já enviados e os links. */
 export interface AttachmentsPayload { attachmentIds: number[]; links: string[] }
@@ -78,6 +81,12 @@ export interface FeedPost {
   blocks?: PostBlock[] | null;
   /** Imagens, vídeos, ficheiros e links (kixi#678). Ausente num backend antigo. */
   attachments?: Attachment[] | null;
+  /** Quantas vezes foi partilhada; numa partilha, as do original (kixi#700). Ausente num backend antigo. */
+  shareCount?: number;
+  /** O aluno tem uma partilha simples desta publicação (ou do original, numa partilha) que pode desfazer. */
+  sharedByMe?: boolean;
+  /** Nos tipos `share` e `quote`: o cartão compacto do original, ou `available: false` quando já não está disponível. */
+  sharedPost?: SharedPostView | null;
 }
 
 export async function getFeed(classId: number, page = 1, limit = 10): Promise<Result<FeedPost[]>> {
@@ -216,4 +225,27 @@ export async function loadAuthors(posts: Array<Pick<FeedPost, 'authorAccountId'>
     }),
   );
   return Object.fromEntries(found.filter((x): x is NonNullable<typeof x> => x != null));
+}
+
+// ── Partilhar publicações (kixi#700) ─────────────────────────────────────────────────────────────────────────────
+
+/** Partilha uma publicação (`POST /feed/posts/{id}/shares`): sem comentário é uma partilha simples (repetir não muda nada),
+ *  com comentário uma citação. Partilhar uma partilha partilha o original. A resposta é a partilha criada. */
+export async function sharePost(postId: number, comment?: string): Promise<Result<FeedPost>> {
+  return apiPost<FeedPost>(`/feed/posts/${postId}/shares`, comment?.trim() ? { comment: comment.trim() } : {});
+}
+
+/** Desfaz a partilha simples do aluno. Repetir não é erro. */
+export async function unsharePost(postId: number): Promise<Result<void>> {
+  return apiDelete<void>(`/feed/posts/${postId}/shares`);
+}
+
+/** Uma publicação pelo id, para abrir o original de uma partilha (mesmo alcance de aplaudir). */
+export async function getPost(postId: number): Promise<Result<FeedPost>> {
+  return apiGet<FeedPost>(`/feed/posts/${postId}`);
+}
+
+/** Quem partilhou as publicações do aluno há pouco: uma entrada por publicação, para as notificações. */
+export async function getReceivedShares(): Promise<Result<ReceivedShare[]>> {
+  return apiGet<ReceivedShare[]>('/feed/shares/received');
 }
