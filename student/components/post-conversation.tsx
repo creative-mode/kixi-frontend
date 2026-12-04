@@ -14,9 +14,9 @@ import { sinceLabel } from '@/lib/attempt-history';
 import { useNow } from '@/lib/use-now';
 import { commentAuthorLabel } from '@/lib/feed-rules';
 import { MathText } from '@/lib/shared/math-text';
-import { acceptCommentAction, addCommentAction, deleteCommentAction, getCommentsAction, refreshConversationAction, updateCommentAction } from '@/lib/feed-actions';
+import { acceptCommentAction, addCommentAction, deleteCommentAction, getCommentAction, getCommentsAction, getRepliesAction, refreshConversationAction, updateCommentAction } from '@/lib/feed-actions';
 import type { PostComment } from '@/lib/feed';
-import { COMMENTS_PAGE, MAX_DEEP_LINK_PAGES, arrangeComments, commentAnchor, commentIdOfHash, mergeComments, moreLabel, newcomers, pageMayHaveMore, type CommentOrder } from '@/lib/post-thread-rules';
+import { COMMENTS_PAGE, MAX_DEEP_LINK_PAGES, MAX_DEEP_LINK_REPLY_PAGES, REPLIES_PAGE, addToThread, appendReplies, arrangeComments, commentAnchor, commentIdOfHash, hasMoreReplies, locate, mapComment, mergeComments, mergeThread, moreLabel, moreRepliesLabel, newcomers, pageMayHaveMore, removeFromThread, repliesOf, repliesToggleLabel, replyTarget, replyTotal, threadSignature, type CommentOrder } from '@/lib/post-thread-rules';
 
 /** Quanto tempo o realce de um comentário (novo ou do deep link) fica à vista. */
 const FLASH_MS = 4000;
@@ -35,7 +35,9 @@ const scrollToComment = (id: number) => {
 /**
  * A conversa completa de uma publicação: a resposta aceite no topo, os comentários por ordem, «ver mais» por páginas,
  * a caixa de comentar (fixa ao fundo no telemóvel, no topo no computador), o realce do que chegou de novo e o deep link
- * `#comentario-ID`. O servidor não tem respostas aninhadas (um comentário não aponta a outro), por isso o fio é plano.
+ * `#comentario-ID`. O fio tem dois níveis (comentário → resposta): «Responder» abre a caixa por baixo do comentário e liga a
+ * resposta à raiz do fio com «@nome» do autor respondido; as respostas ficam recolhidas atrás de «Ver N respostas» e leem-se
+ * por páginas.
  */
 export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initialComments, initialCount, enabled, initialError, onCount }: {
   postId: number;
@@ -68,6 +70,19 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
   const [editDraft, setEditDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [hashMissing, setHashMissing] = useState(false);
+  /** Os fios (comentários de topo) com as respostas à vista. */
+  const [open, setOpen] = useState<number[]>([]);
+  /** O comentário a que se está a responder: a caixa abre por baixo dele. */
+  const [replyBox, setReplyBox] = useState<{ id: number; label: string } | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
+  const [replyError, setReplyError] = useState<string | null>(null);
+  const [replySending, setReplySending] = useState(false);
+  const [loadingReplies, setLoadingReplies] = useState<number | null>(null);
+  const [repliesError, setRepliesError] = useState<Record<number, string>>({});
+  /** Fios cujas respostas já se leram até ao fim (o servidor devolveu uma página curta). */
+  const [exhausted, setExhausted] = useState<number[]>([]);
+  const replyPages = useRef<Record<number, number>>({});
+  const replyField = useRef<HTMLTextAreaElement>(null);
   /** O comentário a levar ao ecrã assim que estiver desenhado: escolher o alvo e deixar o efeito mexer evita correr com o React. */
   const [target, setTarget] = useState<number | null>(null);
   const live = useRef({ comments, pages, writing: false, version: 0 });
@@ -85,12 +100,25 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
   }, []);
 
   useEffect(() => {
-    if (target == null || !comments.some((c) => c.id === target)) return;
+    if (target == null || !locate(comments, target)) return;
     if (scrollToComment(target)) {
       highlight([target]);
       setTarget(null);
     }
-  }, [target, comments, highlight]);
+  }, [target, comments, open, highlight]);
+
+  // A caixa de resposta abre com o foco no campo e o cursor depois do «@nome ».
+  useEffect(() => {
+    if (!replyBox) return;
+    const field = replyField.current;
+    if (!field) return;
+    field.focus({ preventScroll: false });
+    field.setSelectionRange(field.value.length, field.value.length);
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, 120)}px`;
+    // Só quando a caixa muda de comentário: escrever não pode voltar a pôr o cursor no fim.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replyBox?.id]);
 
   // A caixa fixa sobe com o teclado virtual: no Android o teclado encolhe só a janela visível e a barra ficaria por baixo dele.
   useEffect(() => {
@@ -106,7 +134,7 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
     return () => { vv.removeEventListener('resize', place); vv.removeEventListener('scroll', place); };
   }, []);
 
-  // Deep link: abre as páginas que forem precisas até aparecer o comentário, leva-o ao ecrã e realça-o.
+  // Deep link: abre as páginas que forem precisas até aparecer o comentário (ou, numa resposta, o fio dela), abre o fio, leva-o ao ecrã e realça-o.
   useEffect(() => {
     let cancelled = false;
     const go = async () => {
@@ -116,11 +144,21 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
       let list = live.current.comments;
       let page = live.current.pages;
       let keep = more;
-      while (!list.some((c) => c.id === wanted) && keep && page < MAX_DEEP_LINK_PAGES && !cancelled) {
+      const known = locate(list, wanted);
+      if (known) {
+        setOpen((o) => [...new Set([...o, known.root.id])]);
+        setTarget(wanted);
+        return;
+      }
+      // Uma só leitura diz se é uma resposta e de que fio; um servidor sem este endpoint obriga a procurar entre os comentários de topo.
+      const one = await getCommentAction(postId, wanted);
+      if (cancelled) return;
+      const rootId = one.ok ? (one.comment.parentCommentId ?? one.comment.id) : wanted;
+      while (!list.some((c) => c.id === rootId) && keep && page < MAX_DEEP_LINK_PAGES && !cancelled) {
         const r = await getCommentsAction(postId, page + 1, COMMENTS_PAGE);
         if (!r.ok) break;
         page += 1;
-        list = mergeComments(list, r.comments);
+        list = mergeThread(list, mergeComments(list, r.comments));
         keep = pageMayHaveMore(r.comments.length);
         if (cancelled) return;
         setComments(list);
@@ -128,7 +166,24 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
         setMore(keep);
       }
       if (cancelled) return;
-      if (!list.some((c) => c.id === wanted)) { setHashMissing(true); return; }
+      const root = list.find((c) => c.id === rootId);
+      if (!root) { setHashMissing(true); return; }
+      if (rootId !== wanted) {
+        let replyPage = replyPages.current[rootId] ?? 0;
+        while (!locate(list, wanted) && replyPage < MAX_DEEP_LINK_REPLY_PAGES && !cancelled) {
+          const r = await getRepliesAction(postId, rootId, replyPage + 1, REPLIES_PAGE);
+          if (!r.ok) break;
+          replyPage += 1;
+          replyPages.current[rootId] = replyPage;
+          list = appendReplies(list, rootId, r.comments);
+          if (cancelled) return;
+          setComments(list);
+          if (r.comments.length < REPLIES_PAGE) { setExhausted((x) => [...new Set([...x, rootId])]); break; }
+        }
+      }
+      if (cancelled) return;
+      if (!locate(list, wanted)) { setHashMissing(true); return; }
+      setOpen((o) => [...new Set([...o, rootId])]);
       setTarget(wanted);
     };
     void go();
@@ -149,9 +204,9 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
       const r = await refreshConversationAction(postId, live.current.pages);
       if (!r.ok || live.current.writing || live.current.version !== started) return;
       const added = newcomers(live.current.comments, r.comments);
-      const same = r.comments.length === live.current.comments.length
-        && r.comments.every((c, i) => { const o = live.current.comments[i]; return o && o.id === c.id && o.content === c.content && o.isAccepted === c.isAccepted; });
-      if (!same) setComments(r.comments);
+      // A releitura só traz o início de cada fio: junta-se ao que já está aberto em vez de o fechar.
+      const merged = mergeThread(live.current.comments, r.comments);
+      if (threadSignature(merged) !== threadSignature(live.current.comments)) setComments(merged);
       if (r.commentCount != null) setTotal(r.commentCount);
       if (added.length > 0) {
         setFresh((f) => [...new Set([...f, ...added])]);
@@ -186,12 +241,72 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
       if (!r.ok) { setSendError(r.message); return; }
       setDraft('');
       if (field.current) field.current.style.height = '';
-      setComments((c) => mergeComments(c, [r.comment]));
+      setComments((c) => addToThread(c, r.comment));
       setTotal(count + 1);
       setAnnounce('Comentário publicado.');
       // O comentário novo vem para o ecrã e realça-se, como quando chega o de outra pessoa; a ordem «recentes» põe-no no topo.
       setTarget(r.comment.id);
     });
+  };
+
+  const startReply = (c: PostComment) => {
+    const t = replyTarget(live.current.comments, c.id);
+    if (!t) return;
+    setReplyBox({ id: c.id, label: t.label });
+    setReplyDraft(t.mention);
+    setReplyError(null);
+  };
+
+  const cancelReply = () => {
+    const id = replyBox?.id;
+    setReplyBox(null);
+    setReplyDraft('');
+    setReplyError(null);
+    // O foco volta ao «Responder» que abriu a caixa, para quem navega com o teclado não se perder.
+    if (id != null) window.requestAnimationFrame(() => document.getElementById(`responder-a-${id}`)?.focus());
+  };
+
+  const sendReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!replyBox || replySending) return;
+    const text = replyDraft.trim();
+    // Só a menção, sem mais nada, não é uma resposta.
+    if (!text || text === replyTarget(live.current.comments, replyBox.id)?.mention.trim()) return;
+    const answered = replyBox.id;
+    setReplyError(null);
+    setReplySending(true);
+    live.current.writing = true;
+    const r = await addCommentAction(postId, text, answered);
+    live.current.writing = false;
+    live.current.version += 1;
+    setReplySending(false);
+    if (!r.ok) { setReplyError(r.message); return; }
+    setReplyBox(null);
+    setReplyDraft('');
+    setComments((c) => addToThread(c, r.comment));
+    setOpen((o) => [...new Set([...o, r.comment.parentCommentId ?? r.comment.id])]);
+    setTotal(count + 1);
+    setAnnounce('Resposta publicada.');
+    setTarget(r.comment.id);
+  };
+
+  const loadReplies = async (rootId: number) => {
+    setLoadingReplies(rootId);
+    setRepliesError((e) => { const { [rootId]: _drop, ...rest } = e; return rest; });
+    const page = (replyPages.current[rootId] ?? 0) + 1;
+    const r = await getRepliesAction(postId, rootId, page, REPLIES_PAGE);
+    setLoadingReplies(null);
+    if (!r.ok) { setRepliesError((e) => ({ ...e, [rootId]: r.message })); return; }
+    replyPages.current[rootId] = page;
+    setComments((c) => appendReplies(c, rootId, r.comments));
+    if (r.comments.length < REPLIES_PAGE) setExhausted((x) => [...new Set([...x, rootId])]);
+  };
+
+  const toggleThread = (top: PostComment) => {
+    const isOpen = open.includes(top.id);
+    setOpen((o) => (isOpen ? o.filter((x) => x !== top.id) : [...o, top.id]));
+    // Ao abrir, lê-se a primeira página se faltarem respostas além das 2 que já vieram com o comentário.
+    if (!isOpen && hasMoreReplies(top) && !exhausted.includes(top.id) && !replyPages.current[top.id] && loadingReplies !== top.id) void loadReplies(top.id);
   };
 
   const accept = async (c: PostComment) => {
@@ -209,7 +324,7 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
     const r = await updateCommentAction(postId, c.id, text);
     setSaving(false);
     if (!r.ok) { toast(r.message); return; }
-    setComments((list) => list.map((x) => (x.id === c.id ? { ...x, content: r.comment.content, edited: r.comment.edited ?? true } : x)));
+    setComments((list) => mapComment(list, c.id, (x) => ({ ...x, content: r.comment.content, edited: r.comment.edited ?? true })));
     setEditing(null);
     toast('Comentário editado.');
   };
@@ -217,7 +332,8 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
   const remove = async (c: PostComment) => {
     const r = await deleteCommentAction(postId, c.id);
     if (r.ok) {
-      setComments((list) => list.filter((x) => x.id !== c.id));
+      setComments((list) => removeFromThread(list, c.id));
+      if (replyBox?.id === c.id) { setReplyBox(null); setReplyDraft(''); }
       setTotal(Math.max(0, count - 1));
     }
     return r;
@@ -225,24 +341,56 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
 
   const showFresh = () => {
     const first = arrangeComments(comments.filter((c) => fresh.includes(c.id)), order).rest[0];
-    if (first) setTarget(first.id);
+    const reply = comments.flatMap(repliesOf).find((r) => fresh.includes(r.id));
+    const wanted = first ?? reply;
+    if (wanted) {
+      const root = locate(comments, wanted.id)?.root.id;
+      if (root != null) setOpen((o) => [...new Set([...o, root])]);
+      setTarget(wanted.id);
+    }
     highlight(fresh);
     setFresh([]);
   };
 
   const { accepted, rest } = arrangeComments(comments, order);
-  const row = (c: PostComment, boxed = false) => {
-    const who = commentAuthorLabel(c.displayName, c.mine);
-    const lit = flash.includes(c.id);
+
+  /** A caixa de resposta, por baixo do comentário a que se responde. */
+  const replyComposer = (c: PostComment) => {
+    if (replyBox?.id !== c.id) return null;
     return (
-      <li
-        key={c.id}
-        id={commentAnchor(c.id)}
-        tabIndex={-1}
-        className={`flex scroll-mt-20 flex-col gap-2.5 px-3 py-4 outline-none ${boxed ? 'rounded-2xl' : '-mx-3 relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border last:after:hidden'} transition-colors duration-700 focus-visible:ring-[3px] focus-visible:ring-ring/40 ${lit ? 'bg-accent' : ''}`}
-      >
-        <div className="flex items-start gap-3">
-          <UserAvatar name={who} src={c.mine ? myPhoto : c.photo} size={38} />
+      <form onSubmit={(e) => { void sendReply(e); }} className="mt-1 flex min-w-0 flex-col gap-2" aria-label={`Responder a ${replyBox.label}`}>
+        <label htmlFor="resposta-nova" className="sr-only">Responder a {replyBox.label}</label>
+        <textarea
+          id="resposta-nova"
+          ref={replyField}
+          rows={1}
+          value={replyDraft}
+          maxLength={500}
+          disabled={replySending}
+          placeholder="Escreve a tua resposta"
+          onChange={(e) => { setReplyDraft(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`; }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') { e.preventDefault(); cancelReply(); }
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
+          }}
+          className="min-h-11 w-full min-w-0 resize-none rounded-2xl border border-input bg-secondary px-4 py-[11px] text-base leading-[22px] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 md:text-sm"
+        />
+        {replyError && <Alert variant="destructive" role="alert">{replyError}</Alert>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" size="sm" className="min-h-10" disabled={replySending} onClick={cancelReply}>Cancelar</Button>
+          <Button type="submit" size="sm" className="min-h-10" disabled={replySending || !replyDraft.trim()}>{replySending ? 'A enviar…' : 'Responder'}</Button>
+        </div>
+      </form>
+    );
+  };
+
+  /** O corpo de um comentário ou resposta: autor, tempo, texto (ou formulário de edição) e as ações. */
+  const commentBody = (c: PostComment, isReply: boolean) => {
+    const who = commentAuthorLabel(c.displayName, c.mine);
+    return (
+      <>
+        <div className="flex min-w-0 items-start gap-3">
+          <UserAvatar name={who} src={c.mine ? myPhoto : c.photo} size={isReply ? 30 : 38} />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             {c.mine
               ? <strong className="text-sm">{who}</strong>
@@ -268,12 +416,95 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
             </div>
           </form>
         ) : (
-          <p className="m-0 text-[15px] leading-normal break-words whitespace-pre-line"><MathText text={c.content} normalize /></p>
+          <p className="m-0 min-w-0 text-[15px] leading-normal break-words whitespace-pre-line"><MathText text={c.content} normalize /></p>
         )}
-        {isPostAuthor && !c.mine && editing !== c.id && (
-          <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => { void accept(c); }}>
-            {c.isAccepted ? 'Retirar como resposta' : 'Aceitar como resposta'}
-          </Button>
+        {editing !== c.id && (
+          <div className="-mt-1 flex flex-wrap items-center gap-x-1">
+            {enabled && (
+              <button
+                type="button"
+                id={`responder-a-${c.id}`}
+                aria-label={c.mine ? 'Responder ao teu comentário' : `Responder a ${who}`}
+                aria-expanded={replyBox?.id === c.id}
+                onClick={() => (replyBox?.id === c.id ? cancelReply() : startReply(c))}
+                className="-ml-2 inline-flex min-h-10 min-w-10 items-center rounded-full px-3 text-[13px] font-bold text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+              >
+                Responder
+              </button>
+            )}
+            {!isReply && isPostAuthor && !c.mine && (
+              <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => { void accept(c); }}>
+                {c.isAccepted ? 'Retirar como resposta' : 'Aceitar como resposta'}
+              </Button>
+            )}
+          </div>
+        )}
+        {replyComposer(c)}
+      </>
+    );
+  };
+
+  /** Uma resposta: dentro do fio, com o seu próprio âncora para o deep link e o realce. */
+  const replyRow = (r: PostComment) => (
+    <li
+      key={r.id}
+      id={commentAnchor(r.id)}
+      tabIndex={-1}
+      className={`flex min-w-0 scroll-mt-20 flex-col gap-2 rounded-xl px-2 py-3 outline-none transition-colors duration-700 focus-visible:ring-[3px] focus-visible:ring-ring/40 ${flash.includes(r.id) ? 'bg-accent' : ''}`}
+    >
+      {commentBody(r, true)}
+    </li>
+  );
+
+  /** Um comentário de topo com o seu fio de respostas, recolhido por omissão. */
+  const row = (c: PostComment, boxed = false) => {
+    const lit = flash.includes(c.id);
+    const replies = repliesOf(c);
+    const total = replyTotal(c);
+    const isOpen = open.includes(c.id);
+    const listId = `respostas-${c.id}`;
+    const who = commentAuthorLabel(c.displayName, c.mine);
+    const more = hasMoreReplies(c) && !exhausted.includes(c.id);
+    return (
+      <li key={c.id} className={boxed ? 'min-w-0' : '-mx-3 relative min-w-0 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border last:after:hidden'}>
+        <div
+          id={c.deleted ? undefined : commentAnchor(c.id)}
+          tabIndex={c.deleted ? undefined : -1}
+          className={`flex min-w-0 scroll-mt-20 flex-col gap-2.5 px-3 py-4 outline-none ${boxed ? 'rounded-2xl' : ''} transition-colors duration-700 focus-visible:ring-[3px] focus-visible:ring-ring/40 ${lit ? 'bg-accent' : ''}`}
+        >
+          {c.deleted ? <p className="m-0 text-sm text-muted-foreground italic">Comentário eliminado</p> : commentBody(c, false)}
+          {total > 0 && (
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={listId}
+              aria-label={`${repliesToggleLabel(total, isOpen)}${c.deleted || c.mine ? '' : ` de ${who}`}`}
+              onClick={() => toggleThread(c)}
+              className="-ml-2 inline-flex min-h-10 items-center gap-1.5 self-start rounded-full px-3 text-[13px] font-bold text-primary hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+            >
+              <Ico name="chevron" size={14} className={isOpen ? '-rotate-90' : 'rotate-90'} aria-hidden />
+              {repliesToggleLabel(total, isOpen)}
+            </button>
+          )}
+        </div>
+        {isOpen && (
+          <div id={listId} className="mr-3 mb-3 ml-6 min-w-0 border-l border-border pl-3">
+            {replies.length > 0 && <ol className="m-0 flex min-w-0 list-none flex-col p-0">{replies.map(replyRow)}</ol>}
+            {loadingReplies === c.id && <div className="mt-2 grid gap-2" aria-hidden><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>}
+            {loadingReplies === c.id && <p className="sr-only" role="status">A carregar as respostas…</p>}
+            {repliesError[c.id] && (
+              <Alert variant="destructive" className="mt-2 flex items-center justify-between gap-3">
+                <span className="min-w-0 flex-1">{repliesError[c.id]}</span>
+                <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => { void loadReplies(c.id); }}>Tentar de novo</Button>
+              </Alert>
+            )}
+            {more && loadingReplies !== c.id && !repliesError[c.id] && (
+              <button type="button" onClick={() => { void loadReplies(c.id); }} className="-ml-2 inline-flex min-h-10 items-center rounded-full px-3 text-[13px] font-bold text-primary hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none">
+                {moreRepliesLabel(total - replies.length)}
+              </button>
+            )}
+            {replies.length === 0 && loadingReplies !== c.id && !repliesError[c.id] && <p className="m-0 py-2 text-sm text-muted-foreground">Ainda não há respostas visíveis.</p>}
+          </div>
         )}
       </li>
     );
@@ -298,7 +529,7 @@ export function PostConversation({ postId, isPostAuthor, myName, myPhoto, initia
           id="responder"
           onSubmit={send}
           style={{ bottom: 'calc(var(--ck-banner-h, 0px) + var(--teclado, 0px))' }}
-          className="fixed inset-x-0 z-30 flex items-end gap-2 border-t border-border bg-white px-4 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] md:static md:z-auto md:mt-4 md:border-0 md:p-0"
+          className={`${replyBox ? 'max-md:hidden ' : ''}fixed inset-x-0 z-30 flex items-end gap-2 border-t border-border bg-white px-4 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] md:static md:z-auto md:mt-4 md:border-0 md:p-0`}
         >
           <span className="hidden pb-0.5 md:block"><UserAvatar name={myName} src={myPhoto} size={38} /></span>
           <label htmlFor="comentario-novo" className="sr-only">Escrever um comentário</label>

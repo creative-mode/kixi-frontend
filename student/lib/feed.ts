@@ -163,6 +163,16 @@ export interface PostComment {
   authorPhoto?: string | null;
   /** A foto para mostrar: `authorPhoto`, ou, num backend antigo, a que o servidor foi buscar ao perfil; null deixa as iniciais. */
   photo?: string | null;
+  /** Numa resposta, o comentário de topo do fio (o fio tem dois níveis: comentário e resposta). Ausente/null num comentário de topo e num backend sem respostas. */
+  parentCommentId?: number | null;
+  /** Numa resposta, o autor do comentário a que se respondeu (a raiz ou outra resposta); alimenta «respondeu ao teu comentário». */
+  replyToAccountId?: number | null;
+  /** Quantas respostas visíveis tem um comentário de topo. */
+  replyCount?: number;
+  /** As primeiras respostas de um comentário de topo (a listagem traz 2); as outras lêem-se à parte. */
+  replies?: PostComment[];
+  /** Comentário de topo eliminado que só fica como marcador porque ainda tem respostas: sem texto nem autor. */
+  deleted?: boolean;
 }
 
 /** A conversa de uma publicação, do mais antigo para o mais novo (GET
@@ -173,8 +183,18 @@ export async function getComments(postId: number, page = 1, limit = 20): Promise
 
 /** Escreve um comentário. A resposta é a linha completa — nome mascarado e `mine` —,
  *  para o painel a poder mostrar sem esperar por outra leitura. */
-export async function addComment(postId: number, content: string) {
-  return apiPost<PostComment>(`/feed/posts/${postId}/comments`, { content });
+export async function addComment(postId: number, content: string, parentCommentId?: number) {
+  return apiPost<PostComment>(`/feed/posts/${postId}/comments`, parentCommentId == null ? { content } : { content, parentCommentId });
+}
+
+/** Mais respostas de um comentário de topo, da mais antiga para a mais nova (GET /feed/posts/{id}/comments/{id}/replies). */
+export async function getReplies(postId: number, commentId: number, page = 1, limit = 10): Promise<Result<PostComment[]>> {
+  return apiGet<PostComment[]>(`/feed/posts/${postId}/comments/${commentId}/replies`, { page, limit });
+}
+
+/** Um comentário ou resposta (GET /feed/posts/{id}/comments/{id}): serve o deep link para uma resposta saber de que fio é. */
+export async function getComment(postId: number, commentId: number): Promise<Result<PostComment>> {
+  return apiGet<PostComment>(`/feed/posts/${postId}/comments/${commentId}`);
 }
 
 /** O autor da publicação aceita (ou retira) uma resposta; devolve a linha como ficou. */
