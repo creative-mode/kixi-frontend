@@ -18,15 +18,6 @@ const jakarta = localFont({
   display: 'swap',
 });
 
-// Só o ecrã do Game Boy usa a fonte pixel; o resto da página segue o design system.
-const pixel = localFont({
-  src: './fonts/press-start-2p-latin-400-normal.woff2',
-  weight: '400',
-  variable: '--ff-pixel',
-  display: 'swap',
-  preload: false,
-});
-
 const mono = localFont({
   src: './fonts/jetbrains-mono-latin-500-normal.woff2',
   weight: '500',
@@ -34,9 +25,9 @@ const mono = localFont({
   display: 'swap',
 });
 
-const TITLE = 'Kixi · Estuda a prova que vai mesmo sair';
+const TITLE = 'Kixi · Treina com as provas reais da tua escola';
 const DESCRIPTION =
-  'Treina com as provas reais da tua escola: simulações com o tempo da prova, correção por IA e um tutor que explica cada questão. Para alunos, professores e escolas de Angola.';
+  'Simulações de provas reais da escola, correção por IA com explicação e salas de prova. Para alunos, professores e escolas de Angola.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -50,7 +41,7 @@ export const viewport: Viewport = { themeColor: 'white', width: 'device-width', 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-AO" data-theme="light" className={`${jakarta.variable} ${mono.variable} ${pixel.variable}`}>
+    <html lang="pt-AO" data-theme="light" className={`${jakarta.variable} ${mono.variable}`}>
       <body>
         {children}
         {/* #714: page_view por rota e scroll_depth, só com consentimento (lib/analytics.ts). */}

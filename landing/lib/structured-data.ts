@@ -12,7 +12,7 @@ import {
   CONTACT_PHONE,
   CONTACT_POSTAL_ADDRESS,
   FAQ,
-  MODULES,
+  HERO_SUB,
   SITE_URL,
 } from './content.ts';
 
@@ -136,27 +136,28 @@ export function faqPageLd(): JsonLd {
   };
 }
 
-/** Os cinco módulos, como lista de funcionalidades do serviço.
+/** O serviço, descrito só com o que a página mostra: a frase do herói e as listas de «Para alunos»
+ *  e «Para professores e escolas».
  *
  *  `Service` e não `Product`: o Kixi é uma plataforma de avaliação usada por escolas,
- *  não um pacote à venda, e o cabeçalho do módulo já diz o que cada um faz. */
+ *  não um pacote à venda. */
 export function serviceLd(): JsonLd {
   return {
     '@type': 'Service',
     '@id': `${SITE_URL}/#servico`,
     name: 'Kixi',
     serviceType: 'Plataforma de avaliação e estudo',
-    description: MODULES.map((m) => `${m.title}: ${m.headline}`).join(' '),
+    description: HERO_SUB,
     provider: { '@id': `${SITE_URL}/#organizacao` },
     areaServed: 'AO',
     audience: AUDIENCES.map((a) => ({ '@type': 'Audience', name: a.title, description: a.line })),
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
-      name: 'Módulos do Kixi',
-      itemListElement: MODULES.map((m, i) => ({
+      name: 'O que o Kixi tem',
+      itemListElement: AUDIENCES.flatMap((a) => a.items).map((it, i) => ({
         '@type': 'ListItem',
         position: i + 1,
-        item: { '@type': 'Service', name: `${m.n}. ${m.title}`, description: m.text },
+        item: { '@type': 'Service', name: it },
       })),
     },
   };

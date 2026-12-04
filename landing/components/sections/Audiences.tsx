@@ -1,38 +1,42 @@
+import Image from 'next/image';
 import { AUDIENCES, MANAGER_URL, SIGNUP_URL } from '@/lib/content';
-import { TrackedLink } from './CtaLink';
+import { Cta, TrackedLink } from './CtaLink';
 
-/** O próximo passo de cada público: o aluno cria conta, o professor entra no gestor e a escola fala connosco. */
-const NEXT: Record<(typeof AUDIENCES)[number]['id'], { href: string; label: string }> = {
-  alunos: { href: SIGNUP_URL, label: 'Criar conta de aluno' },
-  professores: { href: MANAGER_URL, label: 'Entrar no gestor' },
-  instituicoes: { href: '/contact', label: 'Levar o Kixi à escola' },
-};
+/* Fotos (Pexels License, ver public/img/CREDITOS.md):
+ *  - alunos-a-estudar.webp: Tosin Olowoleni
+ *  - professora-portatil.webp: Katerina Holmes */
+const PHOTO = {
+  alunos: { src: '/img/alunos-a-estudar.webp', width: 1200, height: 812, alt: 'Duas alunas sentadas lado a lado, a ler e a estudar com um caderno aberto na carteira.' },
+  escolas: { src: '/img/professora-portatil.webp', width: 1000, height: 1250, alt: 'Professora sentada à secretária, com um portátil, em frente a um quadro com exercícios de matemática.' },
+} as const;
 
-/** Para quem: três colunas lado a lado em desktop, uma a seguir à outra no telemóvel. Sem separadores escondidos. */
+/** Para alunos e para professores e escolas: dois blocos alternados, fotografia e texto. */
 export function Audiences() {
   return (
-    <section className="sec sec--soft" id="para-quem" aria-labelledby="aud-title">
-      <div className="wrap">
-        <header className="sec__head">
-          <p className="sec__kicker">Para quem</p>
-          <h2 id="aud-title" className="h2">Um só sítio para a turma toda.</h2>
-        </header>
-        <div className="who">
-          {AUDIENCES.map((a) => {
-            const next = NEXT[a.id];
-            return (
-              <article key={a.id} className="who__col">
-                <p className="who__tag">{a.title}</p>
-                <h3 className="who__line">{a.line}</h3>
-                <ul className="who__list">
+    <>
+      {AUDIENCES.map((a, i) => {
+        const photo = PHOTO[a.id];
+        return (
+          <section key={a.id} className={`sec sec--line feature${i % 2 ? ' feature--flip' : ''}`} id={a.id} aria-labelledby={`${a.id}-title`}>
+            <div className="wrap feature__in">
+              <Image className="photo feature__photo" src={photo.src} width={photo.width} height={photo.height} sizes="(min-width: 960px) 50vw, 100vw" alt={photo.alt} />
+              <div className="feature__copy">
+                <h2 id={`${a.id}-title`} className="h2">{a.id === 'alunos' ? 'Para alunos' : 'Para professores e escolas'}</h2>
+                <p className="feature__lead">{a.line}</p>
+                <ul className="feature__list">
                   {a.items.map((it) => <li key={it}>{it}</li>)}
                 </ul>
-                <TrackedLink href={next.href} origem="outro" className="who__link">{next.label}</TrackedLink>
-              </article>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+                <div className="actions feature__actions">
+                  {a.id === 'alunos'
+                    ? <Cta href={SIGNUP_URL} origem="outro">Criar conta de aluno</Cta>
+                    : <Cta href={MANAGER_URL} origem="outro">Entrar no gestor</Cta>}
+                  {a.id === 'escolas' ? <TrackedLink href="/contact" origem="outro" className="feature__link">Falar connosco</TrackedLink> : null}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })}
+    </>
   );
 }

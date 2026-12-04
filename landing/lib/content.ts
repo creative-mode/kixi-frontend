@@ -44,22 +44,20 @@ export const TRUST_LINKS = [
 ] as const;
 
 export const NAV = [
-  { href: '#solucao', label: 'Como funciona' },
-  { href: '#para-quem', label: 'Para quem' },
-  // #762: doar deixa de viver só no rodapé. No telemóvel a navegação está escondida,
-  // e é o CTA do herói que cumpre o mesmo papel sem espremer o cabeçalho.
-  { href: '/doar', label: 'Doar um enunciado' },
+  { href: '#como-funciona', label: 'Como funciona' },
+  { href: '#alunos', label: 'Para alunos' },
+  { href: '#escolas', label: 'Para professores e escolas' },
 ] as const;
 
-/** Herói: a promessa, presa ao que o Kixi faz — as provas reais da tua escola. */
-export const HERO_TITLE = 'Estuda a prova que vai mesmo sair.';
-export const HERO_SUB = 'O Kixi junta as provas reais da tua escola, simulações com o tempo da prova e um tutor que explica cada questão.';
+/** Herói: o que o Kixi é e para quem, numa frase. */
+export const HERO_TITLE = 'Treina com as provas reais da tua escola.';
+export const HERO_SUB = 'O Kixi é a plataforma de simulações de prova, correção com explicação e salas de prova para alunos, professores e escolas de Angola.';
 
-/** Do papel à simulação: o percurso de um enunciado no Kixi, em três passos. */
+/** Como funciona, para o aluno, em três passos. */
 export const FLOW = [
-  { id: 'foto', head: 'Fotografa o enunciado.', line: 'Uma foto ou um PDF da prova chega. O Kixi lê as questões, as opções e as cotações.' },
-  { id: 'simulacao', head: 'Faz a simulação com o tempo da prova.', line: 'A nota sai no fim, corrigida pela IA, com as regras que o professor definiu.' },
-  { id: 'tutor', head: 'Aprende com cada erro.', line: 'O tutor explica a questão, sugere outra parecida e mostra-te o que ainda tens de rever.' },
+  { id: 'escolher', head: 'Escolhe uma prova', line: 'Vês as provas da tua escola e do teu ano e abres a que queres treinar.' },
+  { id: 'simulacao', head: 'Faz a simulação', line: 'Respondes com o tempo da prova. No fim recebes a nota e a explicação de cada questão.' },
+  { id: 'rever', head: 'Revê o que falhaste', line: 'Percebes onde erraste e voltas a treinar o que ainda não dominas.' },
 ] as const;
 
 export const MODULES = [
@@ -71,9 +69,8 @@ export const MODULES = [
 ] as const;
 
 export const AUDIENCES = [
-  { id: 'alunos', title: 'Alunos', line: 'Estuda o que a tua escola já perguntou.', items: ['Simulações das provas reais, com o tempo da prova e a nota no fim.', 'Um tutor que explica cada questão e te sugere outra parecida.', 'O feed «Para ti», a tua turma e as pautas num só sítio.'] },
-  { id: 'professores', title: 'Professores', line: 'Menos tempo a corrigir, mais a ensinar.', items: ['Cria a prova à mão ou a partir de uma foto.', 'Abre uma sala de prova: a IA corrige e tu revês antes de fechar a nota.', 'Vê o desempenho da turma e o que ficou por aprender.'] },
-  { id: 'instituicoes', title: 'Escolas', line: 'A camada pedagógica, ao lado do que a escola já usa.', items: ['Turmas, trimestres e pautas organizados por ano letivo.', 'Materiais e avisos da escola, à mão de quem estuda.', 'Não substitui o sistema de gestão: junta-se a ele.'] },
+  { id: 'alunos', title: 'Alunos', line: 'Treina com o que a tua escola já perguntou.', items: ['Simulações de provas reais da tua escola, com o tempo da prova.', 'Correção por IA, com explicação de cada resposta.', 'Sala de prova, quando o professor abre uma prova à turma.', 'A tua turma e o ranking, para veres como estás.'] },
+  { id: 'escolas', title: 'Professores e escolas', line: 'Prepara as provas, corrige e acompanha as turmas num só sítio.', items: ['Enunciados e salas de prova, criados à mão ou a partir de uma foto.', 'Correção por IA com revisão do professor antes de fechar a nota.', 'Pautas por trimestre, organizadas por ano letivo.', 'Materiais e avisos da escola, à mão dos alunos.'] },
 ] as const;
 
 export const FAQ = [

@@ -802,19 +802,20 @@ test.describe('404 da landing (#544)', () => {
   });
 });
 
-/** Contraste da landing (#520): títulos e texto pequeno com o rácio do WCAG AA. Antes
- *  o risco era o LCD verde do jogo; agora a página usa só os tokens do design system,
+/** Contraste da landing (#520): títulos e texto pequeno com o rácio do WCAG AA. A página usa só os tokens do design system,
  *  e o axe confirma-o em desktop, no telemóvel e com movimento reduzido. */
 test.describe('contraste da landing (#520)', () => {
-  test('axe sem falta de contraste no herói, nos passos e em «para quem»', async ({ page }) => {
+  test('axe sem falta de contraste no herói, nos passos e nos blocos para alunos e escolas', async ({ page }) => {
     for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
       await page.goto('/');
       await page.waitForLoadState('networkidle');
       const { violations } = await new AxeBuilder({ page })
         .include('.hero')
-        .include('.how')
-        .include('.who')
+        .include('#como-funciona')
+        .include('#alunos')
+        .include('#escolas')
+        .include('#comecar')
         .withRules(['color-contrast'])
         .analyze();
       expect(violations.map((v) => v.id), `${viewport.width}px`).toEqual([]);
@@ -1268,7 +1269,7 @@ test.describe('setas e movimento da landing (#513)', () => {
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1000);
-      await expect(page.locator('#solucao').getByRole('heading', { name: /Fotografa o enunciado/ })).toBeVisible();
+      await expect(page.locator('#como-funciona').getByRole('heading', { name: /Escolhe uma prova/ })).toBeVisible();
       // A troca de webfont (`font-display: swap`, decisão de produto) mexe ~0.1.
       const cls = await page.evaluate(() => (window as unknown as { __cls?: number }).__cls ?? 0);
       expect(cls, 'sem salto de layout').toBeLessThan(0.15);
@@ -1276,45 +1277,10 @@ test.describe('setas e movimento da landing (#513)', () => {
   });
 });
 
-/** O Game Boy do herói (#941): peça interativa mas discreta. Foco por teclado, joga-se com setas
- *  e espaço, não prende o foco nem a página, e com movimento reduzido não arranca sozinho. */
-test.describe('Game Boy da landing (#941)', () => {
-  const pontos = (page: Page) => page.locator('.gb__game text').first().textContent();
-
-  test('foco por teclado, jogo com setas e sem scroll horizontal em 375 px', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.addInitScript(() => localStorage.setItem('kixi-consent', 'all'));
-    await page.goto('/');
-    const gb = page.getByRole('group', { name: /Game Boy do Kixi/ });
-    await gb.focus();
-    await expect(gb).toBeFocused();
-    await page.keyboard.down(' ');
-    await expect.poll(() => pontos(page), 'a nave dispara e pontua').not.toBe('0000');
-    await page.keyboard.up(' ');
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Tab');
-    await expect(gb, 'o foco sai da consola').not.toBeFocused();
-    const folga = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(folga, 'sem scroll horizontal').toBeLessThanOrEqual(0);
-    await expect(page.locator('.hero').getByRole('link', { name: 'Começar a estudar' })).toBeVisible();
-  });
-
-  test.describe('movimento reduzido', () => {
-    test.use({ contextOptions: { reducedMotion: 'reduce' } });
-    test('o jogo fica parado até alguém carregar em Jogar', async ({ page }) => {
-      await page.goto('/');
-      await page.waitForTimeout(1200);
-      expect(await pontos(page)).toBe('0000');
-      await page.getByRole('button', { name: 'Jogar' }).click();
-      await expect(page.getByRole('button', { name: 'Parar o jogo' })).toBeVisible();
-    });
-  });
-});
-
 /** O CTA de registo da landing (#512): antes o 1.º ecrã só tinha "Entrar" e o
- *  "Começar a estudar" morava ~18 ecrãs abaixo, com a barra de scroll escondida. */
+ *  "Criar conta de aluno" morava ~18 ecrãs abaixo, com a barra de scroll escondida. */
 test.describe('CTA de registo da landing (#512)', () => {
-  const FRASE = 'O Kixi junta as provas reais';
+  const FRASE = 'O Kixi é a plataforma de simulações de prova';
 
   async function semEscolha(page: Page) {
     await page.addInitScript(() => localStorage.removeItem('kixi-consent'));
@@ -1358,11 +1324,11 @@ test.describe('CTA de registo da landing (#512)', () => {
     await expect(cabecalho.getByRole('link', { name: 'Criar conta' })).toBeInViewport();
     const solucao = cabecalho.getByRole('link', { name: 'Como funciona' });
     await expect(solucao).toBeVisible();
-    await expect(solucao).toHaveAttribute('href', '#solucao');
-    await expect(page.getByRole('heading', { name: /Estuda a prova que vai mesmo sair/ })).toBeVisible();
+    await expect(solucao).toHaveAttribute('href', '#como-funciona');
+    await expect(page.getByRole('heading', { name: /Treina com as provas reais da tua escola/ })).toBeVisible();
     await expect(page.getByText(FRASE)).toBeVisible();
     // O registo também está no herói, no primeiro ecrã, e não só no cabeçalho.
-    await expect(page.locator('.hero').getByRole('link', { name: 'Começar a estudar' })).toBeInViewport();
+    await expect(page.locator('.hero').getByRole('link', { name: 'Criar conta de aluno' })).toBeInViewport();
   });
 
   test.describe('movimento reduzido', () => {
@@ -1372,9 +1338,9 @@ test.describe('CTA de registo da landing (#512)', () => {
     test('herói com valor e registo, sem animação', async ({ page }) => {
       await semEscolha(page);
       await page.goto('/');
-      await expect(page.getByRole('heading', { name: /Estuda a prova que vai mesmo sair/ })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Treina com as provas reais da tua escola/ })).toBeVisible();
       await expect(page.getByText(FRASE)).toBeVisible();
-      await expect(page.locator('.hero').getByRole('link', { name: 'Começar a estudar' })).toBeVisible();
+      await expect(page.locator('.hero').getByRole('link', { name: 'Criar conta de aluno' })).toBeVisible();
     });
   });
 
@@ -1389,12 +1355,12 @@ test.describe('CTA de registo da landing (#512)', () => {
     expect(eventos[0]).toEqual(['event', 'cta_clique', { origem: 'header', page_location: `${new URL(page.url()).origin}/`, page_referrer: '' }]);
     await page.goBack();
 
-    await page.locator('.hero').getByRole('link', { name: 'Começar a estudar' }).click();
+    await page.locator('.hero').getByRole('link', { name: 'Criar conta de aluno' }).click();
     await expect.poll(() => eventos.length, 'clique no herói').toBe(2);
     expect(eventos[1]).toEqual(['event', 'cta_clique', { origem: 'hero', page_location: `${new URL(page.url()).origin}/`, page_referrer: '' }]);
     await page.goBack();
 
-    const final = page.locator('#comecar').getByRole('link', { name: 'Começar a estudar' });
+    const final = page.locator('#comecar').getByRole('link', { name: 'Criar conta de aluno' });
     await final.scrollIntoViewIfNeeded();
     await final.click();
     await expect.poll(() => eventos.length, 'clique na chamada final').toBe(3);
@@ -1410,7 +1376,7 @@ test.describe('landing sem derreter (#514)', () => {
     expect(res.ok()).toBeTruthy();
     const html = await res.text();
     expect(html).toContain('id="hero-title"');
-    expect(html).toContain('Estuda a prova que vai mesmo sair');
+    expect(html).toContain('Treina com as provas reais da tua escola');
   });
 
   test('scroll de uma ponta à outra sem tarefas longas em CPU fraca', async ({ page, context }) => {

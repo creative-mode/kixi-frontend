@@ -1,6 +1,6 @@
 import { Logo } from '@/components/kixi';
 
-/** Esqueleto da landing: cabeçalho, herói (texto e o Game Boy), com o Skeleton do design system. */
+/** Esqueleto da landing: cabeçalho e herói (texto e fotografia), com o Skeleton do design system. */
 export default function Loading() {
   return (
     <>
@@ -8,26 +8,25 @@ export default function Loading() {
         <div className="wrap site-header__in">
           <span className="site-header__logo"><Logo size={28} wordmark /></span>
           <span className="site-header__nav" aria-hidden="true">
-            <i className="lp-sk" style={{ width: 64, height: 14 }} /><i className="lp-sk" style={{ width: 80, height: 14 }} /><i className="lp-sk" style={{ width: 56, height: 14 }} />
+            <i className="lp-sk" style={{ width: 96, height: 14 }} /><i className="lp-sk" style={{ width: 88, height: 14 }} /><i className="lp-sk" style={{ width: 160, height: 14 }} />
           </span>
           <span className="site-header__actions" aria-hidden="true">
-            <i className="lp-sk" style={{ width: 104, height: 36 }} /><i className="lp-sk" style={{ width: 72, height: 36 }} />
+            <i className="lp-sk" style={{ width: 72, height: 34 }} /><i className="lp-sk" style={{ width: 104, height: 34 }} />
           </span>
         </div>
       </header>
       <main role="status" aria-label="A carregar">
         <section className="hero" aria-hidden="true">
           <div className="wrap hero__in">
-            <div className="hero__copy" style={{ gap: 16, width: '100%' }}>
-              <i className="lp-sk" style={{ width: 220, height: 28, borderRadius: 999 }} />
-              <i className="lp-sk" style={{ width: 'min(560px, 92%)', height: 'clamp(36px, 5vw, 60px)' }} />
-              <i className="lp-sk" style={{ width: 'min(420px, 70%)', height: 'clamp(36px, 5vw, 60px)' }} />
-              <i className="lp-sk" style={{ width: 'min(400px, 86%)', height: 18, marginTop: 4 }} />
+            <div className="hero__copy" style={{ display: 'grid', gap: 16, width: '100%' }}>
+              <i className="lp-sk" style={{ width: 'min(520px, 92%)', height: 'clamp(36px, 5vw, 56px)' }} />
+              <i className="lp-sk" style={{ width: 'min(400px, 70%)', height: 'clamp(36px, 5vw, 56px)' }} />
+              <i className="lp-sk" style={{ width: 'min(440px, 86%)', height: 18, marginTop: 4 }} />
               <span style={{ display: 'flex', gap: 12, marginTop: 16 }}>
-                <i className="lp-sk" style={{ width: 188, height: 50 }} /><i className="lp-sk" style={{ width: 148, height: 50 }} />
+                <i className="lp-sk" style={{ width: 176, height: 50 }} /><i className="lp-sk" style={{ width: 208, height: 50 }} />
               </span>
             </div>
-            <i className="lp-sk lp-sk-gb" />
+            <i className="lp-sk lp-sk-photo" />
           </div>
         </section>
       </main>
