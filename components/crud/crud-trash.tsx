@@ -116,7 +116,7 @@ export function CrudTrash({ entityKey }: { entityKey: EntityKey }) {
   const cols = entity.columns.length + 1;
   return (
     <div className="mx-auto max-w-7xl p-4 md:p-8">
-      <PageHead entity={entity} title="Lixeira" subtitle={`${entity.plural} ${entity.fem ? 'eliminadas' : 'eliminados'}`} back={{ href: `/${entity.path}`, label: 'Voltar à lista' }} />
+      <PageHead entity={entity} title="Lixeira" back={{ href: `/${entity.path}`, label: 'Voltar à lista' }} />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
           <div className="relative w-full max-w-sm">

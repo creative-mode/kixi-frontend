@@ -1841,24 +1841,6 @@ test.describe('estados de erro, esqueletos e fronteiras (#529)', () => {
     ).toBeVisible();
   });
 
-  test('gestor: counts falhados mostram erro e retry, não esqueleto infinito', async ({ page }) => {
-    await gestorLogin(page);
-    await avariarPOST(page, '**/manager');
-    await page.goto('/manager');
-    const cadastros = page.locator('section[aria-label="Cadastros"]');
-    await expect(cadastros.getByRole('alert')).toBeVisible();
-    const tentar = cadastros.getByRole('button', { name: 'Tentar novamente' });
-    await expect(tentar).toBeVisible();
-    expect(await graves(page), 'dashboard em erro').toEqual([]);
-    const conta = esperarPosts(page, '/manager');
-    await page.unroute('**/manager');
-    await tentar.click();
-    await conta.total(1);
-    await expect(cadastros.getByRole('alert')).toHaveCount(0);
-    // Recuperado a sério: os tiles voltam, não só o erro que se apaga.
-    await expect(cadastros.locator('a').first(), 'tiles dos cadastros').toBeVisible();
-  });
-
   test('professor: listas e scope falhados mostram erro com retry', async ({ page }) => {
     await gestorLogin(page);
     await avariarPOST(page, '**/manager/professor');

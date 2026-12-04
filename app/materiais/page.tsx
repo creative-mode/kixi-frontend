@@ -5,7 +5,7 @@ export const metadata = { title: 'Materiais · Kixi Manager' };
 
 export default function MaterialsPage() {
   return (
-    <ClassworkPage title="Materiais" description="Partilhe fichas, links e apontamentos com a turma toda ou só com alguns alunos.">
+    <ClassworkPage title="Materiais">
       <MaterialsManager />
     </ClassworkPage>
   );
