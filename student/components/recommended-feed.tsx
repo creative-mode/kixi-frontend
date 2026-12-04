@@ -96,7 +96,7 @@ export function RecommendedFeed({
     if (stillThere) return;
     focusAfterDelete.current = null;
     const card = pending.nextId != null ? document.querySelector<HTMLElement>(`[data-post-id="${pending.nextId}"]`) : null;
-    const target = card?.querySelector<HTMLElement>('button[aria-label^="Comentar"]') ?? card;
+    const target = card?.querySelector<HTMLElement>('a[aria-label^="Comentar"]') ?? card;
     if (target) { target.focus(); return; }
     const composers = Array.from(document.querySelectorAll<HTMLElement>('[data-feed-composer]'));
     (composers.find((el) => el.getClientRects().length > 0) ?? document.getElementById('conteudo'))?.focus();

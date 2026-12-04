@@ -73,7 +73,7 @@ export function SharedPostCard({ shared, preview = false, className }: { shared:
   return (
     <Link
       prefetch={false}
-      href={`/discussao/${shared.id}`}
+      href={`/post/${shared.id}`}
       data-shared-post={shared.id}
       aria-label={`Abrir a publicação original de ${name}`}
       className={cn(shell, 'min-h-11 transition-colors hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none', className)}

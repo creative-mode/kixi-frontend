@@ -301,6 +301,18 @@ async function main() {
       (r, final, status) => destinoOk(final, '/aluno/inicio', status),
     );
 
+    // 4 · a página do post (/post/[id]): o post em destaque com a conversa, e o endereço antigo /discussao a redirecionar.
+    // Depois da matrícula, a conta já vê as publicações da turma.
+    await passo('uma publicação de outra turma não se abre na página do post', 'GET', '/aluno/post/1', {}, async (r) => {
+      const texto = textoLegivel(await r.text());
+      return texto.includes('Conversa') ? 'abriu uma publicação fora do alcance da conta' : null;
+    });
+    await passo('uma publicação que não existe dá 404 na página do post', 'GET', '/aluno/post/999999', {}, async (r) => {
+      const texto = textoLegivel(await r.text());
+      return texto.includes('Conversa') ? 'abriu uma publicação que não existe' : null;
+    });
+    await passo('o endereço antigo /discussao leva ao /post', 'GET', '/aluno/discussao/1', { seguir: true }, (r, final, status) => destinoOk(final, '/aluno/post/1', status));
+
     // 4 · o perfil, com dados que nenhum administrador escreveu
     await passo('o perfil mostra nome e escola reais', 'GET', '/aluno/perfil', {}, async (r) => {
       const html = await r.text();

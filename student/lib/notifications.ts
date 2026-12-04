@@ -111,7 +111,7 @@ export const loadNotifications = cache(async (me: Me, withReplies = true, comNot
     items.push({ key: `aviso-${a.id}`, kind: 'notice', who: null, text: `Aviso de ${a.institutionName}: ${a.title}`, href: '/notificacoes?aba=avisos', at: a.createdAt });
   }
   for (const share of shares) {
-    items.push({ key: `share-${share.postId}-${share.shareCount}`, kind: 'share', who: share.lastSharerName ?? 'Um colega', text: receivedShareText(share), href: `/discussao/${share.postId}`, at: share.lastSharedAt });
+    items.push({ key: `share-${share.postId}-${share.shareCount}`, kind: 'share', who: share.lastSharerName ?? 'Um colega', text: receivedShareText(share), href: `/post/${share.postId}`, at: share.lastSharedAt });
   }
   for (const b of badges) {
     items.push({ key: `badge-${b.code}-${b.unlockedAt}`, kind: 'badge', who: null, text: `Desbloqueaste a medalha ${b.name}`, href: '/perfil', at: b.unlockedAt });
@@ -152,7 +152,7 @@ export const loadNotifications = cache(async (me: Me, withReplies = true, comNot
       if (!c.ok) continue;
       for (const comment of c.data.filter((x) => !x.mine)) {
         const who = comment.displayName ?? 'Um colega';
-        items.push({ key: `reply-${comment.id}`, kind: 'reply', who, text: `respondeu à tua pergunta «${(p.title || p.content).slice(0, 60)}»`, href: `/discussao/${p.id}`, at: comment.createdAt });
+        items.push({ key: `reply-${comment.id}`, kind: 'reply', who, text: `respondeu à tua pergunta «${(p.title || p.content).slice(0, 60)}»`, href: `/post/${p.id}#comentario-${comment.id}`, at: comment.createdAt });
       }
     }
   }

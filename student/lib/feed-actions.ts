@@ -8,7 +8,7 @@ import { storedImageRef } from './assets';
 import { apiPost, authHeaders, problem } from './api';
 import { MOCK } from './mock/backend';
 import { payloadOf, problemOf, type BlockDraft, type BuiltKind } from './post-blocks';
-import { createBuiltPost, createPost, createSimulationPost, acceptComment, addComment, getFeed, loadAuthors, reportPost, setReaction, sharePost, unsharePost, updatePost, deletePost, updateComment, deleteComment, type FeedPost, type PostComment, type PostType, type AttachmentsPayload } from './feed';
+import { createBuiltPost, createPost, getPost, createSimulationPost, acceptComment, addComment, getFeed, loadAuthors, reportPost, setReaction, sharePost, unsharePost, updatePost, deletePost, updateComment, deleteComment, type FeedPost, type PostComment, type PostType, type AttachmentsPayload } from './feed';
 import { canPublish, canPublishReflection, type FeedAuthor } from './feed-rules';
 import { shareCommentProblem, shareErrorMessage } from './share-rules';
 import { FEED_PAGE_SIZE } from './feed-pagination';
@@ -219,7 +219,7 @@ export async function updatePostAction(
   revalidatePath('/perfil');
   revalidatePath('/turma');
   revalidatePath('/ranking');
-  revalidatePath(`/discussao/${postId}`);
+  revalidatePath(`/post/${postId}`);
   return { ok: true };
 }
 
@@ -231,8 +231,8 @@ export async function deletePostAction(postId: number): Promise<{ ok: true } | {
   revalidatePath('/perfil');
   revalidatePath('/turma');
   revalidatePath('/ranking');
-  revalidatePath('/discussao');
-  revalidatePath(`/discussao/${postId}`);
+  
+  revalidatePath(`/post/${postId}`);
   return { ok: true };
 }
 
@@ -250,7 +250,7 @@ export async function updateCommentAction(
   revalidatePath('/inicio');
   revalidatePath('/perfil');
   revalidatePath('/turma');
-  revalidatePath(`/discussao/${postId}`);
+  revalidatePath(`/post/${postId}`);
   return { ok: true, comment: result.data };
 }
 
@@ -271,14 +271,14 @@ export async function deleteCommentAction(
   revalidatePath('/inicio');
   revalidatePath('/perfil');
   revalidatePath('/turma');
-  revalidatePath(`/discussao/${postId}`);
+  revalidatePath(`/post/${postId}`);
   return { ok: true };
 }
 
 /** O autor da pergunta aceita (ou retira) uma resposta. */export async function acceptCommentAction(postId: number, commentId: number): Promise<{ ok: true } | { ok: false; message: string }> {
   const result = await acceptComment(postId, commentId);
   if (!result.ok) return { ok: false, message: result.status === 403 ? 'Só quem fez a pergunta pode aceitar uma resposta.' : result.message };
-  revalidatePath(`/discussao/${postId}`);
+  revalidatePath(`/post/${postId}`);
   revalidatePath('/ranking');
   return { ok: true };
 }
@@ -290,6 +290,27 @@ export async function marcarNotificacoesLidasAction(): Promise<{ ok: boolean }> 
   revalidatePath('/notificacoes');
   revalidatePath('/inicio');
   return { ok: result.ok };
+}
+
+/**
+/**
+ * A releitura leve da conversa da página do post: as `pages` primeiras páginas e o contador, para acompanhar quem responde sem
+ * recarregar a página. Não faz `revalidatePath`: é uma leitura.
+ */
+export async function refreshConversationAction(
+  postId: number,
+  pages: number,
+): Promise<{ ok: true; comments: PostComment[]; commentCount: number | null } | { ok: false; message: string }> {
+  const total = Math.min(Math.max(1, Math.trunc(pages) || 1), 10);
+  const all: PostComment[] = [];
+  for (let page = 1; page <= total; page += 1) {
+    const r = await readConversation(postId, page, 20);
+    if (!r.ok) return { ok: false, message: r.message };
+    all.push(...r.comments);
+    if (r.comments.length < 20) break;
+  }
+  const post = await getPost(postId);
+  return { ok: true, comments: all, commentCount: post.ok ? post.data.commentCount : null };
 }
 
 /**
