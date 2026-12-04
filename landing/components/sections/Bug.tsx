@@ -1,4 +1,4 @@
-/** Pixel sprites for the landing: drawn from ASCII rows, rendered as crisp SVG in currentColor. */
+/** Sprites do jogo do Game Boy: desenhados a partir de linhas ASCII e renderizados como SVG nítido. */
 const SPRITES = {
   fly: [
     '#.......#',
@@ -31,7 +31,7 @@ const SPRITES = {
   ],
 } as const;
 
-export type SpriteKind = keyof typeof SPRITES;
+type SpriteKind = keyof typeof SPRITES;
 
 const PATHS = Object.fromEntries(
   (Object.keys(SPRITES) as SpriteKind[]).map((k) => {
@@ -43,19 +43,6 @@ const PATHS = Object.fromEntries(
     return [k, { d, w: rows[0].length, h: rows.length }];
   }),
 ) as Record<SpriteKind, { d: string; w: number; h: number }>;
-
-export function Sprite({ kind = 'moth', width = 44, className }: { kind?: SpriteKind; width?: number; className?: string }) {
-  const s = PATHS[kind];
-  return (
-    <svg viewBox={`0 0 ${s.w} ${s.h}`} width={width} height={Math.round((width * s.h) / s.w)} shapeRendering="crispEdges" aria-hidden="true" className={className}>
-      <path fill="currentColor" d={s.d} />
-    </svg>
-  );
-}
-
-export const Bug = ({ className, width = 44 }: { className?: string; width?: number }) => (
-  <Sprite kind="moth" className={className} width={width} />
-);
 
 export function spritePath(kind: SpriteKind) {
   return PATHS[kind];
