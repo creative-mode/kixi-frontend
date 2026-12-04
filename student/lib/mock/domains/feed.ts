@@ -1,7 +1,7 @@
 import { toLocalDateTime } from '../simulation';
 
 import { claimMock } from '../attachments';
-import { acceptAnswer, conversation } from '../feed-comments';
+import { acceptAnswer, conversation, oneComment, replies as repliesPage, resolveParent, visibleCount } from '../feed-comments';
 import { deleteComment, deletePost, editComment, editPost } from '../feed-edit';
 import { payloadOf, problemOf, summaryOf as blocksSummary, type BuiltKind, type PostBlock } from '../../post-blocks';
 import { MockPost, json, maskedName, meResponse, pendingReviewCountOf, problem } from '../store';
@@ -276,7 +276,7 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
     if (!post) return problem(404, 'Post not found');
     const done = acceptAnswer(db.postComments, post, account.id, Number(acceptMatch[2]));
     if ('ok' in done) return problem(done.status, done.message);
-    return json({ ...done, mine: done.authorAccountId === account.id, displayName: maskedName(db, done.authorAccountId) });
+    return json({ ...done, mine: done.authorAccountId === account.id, displayName: maskedName(db, done.authorAccountId), replyCount: 0, replies: [] });
   }
 
   const commentMatch = pathname.match(/^\/feed\/posts\/(\d+)\/comments$/);
@@ -286,6 +286,8 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
     const post = db.posts.find((p) => p.id === postId);
     if (!post) return problem(404, 'Post not found');
     if (!content || content.length > 500) return problem(400, 'Comment content cannot be empty');
+    const parent = resolveParent(db.postComments, postId, typeof body.parentCommentId === 'number' ? body.parentCommentId : null);
+    if ('ok' in parent) return problem(parent.status, parent.message);
     const comment = {
       id: db.nextPostComment,
       postId,
@@ -294,11 +296,13 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
       isHidden: false,
       createdAt: toLocalDateTime(new Date()),
       updatedAt: toLocalDateTime(new Date()),
+      parentCommentId: parent.parentCommentId,
+      replyToAccountId: parent.replyToAccountId,
     };
     db.nextPostComment += 1;
     db.postComments.push(comment);
-    post.commentCount = db.postComments.filter((c) => c.postId === postId).length;
-    return json({ ...comment, mine: true, displayName: maskedName(db, account.id) }, 201);
+    post.commentCount = visibleCount(db.postComments, postId);
+    return json({ ...comment, mine: true, displayName: maskedName(db, account.id), replyCount: 0, replies: [] }, 201);
   }
 
   // A conversa, do mais antigo para o mais novo, como o backend (#179). Um post de outra
@@ -313,6 +317,23 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
       db.posts.some((p) => p.id === postId && myClasses.has(p.classId)),
       account.id,
       (id) => maskedName(db, id),
+      filter('page') ?? 1,
+      filter('limit') ?? 20,
+    );
+    if (!Array.isArray(rows)) return problem(rows.status, rows.message);
+    return json(rows);
+  }
+
+  const repliesMatch = pathname.match(/^\/feed\/posts\/(\d+)\/comments\/(\d+)\/replies$/);
+  if (repliesMatch && method === 'GET') {
+    const postId = Number(repliesMatch[1]);
+    const myClasses = new Set(db.enrollments.filter((e) => e.accountId === account.id && e.status === 'ACTIVE').map((e) => e.classId));
+    const rows = repliesPage(
+      db.postComments.filter((c) => c.postId === postId),
+      db.posts.some((p) => p.id === postId && myClasses.has(p.classId)),
+      account.id,
+      (id) => maskedName(db, id),
+      Number(repliesMatch[2]),
       filter('page') ?? 1,
       filter('limit') ?? 20,
     );
@@ -339,10 +360,23 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
   }
 
   const oneCommentMatch = pathname.match(/^\/feed\/posts\/(\d+)\/comments\/(\d+)$/);
+  if (oneCommentMatch && method === 'GET') {
+    const postId = Number(oneCommentMatch[1]);
+    const myClasses = new Set(db.enrollments.filter((e) => e.accountId === account.id && e.status === 'ACTIVE').map((e) => e.classId));
+    const one = oneComment(
+      db.postComments.filter((c) => c.postId === postId),
+      db.posts.some((p) => p.id === postId && myClasses.has(p.classId)),
+      account.id,
+      (id) => maskedName(db, id),
+      Number(oneCommentMatch[2]),
+    );
+    if ('ok' in one) return problem(one.status, one.message);
+    return json(one);
+  }
   if (oneCommentMatch && method === 'PUT') {
     const done = editComment(db.postComments, Number(oneCommentMatch[1]), Number(oneCommentMatch[2]), account.id, text('content'), toLocalDateTime(new Date()));
     if (!done.ok) return problem(done.status, done.message);
-    return json({ ...done.comment, mine: true, displayName: maskedName(db, done.comment.authorAccountId) });
+    return json({ ...done.comment, mine: true, displayName: maskedName(db, done.comment.authorAccountId), replyCount: 0, replies: [] });
   }
   if (oneCommentMatch && method === 'DELETE') {
     const postId = Number(oneCommentMatch[1]);

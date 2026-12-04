@@ -19,6 +19,7 @@ import { useNow } from '@/lib/use-now';
 import { authorView, commentAuthorLabel, postTypeLabel, type FeedAuthor } from '@/lib/feed-rules';
 import { deleteCommentAction, deletePostAction, getCommentsAction, reportPostAction, setReactionAction, updateCommentAction } from '@/lib/feed-actions';
 import type { FeedPost, PostComment } from '@/lib/feed';
+import { removeFromThread, repliesToggleLabel, replyTotal } from '@/lib/post-thread-rules';
 import { MathText } from '@/lib/shared/math-text';
 import { IDLE, requestRead, settled, type Conversation } from '@/lib/feed-conversation';
 import { FeedReaction, type ReactionSnapshot } from '@/lib/feed-reaction';
@@ -150,7 +151,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
     const result = await deleteCommentAction(post.id, comment.id);
     if (result.ok) {
       setCount((c) => Math.max(0, c - 1));
-      const comments = conversationRef.current.comments?.filter((c) => c.id !== comment.id) ?? null;
+      const comments = conversationRef.current.comments ? removeFromThread(conversationRef.current.comments, comment.id) : null;
       apply({ ...conversationRef.current, comments });
     }
     return result;
@@ -319,7 +320,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
         <div className="mt-5 flex gap-3">
           <div className="flex w-[38px] shrink-0 justify-center"><span className="w-0.5 self-stretch bg-[#dbe0da]" aria-hidden="true" /></div>
           <ol className="flex min-w-0 flex-1 flex-col gap-[18px]">
-            {conversation.comments.slice(0, PREVIEW_COMMENTS).map((c) => {
+            {conversation.comments.filter((c) => !c.deleted).slice(0, PREVIEW_COMMENTS).map((c) => {
               const who = commentAuthorLabel(c.displayName, c.mine);
               return (
                 <li key={c.id} className="flex flex-col gap-2.5">
@@ -357,6 +358,11 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
                     </form>
                   ) : (
                     <p className="ttl"><MathText text={c.content} normalize /></p>
+                  )}
+                  {replyTotal(c) > 0 && editingComment !== c.id && (
+                    <Link prefetch={false} href={`/post/${post.id}#comentario-${c.id}`} className="-mt-1 inline-flex min-h-10 items-center self-start text-[13px] font-bold text-primary no-underline hover:underline">
+                      {repliesToggleLabel(replyTotal(c), false)}<span className="sr-only"> de {who}</span>
+                    </Link>
                   )}
                 </li>
               );
