@@ -146,7 +146,7 @@ export const loadNotifications = cache(async (me: Me, withReplies = true, comNot
       if (!c.ok) continue;
       for (const comment of c.data.filter((x) => !x.mine)) {
         const who = comment.displayName ?? 'Um colega';
-        items.push({ key: `reply-${comment.id}`, kind: 'reply', who, text: `respondeu à tua pergunta «${(p.title || p.content).slice(0, 60)}»`, href: `/discussao/${p.id}`, at: comment.createdAt });
+        items.push({ key: `reply-${comment.id}`, kind: 'reply', who, text: `respondeu à tua pergunta «${(p.title || p.content).slice(0, 60)}»`, href: `/post/${p.id}#comentario-${comment.id}`, at: comment.createdAt });
       }
     }
   }

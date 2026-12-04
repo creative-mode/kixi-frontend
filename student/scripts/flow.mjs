@@ -308,6 +308,20 @@ async function main() {
       return falta ? `não encontrei "${falta}"` : null;
     });
 
+    // 4 · a página do post (/post/[id]): o post em destaque com a conversa, e o endereço antigo /discussao a redirecionar.
+    // A conta é nova e sem turma: vê a publicação, e a conversa diz de quem é.
+    await passo('a página do post mostra a publicação e a conversa', 'GET', '/aluno/post/1', {}, async (r, final, status) => {
+      if (status !== 200) return `esperado 200, veio ${status}`;
+      const texto = textoLegivel(await r.text());
+      const falta = ['Publicação', 'Conversa'].find((t) => !texto.includes(t));
+      return falta ? `não encontrei "${falta}"` : null;
+    });
+    await passo('uma publicação que não existe dá 404 na página do post', 'GET', '/aluno/post/999999', {}, async (r) => {
+      const texto = textoLegivel(await r.text());
+      return texto.includes('Conversa') ? 'abriu uma publicação que não existe' : null;
+    });
+    await passo('o endereço antigo /discussao leva ao /post', 'GET', '/aluno/discussao/1', { seguir: true }, (r, final, status) => destinoOk(final, '/aluno/post/1', status));
+
     // 4 · a sala de prova, do princípio ao fim. Este é o passo que o `lint`, o `build`
     // e os testes unitários não apanham: que a página renderiza o enunciado verdadeiro,
     // que o botão de começar arranca mesmo uma tentativa, e que o servidor aceita a

@@ -82,7 +82,7 @@ test.describe('rotas do gestor no gateway (#541)', () => {
   });
 });
 
-const ALUNO = ['/aluno/inicio', '/aluno/provas', '/aluno/turma?aba=medias', '/aluno/perfil', '/aluno/prova/1/detalhe'];
+const ALUNO = ['/aluno/inicio', '/aluno/provas', '/aluno/turma?aba=medias', '/aluno/perfil', '/aluno/prova/1/detalhe', '/aluno/post/1'];
 const GESTOR = ['/manager', '/manager/school-year', '/manager/statements', '/manager/exam-rooms', '/manager/verification', '/manager/moderacao'];
 const LANDING = ['/', '/doar', '/privacidade', '/cookies'];
 
@@ -431,7 +431,7 @@ test.describe('menu da conta por cima do conteúdo (#752)', () => {
     await alunoLogin(page);
     await page.goto('/aluno/inicio');
     await expect(page.getByRole('article').first()).toBeVisible();
-    await page.getByRole('button', { name: /Comentar/ }).first().click();
+    await page.getByRole('link', { name: /Comentar/ }).first().click();
     await expect(page.getByLabel('Escrever um comentário').first()).toBeVisible();
 
     const conta = page.locator('button[aria-haspopup="menu"]:visible').first();

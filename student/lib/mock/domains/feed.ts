@@ -265,6 +265,18 @@ export async function feedRoutes({ method, pathname, search, filter, body, text,
 
   // Editar e eliminar publicações (#753). O autor edita; o autor ou um moderador elimina.
   const postMatch = pathname.match(/^\/feed\/posts\/(\d+)$/);
+  // Uma publicação pelo id, como o servidor: no mock todas são legíveis (a partilha com todo o Kixi não existe aqui);
+  // a nota escondida (#612) só chega ao autor.
+  if (postMatch && method === 'GET') {
+    const post = db.posts.find((p) => p.id === Number(postMatch[1]));
+    if (!post) return problem(404, 'Post not found');
+    const hidden = post.showScore === false && post.authorAccountId !== account.id && post.simulation != null;
+    return json({
+      ...post,
+      ...(hidden ? { simulation: { ...post.simulation, finalScore: null, maxScore: null, correctAnswers: null, totalQuestions: null } } : {}),
+      hasReacted: db.postReactions.some((r) => r.postId === post.id && r.accountId === account.id),
+    });
+  }
   if (postMatch && method === 'PUT') {
     const post = db.posts.find((p) => p.id === Number(postMatch[1]));
     if (!post) return problem(404, 'Post not found');

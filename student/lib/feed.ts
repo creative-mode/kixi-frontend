@@ -84,6 +84,11 @@ export async function getFeed(classId: number, page = 1, limit = 10): Promise<Re
   return apiGet<FeedPost[]>('/feed/posts', { classId, page, limit });
 }
 
+/** Uma publicação pelo id (GET /feed/posts/{id}): da escola do aluno, ou partilhada com todo o Kixi. 404 se não existir ou não puder ver. */
+export async function getPost(postId: number): Promise<Result<FeedPost>> {
+  return apiGet<FeedPost>(`/feed/posts/${postId}`);
+}
+
 export async function createPost(
   classId: number,
   type: PostType,

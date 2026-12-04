@@ -482,27 +482,29 @@ test.describe('jornadas críticas do Kixi', () => {
     await expect(page.getByText('Publicação eliminada.')).toBeVisible();
     await expect(page.getByRole('article').filter({ hasText: `Publicação editada ${id}` })).toHaveCount(0);
     // O foco não cai no topo do documento: vai para o cartão que ficou no lugar.
-    await expect(page.getByRole('button', { name: /^Comentar/ }).first()).toBeFocused();
+    await expect(page.getByRole('link', { name: /^Comentar/ }).first()).toBeFocused();
 
     // A conversa de outra publicação: comentar, editar o comentário e eliminá-lo, cada um com o seu menu.
+    // O botão de comentar abre a página da publicação, onde está a conversa completa.
     const alheio = page.getByRole('article').filter({ hasText: 'Resumo rápido: o /28' }).first();
-    await alheio.getByRole('button', { name: /^Comentar/ }).click();
-    await alheio.getByLabel('Escrever um comentário').fill(`Comentário a editar ${id}`);
-    await alheio.getByRole('button', { name: 'Enviar comentário' }).click();
-    const linha = alheio.getByRole('listitem').filter({ hasText: id }).first();
+    await alheio.getByRole('link', { name: /^Comentar/ }).click();
+    await expect(page).toHaveURL(/\/aluno\/post\/\d+#conversa/);
+    await page.getByLabel('Escrever um comentário').fill(`Comentário a editar ${id}`);
+    await page.getByRole('button', { name: 'Enviar comentário' }).click();
+    const linha = page.getByRole('listitem').filter({ hasText: id }).first();
     await expect(linha).toBeVisible();
     await linha.getByRole('button', { name: 'Ações do comentário' }).click();
     await linha.getByRole('menuitem', { name: 'Editar' }).click();
-    await alheio.getByLabel('Editar comentário').fill(`Comentário editado ${id}`);
-    await alheio.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(alheio.getByText(`Comentário editado ${id}`)).toBeVisible();
+    await page.getByLabel('Editar comentário').fill(`Comentário editado ${id}`);
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.getByText(`Comentário editado ${id}`)).toBeVisible();
     await expect(page.getByText('Comentário editado.')).toBeVisible();
-    const comentario = alheio.getByRole('listitem').filter({ hasText: `Comentário editado ${id}` }).first();
+    const comentario = page.getByRole('listitem').filter({ hasText: `Comentário editado ${id}` }).first();
     await comentario.getByRole('button', { name: 'Ações do comentário' }).click();
     await comentario.getByRole('menuitem', { name: 'Eliminar' }).click();
     await page.getByRole('alertdialog', { name: 'Eliminar comentário?' }).getByRole('button', { name: 'Eliminar' }).click();
     await expect(page.getByText('Comentário eliminado.')).toBeVisible();
-    await expect(alheio.getByText(`Comentário editado ${id}`)).toHaveCount(0);
+    await expect(page.getByText(`Comentário editado ${id}`)).toHaveCount(0);
 
     // Uma publicação que já não está na primeira página do feed não se edita em silêncio.
     await page.goto('/aluno/publicar?editar=999999');
@@ -532,19 +534,20 @@ test.describe('jornadas críticas do Kixi', () => {
     await expect(nuno).toHaveURL(/\/aluno\/inicio/);
 
     const pergunta = nuno.getByRole('article').filter({ hasText: 'subnetting' }).first();
-    await pergunta.getByRole('button', { name: /^Comentar/ }).click();
-    await pergunta.getByLabel('Escrever um comentário').fill(`Resposta aceite ${id}`);
-    await pergunta.getByRole('button', { name: 'Enviar comentário' }).click();
-    await expect(pergunta.getByText(`Resposta aceite ${id}`)).toBeVisible();
+    await pergunta.getByRole('link', { name: /^Comentar/ }).click();
+    await expect(nuno).toHaveURL(/\/aluno\/post\/1#conversa/);
+    await nuno.getByLabel('Escrever um comentário').fill(`Resposta aceite ${id}`);
+    await nuno.getByRole('button', { name: 'Enviar comentário' }).click();
+    await expect(nuno.getByText(`Resposta aceite ${id}`)).toBeVisible();
 
     // O autor da pergunta aceita-a.
-    await abner.goto('/aluno/discussao/1');
+    await abner.goto('/aluno/post/1');
     const resposta = abner.getByRole('listitem').filter({ hasText: `Resposta aceite ${id}` }).first();
     await resposta.getByRole('button', { name: 'Aceitar como resposta' }).click();
     await expect(abner.getByText('Resposta aceite', { exact: true })).toBeVisible();
 
     // Quem escreveu tenta eliminar: o servidor recusa com 409 e a mensagem diz o que fazer.
-    await nuno.goto('/aluno/inicio');
+    await nuno.goto('/aluno/post/1');
     const comentario = nuno.getByRole('listitem').filter({ hasText: `Resposta aceite ${id}` }).first();
     await comentario.getByRole('button', { name: 'Ações do comentário' }).click();
     await comentario.getByRole('menuitem', { name: 'Eliminar' }).click();
@@ -555,7 +558,7 @@ test.describe('jornadas críticas do Kixi', () => {
     await expect(comentario).toBeVisible();
 
     // Retirada a aceitação, a eliminação passa.
-    await abner.goto('/aluno/discussao/1');
+    await abner.goto('/aluno/post/1');
     await abner.getByRole('button', { name: 'Retirar como resposta' }).click();
     await expect(abner.getByRole('button', { name: 'Aceitar como resposta' })).toBeVisible();
     await comentario.getByRole('button', { name: 'Ações do comentário' }).click();
@@ -865,8 +868,8 @@ test.describe('jornadas críticas do Kixi', () => {
     await expect(respostaAnunciada).toContainText('Resposta do tutor:', { timeout: 15_000 });
 
     await page.goto('/aluno/inicio');
-    await page.getByRole('button', { name: /Comentar/ }).first().click();
-    await expect(page.getByLabel('Escrever um comentário')).toHaveCSS('height', '44px');
+    await page.getByRole('link', { name: /Comentar/ }).first().click();
+    await expect(page.getByLabel('Escrever um comentário')).toHaveCSS('min-height', '44px');
     await expect(page.getByRole('button', { name: 'Enviar comentário' })).toHaveCSS('height', '44px');
   });
 
@@ -2275,8 +2278,8 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
 
     await page.goto('/aluno/inicio');
     await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
-    // Abrir os comentarios para o compositor aparecer.
-    await page.getByRole('button', { name: /Comentar/ }).first().click();
+    // Abrir a conversa (a página da publicação) para o compositor aparecer.
+    await page.getByRole('link', { name: /Comentar/ }).first().click();
 
     const foto = '[data-slot="avatar"] img[src*="e2e-345.png"]';
     // Cabecalho (a barra lateral, visivel a partir de md). O href leva o basePath /aluno.
