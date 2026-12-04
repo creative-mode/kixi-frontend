@@ -70,6 +70,8 @@ export const POST_TYPE_LABEL: Record<string, string> = {
   study_card: 'Cartão de estudo',
   solution: 'Resolução',
   challenge: 'Desafio',
+  share: 'Partilhou',
+  quote: 'Partilhou com comentário',
 };
 
 export function postTypeLabel(type: string): string {

@@ -211,3 +211,21 @@ export function TurmaSkeleton() {
     </div>
   );
 }
+
+/** A página de uma publicação: o cabeçalho com a seta, o post e a conversa, com a forma do conteúdo real. */
+export function PostPaginaSkeleton() {
+  return (
+    <div className="mx-auto flex w-full max-w-[680px] min-w-0 flex-col px-4 pt-1 md:px-0 md:pt-4" aria-busy="true" aria-label="A carregar a publicação">
+      <div className="flex items-center gap-1 py-1 md:-ml-3"><Skeleton className="size-11 rounded-full" /><Skeleton className="h-4 w-24" /></div>
+      <div className="mt-2 flex items-center gap-3"><Skeleton className="size-[38px] rounded-full" /><div className="grid gap-1.5"><Skeleton className="h-3.5 w-32" /><Skeleton className="h-3 w-24" /></div></div>
+      <Skeleton className="mt-4 h-6 w-3/4" />
+      <SkeletonText lines={4} className="mt-3" />
+      <div className="mt-8 grid gap-5 border-t pt-6">
+        <Skeleton className="h-4 w-28" />
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex gap-3"><Skeleton className="size-[38px] shrink-0 rounded-full" /><div className="grid flex-1 gap-2"><Skeleton className="h-3.5 w-28" /><SkeletonText lines={2} /></div></div>
+        ))}
+      </div>
+    </div>
+  );
+}

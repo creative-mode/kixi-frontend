@@ -370,6 +370,12 @@ export type MockPost = {
   blocks?: PostBlock[];
   /** Anexos (kixi#678): ficheiros e links; ausente quando a publicação não leva nenhum. */
   attachments?: Attachment[];
+  /** Nas partilhas (`share`) e citações (`quote`): o original que levam (kixi#700). */
+  sharedPostId?: number;
+  /** O autor abriu a publicação a todo o Kixi (kixi#674). */
+  sharedPublicly?: boolean;
+  /** Denúncias recebidas; com duas, o original deixa de se mostrar dentro das partilhas (kixi#700). */
+  reports?: number;
   /** Só no tipo `simulation`: instantâneo tirado ao publicar, como no backend.
    *  Desde a #602 traz também o cabeçalho da folha, lido do enunciado na hora de
    *  publicar — nunca do cliente, e nunca com fetch extra na leitura do feed. */

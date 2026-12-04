@@ -61,7 +61,7 @@ export default async function TurmaPage({ searchParams }: { searchParams: Promis
           const semResposta = p.commentCount === 0;
           return (
             <li key={p.id}>
-              <Link href={`/discussao/${p.id}`} className="flex items-center gap-3.5 rounded-2xl border bg-card px-3.5 py-3 text-foreground no-underline outline-none transition-colors hover:bg-secondary/60 focus-visible:ring-[3px] focus-visible:ring-ring/40">
+              <Link href={`/post/${p.id}`} className="flex items-center gap-3.5 rounded-2xl border bg-card px-3.5 py-3 text-foreground no-underline outline-none transition-colors hover:bg-secondary/60 focus-visible:ring-[3px] focus-visible:ring-ring/40">
                 <UserAvatar name={nome} src={a?.photo ?? null} size={40} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="line-clamp-2 text-[15px] leading-snug font-semibold">{p.title || p.content}</span>
