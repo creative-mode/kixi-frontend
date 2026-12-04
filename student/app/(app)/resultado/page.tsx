@@ -19,9 +19,8 @@ import { badgesUnlockedIn, gradeReading } from '@/lib/result-motivation';
 import { getBadges, getStats } from '@/lib/stats';
 import { getLeaderboard } from '@/lib/ranking';
 import { CorrecaoEmCurso } from '@/components/correcao-em-curso';
-import { abertasDaProva } from '@/lib/correcao-previsao';
 import { listInvitations } from '@/lib/exam-room';
-import { comCorrecao, eSimulacaoLivre, escalaDaNota, notaNaCotacao, notaProvisoria } from '@/lib/schoolops/correcao-rules';
+import { comCorrecao, eSimulacaoLivre, escalaDaNota, notaNaCotacao } from '@/lib/schoolops/correcao-rules';
 import { correcaoDaSimulacaoComId, consultarEstadoCorrecao, correcaoLigada, correcaoSimulada } from '@/lib/schoolops/correcao';
 import { getQuestionImagesBatch, getStatementFull, loadPaperMeta } from '@/lib/exam';
 import { FolhaDaProva } from '@/components/folha-da-prova';
@@ -32,8 +31,8 @@ import { answersOf, marksOf, paperQuestions, stampOf } from '@/lib/folha-do-resu
 import {
   formatDelta,
   formatDuration,
-  aguardaCorrecao,
-  aguardaRevisao,
+  eProvaDeSala,
+  esperaDoResultado,
   contagemDeCertas,
   formatScore,
   givenAnswers,
@@ -61,7 +60,7 @@ const VERDICT: Record<Verdict, { label: string; variant: 'success' | 'destructiv
   blank: { label: 'Sem resposta', variant: 'secondary' },
 };
 
-function Review({ question, context, simulationId }: { question: ResultQuestion; context: boolean; simulationId: number }) {
+function Review({ question, context, simulationId, pedirRevisao }: { question: ResultQuestion; context: boolean; simulationId: number; pedirRevisao: boolean }) {
   const v = verdict(question);
   const options = question.options ?? [];
   const shown = displayNumber(question);
@@ -123,7 +122,8 @@ function Review({ question, context, simulationId }: { question: ResultQuestion;
                 <span className="inline-flex items-center gap-1 rounded bg-info-soft px-1.5 py-0.5">Corrigida pela IA</span>
                 {aiLevelLabel && <span className="text-info">· {aiLevelLabel}</span>}
               </p>
-              <PedirRevisaoButton simulationId={simulationId} questionId={question.questionId} />
+              {/* A correção da IA numa simulação é final: só uma prova de sala (com professor) se pede para rever. */}
+              {pedirRevisao && <PedirRevisaoButton simulationId={simulationId} questionId={question.questionId} />}
             </div>
           )}
         </div>
@@ -164,14 +164,17 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
   const me = await getMe();
   // Uma prova de sala tem tempo fixo e não se refaz: o botão «Refazer simulação» só existe nas simulações livres.
   const salasDoAluno = await listInvitations();
-  const refazivel = salasDoAluno.ok ? eSimulacaoLivre(resultadoDoBackend.simulationId, salasDoAluno.data) : true;
+  // Só uma prova de sala tem professor: o resultado diz a sala (`examRoomId`); sem isso (um backend mais antigo) vê-se pelos
+  // convites do aluno. Uma simulação é corrigida pela IA e o resultado é final.
+  const deSala = eProvaDeSala(resultadoDoBackend) || (salasDoAluno.ok && !eSimulacaoLivre(resultadoDoBackend.simulationId, salasDoAluno.data));
+  const refazivel = !deSala;
 
   let totalMax = view.totalMaxScore;
   let result = resultadoDoBackend;
   // Uma simulação (iniciativa do aluno) é corrigida em tempo real pelo SchoolOps e não tem nota até estar corrigida.
   // Uma prova de sala não: o professor valida e a nota vem da pauta. Se a lista de salas falhar, não se arrisca.
   if ((correcaoLigada() || correcaoSimulada(resultadoDoBackend.simulationId)) && me && statementId != null) {
-    if (salasDoAluno.ok && refazivel) {
+    if (salasDoAluno.ok && !deSala) {
       // Com correcaoId (entrega #794): lê o estado pela rota leve, sem reabrir a correção.
       // Sem correcaoId (ecrã aberto antes da entrega, ou utilizador voltou mais tarde): abre a correção (idempotente).
       // Se o motor estiver em baixo com correcaoId, não se mostra a nota do backend como se
@@ -189,40 +192,13 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
             <FireEventOnce param="submetida" event="exam_submitted" />
             <ClearExamLocal simulationId={id} />
             <Column className="gap-5">
-              <PageHeader kicker="Resultado" title={view.title} back="/provas" />
-              <Card className="px-5 py-6">
-                {correcao.kind === 'a-corrigir' && (
-                  <CorrecaoEmCurso
-                    correcaoId={idDaEspera}
-                    simulationId={resultadoDoBackend.simulationId}
-                    provisoria={notaProvisoria(resultadoDoBackend)}
-                    abertas={abertasDaProva(resultadoDoBackend.questions)}
-                    progresso={correcao.progresso}
-                    previsaoSegundos={correcao.previsaoSegundos}
-                  />
-                )}
-                {correcao.kind === 'incompleta' && (
-                  <p role="status" className="text-sm">
-                    {correcao.semGabarito
-                      ? 'Esta prova ainda não tem gabarito nas questões abertas, por isso não conseguimos dar-te nota. Fala com o teu professor.'
-                      : 'Não encontrámos respostas legíveis para corrigir esta prova, por isso não há nota. Podes refazê-la.'}
-                  </p>
-                )}
-                {/* O motor recusou o pedido ou a correção ficou com um incidente: não se espera, dá-se a nota das fechadas
-                    como provisória e uma nova tentativa (#787). */}
-                {correcao.kind === 'falhou' && (
-                  <CorrecaoEmCurso
-                    correcaoId={idDaEspera}
-                    simulationId={resultadoDoBackend.simulationId}
-                    provisoria={notaProvisoria(resultadoDoBackend)}
-                    falha={correcao.motivo}
-                  />
-                )}
-              </Card>
-              <div className="flex flex-wrap items-start gap-2.5">
-                {statementId != null && refazivel && <RefazerSimulacao statementId={statementId} />}
-                <Button asChild variant="ghost" className="text-primary"><Link href="/provas">Voltar às provas</Link></Button>
-              </div>
+              {correcao.kind === 'a-corrigir' && (
+                <CorrecaoEmCurso modo="ia" correcaoId={idDaEspera} simulationId={resultadoDoBackend.simulationId} progresso={correcao.progresso} />
+              )}
+              {/* O motor recusou o pedido ou a correção ficou com um incidente: nunca «fala com o professor», tenta-se de novo (#787). */}
+              {(correcao.kind === 'falhou' || correcao.kind === 'incompleta') && (
+                <CorrecaoEmCurso modo="falha" correcaoId={idDaEspera} simulationId={resultadoDoBackend.simulationId} />
+              )}
             </Column>
           </Page>
         );
@@ -240,9 +216,21 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
   const classId = me?.currentClass?.id ?? null;
   const questions = inOrder(result.questions);
   const time = formatDuration(result.timeSpentSeconds);
-  // Dissertativas por rever: a prova corrigida só chega ao aluno depois de o professor as avaliar.
-  const aguarda = aguardaCorrecao(result) || aguardaRevisao(result);
-  const score = aguarda ? null : formatScore(result.finalScore);
+  // Abertas por corrigir: uma prova de sala espera o professor; uma simulação espera a IA (e o resultado é final).
+  // Enquanto espera só há o ecrã de espera, sem nota nem prova: nada para ler além de uma animação e uma frase.
+  const espera = esperaDoResultado(result, deSala);
+  if (espera) {
+    return (
+      <Page>
+        <FireEventOnce param="submetida" event="exam_submitted" />
+        <ClearExamLocal simulationId={id} />
+        <Column className="gap-5">
+          <CorrecaoEmCurso modo={espera} simulationId={result.simulationId} />
+        </Column>
+      </Page>
+    );
+  }
+  const score = formatScore(result.finalScore);
   const pending = result.pendingReviewCount ?? 0;
   const hasMistakes = questions.some((q) => ['wrong', 'blank'].includes(verdict(q)));
 
@@ -271,14 +259,14 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
   });
   const certas = contagemDeCertas(questions);
   // Sem veredicto não há medalhas: «Tema dominado» sobre uma prova por corrigir seria um elogio sem nota.
-  const medalhasNovas = aguarda ? [] : badgesUnlockedIn(badges, view.startedAt, view.finishedAt);
+  const medalhasNovas = badgesUnlockedIn(badges, view.startedAt, view.finishedAt);
 
   // A prova entregue na folha, corrigida. O cabeçalho e as figuras são extras: se algum falhar, a folha leva o
   // molde em branco e a revisão questão a questão, mais abaixo, continua a ser a fonte de tudo.
   const statement = statementId != null ? await getStatementFull(statementId, { cached: true }) : null;
   const paperMeta = statement?.ok ? await loadPaperMeta(statement.data) : { kind: 'Prova', totalMaxScore: totalMax };
   const figures = await getQuestionImagesBatch(questions.map((q) => q.questionId));
-  const stamp = aguarda ? null : stampOf(result.finalScore, totalMax, pending);
+  const stamp = stampOf(result.finalScore, totalMax, pending);
 
   return (
     <Page>
@@ -298,16 +286,13 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-[15px] font-semibold text-[#1f5a2c]">{view.title}</span>
-            <h1 className="m-0 text-[28px] leading-[1.15] font-extrabold tracking-[-0.02em]">{aguarda ? 'A aguardar a correção.' : me?.first_name ? `Bom trabalho, ${me.first_name}.` : 'Bom trabalho.'}</h1>
+            <h1 className="m-0 text-[28px] leading-[1.15] font-extrabold tracking-[-0.02em]">{me?.first_name ? `Bom trabalho, ${me.first_name}.` : 'Bom trabalho.'}</h1>
             <span data-testid={reading ? 'resultado-leitura' : undefined} role={reading ? 'status' : undefined} className="text-[15px] leading-[1.4] text-[#3d4a41]">
-              {aguarda
-                ? `Entregaste a prova${time ? ` em ${time}` : ''}. O resultado aparece quando for corrigida.`
-                : reading ? reading.text : certas.corrigidas > 0 ? `${certas.certas} de ${certas.corrigidas} respostas certas${certas.porCorrigir > 0 ? ` (${certas.porCorrigir} por corrigir)` : ''}${time ? ` em ${time}` : ''}.` : `${result.correctAnswers ?? '—'}${result.totalQuestions != null ? ` de ${result.totalQuestions}` : ''} respostas certas${time ? ` em ${time}` : ''}.`}
+              {reading ? reading.text : certas.corrigidas > 0 ? `${certas.certas} de ${certas.corrigidas} respostas certas${certas.porCorrigir > 0 ? ` (${certas.porCorrigir} por corrigir)` : ''}${time ? ` em ${time}` : ''}.` : `${result.correctAnswers ?? '—'}${result.totalQuestions != null ? ` de ${result.totalQuestions}` : ''} respostas certas${time ? ` em ${time}` : ''}.`}
             </span>
             <div className="mt-1 flex flex-wrap gap-2" aria-label="O que ganhaste" role="group">
-              {/* Sem nota (por corrigir) o XP e a sequência escondem-se: mostrá-los diria que há resultado (N9). */}
-              {stats != null && !aguarda && <span className="flex h-[30px] items-center rounded-full bg-[#eef6ea] px-3 text-[13px] font-bold text-[#1b4d27]">{stats.xp} XP · nível {stats.level}</span>}
-              {stats != null && !aguarda && <span className="flex h-[30px] items-center rounded-full bg-[#fbe9ea] px-3 text-[13px] font-bold text-[#8a2a2e]">{stats.streak} {stats.streak === 1 ? 'dia' : 'dias'} de sequência</span>}
+              {stats != null && <span className="flex h-[30px] items-center rounded-full bg-[#eef6ea] px-3 text-[13px] font-bold text-[#1b4d27]">{stats.xp} XP · nível {stats.level}</span>}
+              {stats != null && <span className="flex h-[30px] items-center rounded-full bg-[#fbe9ea] px-3 text-[13px] font-bold text-[#8a2a2e]">{stats.streak} {stats.streak === 1 ? 'dia' : 'dias'} de sequência</span>}
               {comparison && <span className="flex h-[30px] items-center rounded-full bg-[#fbf1d6] px-3 text-[13px] font-bold text-[#8a5a00]">{formatDelta(comparison.delta)} face à anterior</span>}
             </div>
           </div>
@@ -334,7 +319,7 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
           <Button asChild variant="ghost" className="text-primary"><Link href="/provas">Voltar às provas</Link></Button>
         </div>
 
-        {questions.length > 0 && !aguarda && (
+        {questions.length > 0 && (
           <ScoreBreakdown
             objectiveScore={breakdown.objectiveScore}
             objectiveGraded={breakdown.objectiveGraded}
@@ -349,10 +334,10 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
         )}
 
         {questions.length > 0 && (
-          <Card className="gap-3 p-3 sm:p-5" aria-label={aguarda ? 'A tua prova entregue' : 'A tua prova corrigida'}>
+          <Card className="gap-3 p-3 sm:p-5" aria-label="A tua prova corrigida">
             <div>
-              <h2 className="text-[17px] font-bold tracking-tight">{aguarda ? 'A tua prova entregue' : 'A tua prova corrigida'}</h2>
-              <p className="text-sm text-muted-foreground">{aguarda ? 'Como a entregaste. A correção ainda não terminou: não há certas nem erradas por agora.' : 'Como a entregaste: a verde o que acertaste, a vermelho o que falhaste, com a resposta certa.'}</p>
+              <h2 className="text-[17px] font-bold tracking-tight">A tua prova corrigida</h2>
+              <p className="text-sm text-muted-foreground">Como a entregaste: a verde o que acertaste, a vermelho o que falhaste, com a resposta certa.</p>
             </div>
             <div className="overflow-x-auto rounded-lg border bg-muted/50 p-2 sm:p-3">
               <FolhaDaProva
@@ -360,23 +345,23 @@ export default async function Resultado({ searchParams }: { searchParams: Promis
                 questions={paperQuestions(questions)}
                 images={figures}
                 answers={answersOf(questions)}
-                marks={aguarda ? undefined : marksOf(questions)}
+                marks={marksOf(questions)}
                 stamp={stamp ?? undefined}
               />
             </div>
           </Card>
         )}
 
-        {!aguarda && <Card className="gap-0 py-0" aria-label="Revisão questão a questão">
-          <CardHeader className="pt-5 pb-3"><CardTitle>{!aguarda && questions.filter((q) => ['wrong', 'blank'].includes(verdict(q))).length > 0 ? 'As que falhaste e as que acertaste' : 'Revisão questão a questão'}</CardTitle></CardHeader>
+        <Card className="gap-0 py-0" aria-label="Revisão questão a questão">
+          <CardHeader className="pt-5 pb-3"><CardTitle>{questions.filter((q) => ['wrong', 'blank'].includes(verdict(q))).length > 0 ? 'As que falhaste e as que acertaste' : 'Revisão questão a questão'}</CardTitle></CardHeader>
           {questions.length === 0 ? (
             <p className="border-t px-5 py-4 text-sm text-muted-foreground">Não respondeste a nenhuma questão desta prova.</p>
           ) : (
             <ul className="divide-y border-t">
-              {questions.map((question, i) => <Review key={question.questionId} question={question} context={showsContext(questions, i)} simulationId={result.simulationId} />)}
+              {questions.map((question, i) => <Review key={question.questionId} question={question} context={showsContext(questions, i)} simulationId={result.simulationId} pedirRevisao={deSala} />)}
             </ul>
           )}
-        </Card>}
+        </Card>
 
         {partilha(classId, result.finalScore, me != null) === 'sem-perfil' && (
           <p data-testid="resultado-sem-perfil" className="rounded-xl border border-dashed px-5 py-4 text-sm text-muted-foreground">

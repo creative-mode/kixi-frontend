@@ -389,6 +389,12 @@ async function main() {
     await passo('o resultado mostra a revisão e as ações', 'GET', `/aluno/resultado?prova=${sessao}`, {}, async (r, final, status) => {
       if (status !== 200) return `esperado 200, veio ${status}`;
       const html = await r.text();
+      // Uma simulação com abertas por corrigir espera pela IA (e o resultado é final, sem professor): o ecrã de espera é só um
+      // anel, uma frase e «Voltar às provas». Nunca «a aguardar o professor» numa simulação.
+      if (html.includes('data-testid="correcao-em-curso"')) {
+        if (/professor/i.test(textoLegivel(html).replace(/Voltar às provas/g, ''))) return 'a simulação diz que espera pelo professor';
+        return html.includes('Voltar às provas') ? null : 'a espera pela IA não tem saída';
+      }
       const falta = ['Revisão questão a questão', 'Refazer simulação', 'Voltar às provas'].find((t) => !html.includes(t));
       return falta ? `não encontrei "${falta}"` : null;
     });

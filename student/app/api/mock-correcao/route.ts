@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { MOCK, setMockCorrection, setMockPendingReview, setMockPendingReviewCount } from '@/lib/mock/backend';
+import { MOCK, setMockCorrection, setMockIa, setMockPendingReview, setMockPendingReviewCount, setMockSala } from '@/lib/mock/backend';
 import { setMotorSimulado } from '@/lib/mock/motor';
 
 /** Com `motor` em vez de `status`, combina o estado que o SchoolOps daria à simulação
@@ -14,7 +14,7 @@ import { setMotorSimulado } from '@/lib/mock/motor';
  *  Só existe com o mock ligado: em produção é um 404, como se a rota não existisse. */
 export async function POST(req: Request) {
   if (!MOCK) return new NextResponse(null, { status: 404 });
-  const body = (await req.json().catch(() => ({}))) as { simulationId?: unknown; status?: unknown; pending?: unknown; pendingReviewCount?: unknown; motor?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { simulationId?: unknown; status?: unknown; pending?: unknown; pendingReviewCount?: unknown; motor?: unknown; iaEmMs?: unknown; sala?: unknown };
   if ('motor' in body) {
     const id = Number(body.simulationId);
     const motor = body.motor as { estado?: unknown } | null;
@@ -25,6 +25,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
   const simulationId = Number(body.simulationId);
+  // `iaEmMs`: a IA acaba de corrigir as abertas dentro desse tempo (`null` cancela); `sala`: põe a simulação numa sala de prova
+  // (a única com professor) ou tira-a (`null`). Ambos só para o e2e e as capturas.
+  if ('iaEmMs' in body || 'sala' in body) {
+    const iaOk = 'iaEmMs' in body ? setMockIa(simulationId, body.iaEmMs === null ? null : Number(body.iaEmMs)) : true;
+    const salaOk = 'sala' in body ? setMockSala(simulationId, body.sala === null ? null : Number(body.sala)) : true;
+    if (typeof body.pending === 'boolean') setMockPendingReview(simulationId, body.pending);
+    const forced = typeof body.status === 'string' ? setMockCorrection(simulationId, body.status) : true;
+    return NextResponse.json({ ok: iaOk && salaOk && forced }, { status: iaOk && salaOk && forced ? 200 : 400 });
+  }
   // `pendingReviewCount` força o número que o resultado traz (#790); `pending` põe a resposta aberta por corrigir (#788).
   const countOk = Object.hasOwn(body, 'pendingReviewCount') ? setMockPendingReviewCount(simulationId, body.pendingReviewCount) : true;
   const reviewOk = typeof body.pending === 'boolean' ? setMockPendingReview(simulationId, body.pending) : true;
