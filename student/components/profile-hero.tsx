@@ -1,5 +1,6 @@
 import { UserAvatar } from '@/components/user-avatar';
 import { VerifiedBadge } from '@/components/verified-badge';
+import { BackLink } from '@/components/back-link';
 
 /**
  * O cabeçalho comum a todos os perfis: faixa, foto (ou logótipo) grande sobreposta, nome com selo,
@@ -14,6 +15,7 @@ export function ProfileHero({
   verifiedLabel,
   actions,
   footer,
+  back,
   children,
 }: {
   name: string;
@@ -26,20 +28,24 @@ export function ProfileHero({
   actions?: React.ReactNode;
   /** Por baixo do cabeçalho, ainda dentro da faixa (o editor do perfil). */
   footer?: React.ReactNode;
+  /** Para onde volta a seta sobre a faixa. O nome vive só aqui, no <h1> do cartão: a página não tem outro título. */
+  back?: string;
   children?: React.ReactNode;
 }) {
   return (
     <section aria-label="Perfil" className="border-b border-border">
-      <div aria-hidden className="h-[148px] rounded-b-[24px] bg-[#dbe9d3]" />
+      <div className="relative h-32 rounded-b-3xl bg-primary/10 md:h-36">
+        {back && <div className="absolute top-2 left-2 rounded-full bg-card/80 backdrop-blur"><BackLink href={back} /></div>}
+      </div>
       <div className="px-4 pb-4">
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-          <div className="-mt-12 w-fit rounded-full border-4 border-white bg-white shadow-[0_1px_3px_rgba(18,28,21,.12)]"><UserAvatar name={photoName ?? name} src={photo} size={100} /></div>
+          <div className="-mt-12 w-fit rounded-full border-4 border-card bg-card shadow-sm"><UserAvatar name={photoName ?? name} src={photo} size={100} /></div>
           {actions && <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{actions}</div>}
         </div>
-        <h2 className="mt-2 flex items-center gap-1.5 text-[26px] leading-tight font-extrabold tracking-[-0.02em]">
+        <h1 className="mt-2 flex items-center gap-1.5 text-[26px] leading-tight font-extrabold tracking-[-0.02em]">
           {name}
           {verified && <VerifiedBadge label={verifiedLabel} />}
-        </h2>
+        </h1>
         {children}
       </div>
       {footer}

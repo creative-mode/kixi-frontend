@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Ico } from '@/components/ui/ico';
 import { Experience } from '@/components/experience';
 import type { ExperienceEntry } from '@/lib/experience-rules';
-import { Page, PageHeader } from '@/components/page';
+import { Page } from '@/components/page';
 import { PostCard } from '@/components/post-card';
 import { EmptyState } from '@/components/states';
 import { ProfileHero } from '@/components/profile-hero';
@@ -72,9 +72,7 @@ export function PersonView({
 
   return (
     <Page className="gap-0 p-0 pb-24 md:pb-10">
-      <PageHeader title={person.displayName} kicker={teacher ? 'Professor' : 'Aluno'} back="/inicio" className="m-0" />
-
-      <ProfileHero name={person.displayName} photo={person.photo} verified={person.verified} verifiedLabel={teacher ? 'Professor verificado' : 'Perfil verificado'}>
+      <ProfileHero back="/inicio" name={person.displayName} photo={person.photo} verified={person.verified} verifiedLabel={teacher ? 'Professor verificado' : 'Perfil verificado'}>
         {person.restricted ? (
           <p className="mt-1 text-[15px] text-muted-foreground">{restrictedNotice(person.visibility, bloqueado)}</p>
         ) : (

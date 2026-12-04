@@ -301,7 +301,7 @@ test.describe('jornadas críticas do Kixi', () => {
     // O nome leva ao perfil da pessoa, que tem o mesmo modelo do teu: foto, nome, nível e separadores.
     await post.getByRole('link').first().click();
     await expect(page).toHaveURL(/\/aluno\/u\/\d+/);
-    await expect(page.getByRole('heading', { name: 'Nuno Dias', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nuno Dias', level: 1 })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Publicações' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Medalhas' })).toBeVisible();
     await expect(page.getByText('Resumo rápido: o /28')).toBeVisible();
@@ -731,7 +731,7 @@ test.describe('jornadas críticas do Kixi', () => {
     await page.getByTestId('aluno-entrar-submeter').click();
     await expect(page).toHaveURL(/\/aluno\/inicio/);
     await page.goto('/aluno/escola/1');
-    await expect(page.getByRole('heading', { name: /Telecomunica/, level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Telecomunica/, level: 1 })).toBeVisible();
     await expect(page.getByText(/\d+\s*professor/)).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Professores' })).toBeVisible();
     await page.getByRole('tab', { name: 'Enunciados' }).click();
@@ -2234,8 +2234,7 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await page.getByTestId('aluno-entrar-submeter').click();
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
-    // Uma conta visível abre. O nome aparece duas vezes — no `h1` da página e no `h2`
-    // do cartão — por isso o alvo é o `h1`, que é o que a página é.
+    // Uma conta visível abre. O nome aparece uma só vez, no `h1` do cartão do perfil (#934).
     await page.goto('/aluno/u/4');
     await expect(page.getByRole('heading', { level: 1, name: 'Nuno Dias' })).toBeVisible();
 
