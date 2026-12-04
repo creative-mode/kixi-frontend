@@ -1,8 +1,11 @@
 import { FireEventOnce } from '@/components/analytics/fire-event-once';
 import { RefreshError } from '@/components/refresh-error';
 import { getProfile } from '@/lib/me';
-import { loadAuthors } from '@/lib/feed';
-import { getRecommended } from '@/lib/recommended';
+import { getFeed, loadAuthors } from '@/lib/feed';
+import { loadFirstConversations } from '@/lib/comments';
+import { FEED_PAGE_SIZE } from '@/lib/feed-pagination';
+import { getRecommended, type RecommendedItem } from '@/lib/recommended';
+import { mixFeeds } from '@/lib/recommended-rules';
 import { InicioFeed } from './inicio-feed';
 import { AvisoDestaque } from '@/components/aviso-destaque';
 import { getMyNotices } from '@/lib/notices';
@@ -39,7 +42,19 @@ export default async function InicioPage() {
   // Um só feed: o «Para ti» mistura as publicações da turma, as de outros alunos e enunciados sugeridos.
   const recommended = await getRecommended(1);
   const items = recommended.ok ? recommended.data.items : [];
-  const authors = await loadAuthors(items.flatMap((i) => (i.post ? [i.post] : [])), me.accountId);
+  // O servidor nunca recomenda as publicações do próprio aluno e não garante as mais recentes da turma: a primeira
+  // página do feed da turma junta-se ao «Para ti» (as do aluno no topo, as dos colegas intercaladas).
+  const classFeed = classId ? await getFeed(classId, 1, FEED_PAGE_SIZE) : null;
+  const classPosts = classFeed?.ok ? classFeed.data : [];
+  const [authors, conversations] = await Promise.all([
+    loadAuthors([...items.flatMap((i) => (i.post ? [i.post] : [])), ...classPosts], me.accountId),
+    loadFirstConversations(classPosts),
+  ]);
+  const mixed = mixFeeds(
+    items,
+    classPosts.map((post): RecommendedItem => ({ kind: 'post', reason: '', canComment: true, post, statement: null })),
+    me.accountId,
+  );
 
   return (
     <>
@@ -48,8 +63,9 @@ export default async function InicioPage() {
       <InicioFeed
         myAccountId={me.accountId}
         classId={classId}
-        items={items}
+        items={mixed}
         authors={authors}
+        conversations={conversations}
         hasMore={recommended.ok ? recommended.data.hasMore : false}
         error={recommended.ok ? null : 'Não foi possível carregar as sugestões. Verifica a ligação e tenta de novo.'}
         notice={<AvisoDestaque items={avisos} />}
