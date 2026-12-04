@@ -100,7 +100,7 @@ export function DonationsList() {
         <div className="rounded-md bg-accent p-2 text-primary"><Gift size={20} aria-hidden /></div>
         <div>
           <h1 className="text-[26px] font-extrabold text-foreground md:text-3xl">Doações</h1>
-          <p className="text-sm text-muted-foreground">Enunciados enviados pela página pública. Reveja, aprove e abra no construtor.</p>
+          <p className="text-sm text-muted-foreground">Enviados pela página pública.</p>
         </div>
       </div>
 

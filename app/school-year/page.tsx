@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { formatLuandaDateTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -91,13 +91,7 @@ export default function SchoolYearsManager() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
-          <div className="flex items-center gap-3 mb-1">
-            <div className="p-2 rounded-md bg-warning-soft text-warning">
-              <Calendar size={20} />
-            </div>
-            <h1 className="text-[26px] md:text-3xl font-extrabold text-foreground">Anos Letivos</h1>
-          </div>
-          <p className="text-sm text-muted-foreground ml-12">Gestão de períodos letivos do sistema</p>
+          <h1 className="text-[26px] md:text-3xl font-extrabold text-foreground">Anos Letivos</h1>
         </div>
         
         <div className="flex gap-3">
@@ -118,18 +112,12 @@ export default function SchoolYearsManager() {
 
       {/* Table Card */}
       <Card>
-        <CardHeader className="border-b border-border">
-          <CardTitle className="text-base font-semibold text-foreground">Anos Letivos Ativos</CardTitle>
-        </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
                 <TableHead className="text-muted-foreground font-medium">Ano Letivo</TableHead>
-                <TableHead className="text-muted-foreground font-medium">Início</TableHead>
-                <TableHead className="text-muted-foreground font-medium">Fim</TableHead>
-                <TableHead className="text-muted-foreground font-medium">Criado em</TableHead>
-                <TableHead className="text-muted-foreground font-medium">Últ. atualização</TableHead>
+                <TableHead className="text-muted-foreground font-medium">Atualizado em</TableHead>
                 <TableHead className="text-right text-muted-foreground font-medium">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -146,8 +134,8 @@ export default function SchoolYearsManager() {
                   return (
                     <LoadStateRow
                       state={state}
-                      cols={6}
-                      loading={<TableRowsSkeleton cols={6} />}
+                      cols={3}
+                      loading={<TableRowsSkeleton cols={3} />}
                       empty={
                         <>
                           <Calendar size={32} className="text-muted-foreground" aria-hidden />
@@ -167,11 +155,6 @@ export default function SchoolYearsManager() {
                   <TableRow key={year.id} className="hover:bg-accent/50 border-border transition-colors">
                     <TableCell className="font-semibold text-foreground">
                       {year.startYear} – {year.endYear}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{year.startYear}</TableCell>
-                    <TableCell className="text-muted-foreground">{year.endYear}</TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground text-sm">
-                      {formatLuandaDateTime(year.createdAt)}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground text-sm">
                       {formatLuandaDateTime(year.updatedAt)}

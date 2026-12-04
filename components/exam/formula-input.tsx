@@ -126,14 +126,14 @@ export function FormulaInput({
       )}
       <div className={compacto ? 'flex shrink-0 items-center gap-1 opacity-40 transition-opacity focus-within:opacity-100 hover:opacity-100' : 'flex flex-wrap items-center gap-1'}>
         {hasMathContent(value) && (
-          <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => {
+          <Button type="button" variant="outline" size="sm" className="h-10 px-2 text-xs md:h-7" onClick={() => {
             if (showRenderedMath) enterSourceMode();
             else setSourceMode(false);
           }}>
             {showRenderedMath ? 'Ajustar enunciado' : 'Ver fórmula renderizada'}
           </Button>
         )}
-        <Button type="button" variant={compacto ? 'ghost' : 'outline'} size="icon" className={compacto ? 'size-6' : 'size-7'} aria-label={`Inserir fórmula: ${label}`} title="Inserir fórmula" onClick={openBuilder}>
+        <Button type="button" variant={compacto ? 'ghost' : 'outline'} size="icon" className={compacto ? 'size-6' : 'size-10 md:size-7'} aria-label={`Inserir fórmula: ${label}`} title="Inserir fórmula" onClick={openBuilder}>
           <Sigma aria-hidden />
         </Button>
       </div>

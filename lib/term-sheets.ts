@@ -55,7 +55,9 @@ export const subjectLabel = (s: Pick<TermSheetSummary, 'subjectName'>): string =
 
 /** «12.ª M · SI»: só as partes que existem; sem nenhuma, «Sem turma». */
 export function classLabel(s: Pick<TermSheetSummary, 'grade' | 'className' | 'course'>): string {
-  const turma = [s.grade > 0 ? `${s.grade}.ª` : '', s.className].filter(Boolean).join(' ');
+  // «12B» já diz a classe: não se repete «12.ª 12B».
+  const nome = s.className ?? '';
+  const turma = [s.grade > 0 && !nome.startsWith(String(s.grade)) ? `${s.grade}.ª` : '', nome].filter(Boolean).join(' ');
   return [turma, s.course].filter(Boolean).join(' · ') || SEM_TURMA;
 }
 

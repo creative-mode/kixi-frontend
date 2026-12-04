@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field } from '../builder-field';
 import { NativeSelect } from '@/components/ui/native-select';
 
@@ -28,10 +28,7 @@ export function EscolaDisciplinaCard({
 }) {
   return (
     <Card id="builder-dados" className="scroll-mt-24">
-      <CardHeader>
-        <CardTitle>Escola e disciplina</CardTitle>
-        <CardDescription>A prova pertence a uma escola e a uma disciplina dessa escola.</CardDescription>
-      </CardHeader>
+      <CardHeader><CardTitle>Escola e disciplina</CardTitle></CardHeader>
       <CardContent className="grid gap-4">
         {ready && schools.length === 0 ? (
           <p className="text-sm text-muted-foreground">

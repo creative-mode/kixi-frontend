@@ -28,7 +28,6 @@ export function NoticesView({ manage, receive }: { manage: boolean; receive: boo
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 md:p-7">
       <header>
         <h1 className="text-[26px] font-extrabold tracking-tight">Avisos</h1>
-        <p className="text-sm text-muted-foreground">{manage ? 'Emita avisos aos professores e aos alunos da escola.' : 'O que a escola tem para lhe dizer.'}</p>
       </header>
       {manage && receive && (
         <div role="tablist" aria-label="Avisos" className="flex w-fit gap-1 rounded-lg bg-muted p-1">

@@ -112,7 +112,7 @@ export function QuickAssign() {
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-8">
-      <PageHead entity={entity} title="Atribuir professor" subtitle="Escola, turma, disciplina e professor. Só se oferece o que a estrutura da escola permite." back={{ href: '/teaching-assignments', label: 'Ver atribuições' }} />
+      <PageHead entity={entity} title="Atribuir professor" back={{ href: '/teaching-assignments', label: 'Ver atribuições' }} />
       <Card>
         <CardContent className="p-6">
           {loading ? (

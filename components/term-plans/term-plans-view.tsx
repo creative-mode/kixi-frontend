@@ -58,7 +58,7 @@ export function TermPlansView() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-7">
       <header>
         <h1 className="text-[26px] font-extrabold tracking-tight">Plano do trimestre</h1>
-        <p className="text-sm text-muted-foreground">P1, P2 e as avaliações de MAC com as datas. A pauta abre quando tudo estiver corrigido ou dispensado.</p>
+        <p className="text-sm text-muted-foreground">A pauta abre quando tudo estiver corrigido ou dispensado.</p>
       </header>
       {notice && <p role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">{notice}</p>}
       <SectionState section={state} onRetry={() => void load()}>
@@ -85,7 +85,6 @@ function Reminders({ ctx }: { ctx: PlanContext }) {
     <Card>
       <CardHeader>
         <CardTitle>Lembretes</CardTitle>
-        <CardDescription>O que falta preparar para as datas que definiu.</CardDescription>
       </CardHeader>
       <CardContent>
         <ul className="flex flex-col gap-2 text-sm">
@@ -201,9 +200,11 @@ function PlanCard({ plan, ctx, act, pautas }: { plan: TermPlan; ctx: PlanContext
             {pauta === 'fechada' ? <Badge variant="secondary">Pauta homologada</Badge> : pauta === 'anulada' ? <Badge variant="secondary">Pauta anulada</Badge> : plan.pautaOpened ? <Badge variant="secondary">Pauta aberta</Badge> : plan.schedulingConcluded ? <Badge variant="secondary">Agendamento concluído</Badge> : null}
           </div>
         </div>
-        <CardDescription>
-          {pauta === 'fechada' ? 'A pauta está fechada e homologada. Consulte as notas em Pautas.' : pauta === 'anulada' ? 'A pauta foi anulada. Consulte o estado em Pautas.' : plan.pautaOpened ? 'A pauta está aberta: cada componente espera pela sua data e a correção segue o fluxo. Acompanhe-a em Pautas.' : plan.schedulingConcluded ? schedulingNote(plan) : `Ligue o enunciado ${statementTargets(plan)} e conclua o agendamento: a pauta abre nesse momento e cada componente espera pela sua data.`}
-        </CardDescription>
+        {pauta === 'fechada' || pauta === 'anulada' || plan.pautaOpened ? null : (
+          <CardDescription>
+            {plan.schedulingConcluded ? schedulingNote(plan) : `Ligue o enunciado ${statementTargets(plan)} e conclua o agendamento: a pauta abre nesse momento e cada componente espera pela sua data.`}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <ul className="flex flex-col divide-y">

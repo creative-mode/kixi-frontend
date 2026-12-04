@@ -42,7 +42,6 @@ export function RoomsList() {
     <div className="mx-auto max-w-6xl p-4 md:p-8">
       <RoomHead
         title="Salas de Prova"
-        subtitle="Provas controladas: a mesma prova, o mesmo tempo, para toda a turma."
         actions={
           <Button asChild>
             <Link href="/exam-rooms/new"><Plus size={16} /> Nova sala</Link>

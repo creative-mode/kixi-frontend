@@ -33,10 +33,10 @@ export function AuditLog() {
   // Com título e moldura (G7): uma linha vermelha solta não diz de que página é.
   if (erro) {
     return (
-      <div className="grid gap-6">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 p-4 md:p-8">
         <header>
           <h1 className="text-[26px] font-extrabold text-foreground md:text-3xl">Auditoria</h1>
-          <p className="text-sm text-muted-foreground">Quem decidiu o quê, quando e porquê. Só de leitura.</p>
+          <p className="text-sm text-muted-foreground">Só de leitura.</p>
         </header>
         <Card>
           <CardContent role="alert" className="py-4 text-sm text-destructive">{erro}</CardContent>
@@ -47,11 +47,11 @@ export function AuditLog() {
   if (!entradas) return <p className="text-sm text-muted-foreground">A carregar o registo…</p>;
 
   return (
-    <div className="grid gap-6">
+    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 p-4 md:p-8">
       <header>
         <h1 className="text-[26px] font-extrabold text-foreground md:text-3xl">Auditoria</h1>
         <p className="text-sm text-muted-foreground">
-          Quem decidiu o quê, quando e porquê. Só de leitura.
+          Só de leitura.
         </p>
       </header>
 
