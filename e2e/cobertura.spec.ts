@@ -174,33 +174,15 @@ for (const entrada of [
 }
 
 /**
- * #762: a doação tem de estar à vista sem descer ao rodapé. No telemóvel o `NAV`
- * está escondido, por isso é o CTA do herói que cumpre o papel; no portátil os
- * dois têm de existir. O banner de cookies (primeira visita) já está montado e
- * fixo em baixo: o clique no CTA prova que ele não o tapa.
+ * #762: a doação continua com ligação na landing, agora discreta, no rodapé (a landing
+ * deixou de a pôr no herói e no cabeçalho).
  */
-test('landing: «Doar um enunciado» no primeiro ecrã e no cabeçalho (#762)', async ({ page, isMobile }) => {
+test('landing: «Doar um enunciado» no rodapé (#762)', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
-  await expect(page.getByRole('dialog', { name: 'Cookies' })).toBeVisible();
-
-  const hero = page.locator('.hero').getByRole('link', { name: 'Doar um enunciado' });
-  await expect(hero).toBeVisible();
-  await expect(hero).toHaveAttribute('href', '/doar');
-
-  const caixa = await hero.boundingBox();
-  const ecra = page.viewportSize();
-  expect(caixa, 'o CTA do herói tem de estar no ecrã').not.toBeNull();
-  expect(ecra).not.toBeNull();
-  expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(ecra!.height);
-
-  if (!isMobile) {
-    const cabecalho = page.locator('header.site-header').getByRole('link', { name: 'Doar um enunciado' });
-    await expect(cabecalho).toBeVisible();
-    await expect(cabecalho).toHaveAttribute('href', '/doar');
-  }
-
-  await hero.click();
+  const doar = page.locator('footer').getByRole('link', { name: 'Doar um enunciado' });
+  await expect(doar).toHaveAttribute('href', '/doar');
+  await doar.click();
   await expect(page).toHaveURL(/\/doar\/?$/);
 });
 

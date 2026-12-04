@@ -1,6 +1,6 @@
 /** Os dados estruturados da landing (#218), tirados do que o `content.ts` já diz.
  *
- *  Nenhum texto novo: o que um motor de busca ou um agente de IA leia aqui é o mesmo
+ *  Nenhum texto novo: o que um motor de busca ou um assistente automático leia aqui é o mesmo
  *  que está no ecrã. Se amanhã o conceito mudar, muda em `content.ts` e o JSON-LD
  *  segue — escrever as duas coisas em separado é como os dois passam a divergir. */
 
@@ -12,7 +12,7 @@ import {
   CONTACT_PHONE,
   CONTACT_POSTAL_ADDRESS,
   FAQ,
-  MODULES,
+  HERO_SUB,
   SITE_URL,
 } from './content.ts';
 
@@ -100,7 +100,7 @@ export function webSiteLd(): JsonLd {
     '@id': `${SITE_URL}/#site`,
     name: 'Kixi',
     url: `${SITE_URL}/`,
-    description: 'Provas simuladas, um tutor de IA que conhece cada questão e uma rede de estudo entre escolas.',
+    description: 'Provas reais da escola para treinar, correção com explicação, salas de prova e acompanhamento da turma.',
     inLanguage: 'pt-AO',
     publisher: { '@id': `${SITE_URL}/#organizacao` },
   };
@@ -136,27 +136,28 @@ export function faqPageLd(): JsonLd {
   };
 }
 
-/** Os cinco módulos, como lista de funcionalidades do serviço.
+/** O serviço, descrito só com o que a página mostra: a frase do herói e as listas de «Para alunos»
+ *  e «Para professores e escolas».
  *
  *  `Service` e não `Product`: o Kixi é uma plataforma de avaliação usada por escolas,
- *  não um pacote à venda, e o cabeçalho do módulo já diz o que cada um faz. */
+ *  não um pacote à venda. */
 export function serviceLd(): JsonLd {
   return {
     '@type': 'Service',
     '@id': `${SITE_URL}/#servico`,
     name: 'Kixi',
     serviceType: 'Plataforma de avaliação e estudo',
-    description: MODULES.map((m) => `${m.title}: ${m.headline}`).join(' '),
+    description: HERO_SUB,
     provider: { '@id': `${SITE_URL}/#organizacao` },
     areaServed: 'AO',
     audience: AUDIENCES.map((a) => ({ '@type': 'Audience', name: a.title, description: a.line })),
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
-      name: 'Módulos do Kixi',
-      itemListElement: MODULES.map((m, i) => ({
+      name: 'O que o Kixi tem',
+      itemListElement: AUDIENCES.flatMap((a) => a.items).map((it, i) => ({
         '@type': 'ListItem',
         position: i + 1,
-        item: { '@type': 'Service', name: `${m.n}. ${m.title}`, description: m.text },
+        item: { '@type': 'Service', name: it },
       })),
     },
   };

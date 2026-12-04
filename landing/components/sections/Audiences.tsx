@@ -1,36 +1,34 @@
-import { AUDIENCES, MANAGER_URL, SIGNUP_URL } from '@/lib/content';
-import { TrackedLink } from './CtaLink';
+import { AUDIENCES, SIGNUP_URL } from '@/lib/content';
+import { Cta } from './CtaLink';
+import { Stage } from './Stage';
 
-/** O próximo passo de cada público: o aluno cria conta, o professor entra no gestor e a escola fala connosco. */
-const NEXT: Record<(typeof AUDIENCES)[number]['id'], { href: string; label: string }> = {
-  alunos: { href: SIGNUP_URL, label: 'Criar conta de aluno' },
-  professores: { href: MANAGER_URL, label: 'Entrar no gestor' },
-  instituicoes: { href: '/contact', label: 'Levar o Kixi à escola' },
-};
-
-/** Para quem: três colunas lado a lado em desktop, uma a seguir à outra no telemóvel. Sem separadores escondidos. */
+/** Para alunos: o recorte à esquerda e, à direita, quatro frases-âncora que acendem com o scroll.
+ *  Foto de gladistone-photographer, Pexels License, fundo removido e brasão da camisa retocado
+ *  (public/img/CREDITOS.md). Os professores e as escolas têm a sua secção em `Escolas.tsx`. */
 export function Audiences() {
+  const a = AUDIENCES[0];
   return (
-    <section className="sec sec--soft" id="para-quem" aria-labelledby="aud-title">
-      <div className="wrap">
-        <header className="sec__head">
-          <p className="sec__kicker">Para quem</p>
-          <h2 id="aud-title" className="h2">Um só sítio para a turma toda.</h2>
-        </header>
-        <div className="who">
-          {AUDIENCES.map((a) => {
-            const next = NEXT[a.id];
-            return (
-              <article key={a.id} className="who__col">
-                <p className="who__tag">{a.title}</p>
-                <h3 className="who__line">{a.line}</h3>
-                <ul className="who__list">
-                  {a.items.map((it) => <li key={it}>{it}</li>)}
-                </ul>
-                <TrackedLink href={next.href} origem="outro" className="who__link">{next.label}</TrackedLink>
-              </article>
-            );
-          })}
+    <section className="sec sec--line" id="alunos" aria-labelledby="alunos-title">
+      <div className="wrap g12">
+        <Stage
+          forma="alunos"
+          morfaDe="hero"
+          className="feature__stage feature__stage--left"
+          src="/img/recorte-alunos.webp"
+          width={778}
+          height={1000}
+          sizes="(min-width: 960px) 440px, 90vw"
+          alt="Aluna de camisa branca com gola azul, a sorrir levemente para a câmara."
+        />
+        <div className="feature__copy feature__copy--right">
+          <h2 id="alunos-title" className="h2">Para alunos</h2>
+          <p className="feature__lead">{a.line}</p>
+          <ul className="frases">
+            {a.items.map((it) => <li key={it} className="frase">{it}</li>)}
+          </ul>
+          <div className="actions feature__actions">
+            <Cta href={SIGNUP_URL} origem="outro">Criar conta de aluno</Cta>
+          </div>
         </div>
       </div>
     </section>
