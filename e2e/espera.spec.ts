@@ -145,6 +145,8 @@ test.describe('espera pela correção', () => {
       await page.goto('/aluno/resultado?prova=1');
       await expect(page.getByTestId(caso.id), caso.nome).toBeVisible();
       await semScrollHorizontal(page);
+      // O contraste mede-se com a frase já assente: a entrada (opacidade 0 a 1) acaba antes; as animações sem fim ficam.
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
       const { violations } = await new AxeBuilder({ page }).disableRules(['region']).analyze();
       const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`);
       expect(graves, `${caso.nome}: ${graves.join('\n')}`).toEqual([]);
