@@ -805,6 +805,8 @@ test.describe('404 da landing (#544)', () => {
 /** Contraste da landing (#520): títulos e texto pequeno com o rácio do WCAG AA. A página usa só os tokens do design system,
  *  e o axe confirma-o em desktop, no telemóvel e com movimento reduzido. */
 test.describe('contraste da landing (#520)', () => {
+  // O contraste mede-se no estado de repouso: durante a animação de scroll há texto a meia opacidade.
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
   test('axe sem falta de contraste no herói, nos passos e nos blocos para alunos e escolas', async ({ page }) => {
     for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
@@ -1269,7 +1271,7 @@ test.describe('setas e movimento da landing (#513)', () => {
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1000);
-      await expect(page.locator('#como-funciona').getByRole('heading', { name: /Escolhe uma prova/ })).toBeVisible();
+      await expect(page.locator('#como-funciona').getByRole('heading', { name: /Escolhes uma prova/ })).toBeVisible();
       // A troca de webfont (`font-display: swap`, decisão de produto) mexe ~0.1.
       const cls = await page.evaluate(() => (window as unknown as { __cls?: number }).__cls ?? 0);
       expect(cls, 'sem salto de layout').toBeLessThan(0.15);
@@ -1280,7 +1282,7 @@ test.describe('setas e movimento da landing (#513)', () => {
 /** O CTA de registo da landing (#512): antes o 1.º ecrã só tinha "Entrar" e o
  *  "Criar conta de aluno" morava ~18 ecrãs abaixo, com a barra de scroll escondida. */
 test.describe('CTA de registo da landing (#512)', () => {
-  const FRASE = 'O Kixi é a plataforma de simulações de prova';
+  const FRASE = 'O Kixi é a plataforma onde treinas';
 
   async function semEscolha(page: Page) {
     await page.addInitScript(() => localStorage.removeItem('kixi-consent'));
@@ -1397,6 +1399,69 @@ test.describe('secção para escolas da landing (#945)', () => {
     await page.goto('/');
     const folga = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(folga).toBeLessThanOrEqual(0);
+  });
+});
+
+/** Animações de scroll (#945): o conteúdo existe sempre no estado final. Sem JS e com movimento reduzido
+ *  nada fica escondido; com movimento, não há salto de layout e tudo acende quando chega ao ecrã. */
+test.describe('animações de scroll da landing (#945)', () => {
+  const SELETORES = ['.frase', '.estacao__txt', '.estacao__frag', '.cena', '.planos__tabela tbody tr', '.final h2', '.contexto'];
+
+  test.describe('sem JS', () => {
+    test.use({ javaScriptEnabled: false });
+    test('todo o conteúdo está visível, com os números no valor final', async ({ page }) => {
+      await page.goto('/');
+      for (const sel of SELETORES) {
+        const todos = await page.locator(sel).all();
+        expect(todos.length, sel).toBeGreaterThan(0);
+        for (const el of todos) {
+          await expect(el, sel).toBeVisible();
+          await expect(el, sel).toHaveCSS('opacity', '1');
+        }
+      }
+      await expect(page.locator('.contexto')).toContainText('0 a 20');
+      await expect(page.locator('.percurso__line')).toBeVisible();
+    });
+  });
+
+  test.describe('movimento reduzido', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+    test('nada fica escondido nem se mexe ao descer a página', async ({ page }) => {
+      await page.goto('/');
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); }
+      });
+      for (const sel of SELETORES) {
+        for (const el of await page.locator(sel).all()) await expect(el, sel).toHaveCSS('opacity', '1');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    });
+  });
+
+  test('com movimento: sem salto de layout, números no valor final e frases acesas', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __cls?: number }).__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const e = entry as unknown as { hadRecentInput?: boolean; value?: number };
+          if (!e.hadRecentInput) (window as unknown as { __cls?: number }).__cls! += e.value ?? 0;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1500);
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 300) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 80)); }
+    });
+    await page.locator('.contexto').scrollIntoViewIfNeeded();
+    await expect(page.locator('.contexto')).toContainText('0 a 20', { timeout: 5000 });
+    await page.locator('.frase').first().scrollIntoViewIfNeeded();
+    await page.locator('.frase').first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await expect(page.locator('.frase').first()).toHaveCSS('opacity', '1', { timeout: 5000 });
+    expect(await page.evaluate(() => (window as unknown as { __cls?: number }).__cls ?? 0), 'sem salto de layout').toBeLessThan(0.02);
   });
 });
 

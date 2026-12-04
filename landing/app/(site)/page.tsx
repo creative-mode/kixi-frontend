@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';
 import { Audiences } from '@/components/sections/Audiences';
 import { Escolas } from '@/components/sections/Escolas';
+import { Scroll } from '@/components/Scroll';
 import { Final } from '@/components/sections/Final';
 import { Footer } from '@/components/sections/Footer';
 import { Header } from '@/components/sections/Header';
@@ -12,7 +13,7 @@ import { organizationLd, serviceLd, webPageLd, webSiteLd } from '@/lib/structure
 const OG_IMAGE = { url: '/opengraph-image', width: 1200, height: 630, alt: 'Kixi: simulações de provas reais da escola, correção com explicação e salas de prova.' };
 const TITLE = 'Kixi · Treina com as provas reais da tua escola';
 const DESCRIPTION =
-  'Simulações de provas reais da escola, correção por IA com explicação e salas de prova. Para alunos, professores e escolas de Angola.';
+  'Treina com as provas reais da tua escola, recebe a correção com explicação e faz a prova na sala. Para alunos, professores e escolas de Angola.';
 
 /** #764: reavaliado e mantido dinâmico. A raiz varia com o cookie de sessão (o
  *  proxy redireciona quem tem sessão) e o `Vary: Cookie` que o diria não sobrevive
@@ -45,6 +46,7 @@ export default function Landing() {
         <Final />
       </main>
       <Footer />
+      <Scroll />
     </>
   );
 }

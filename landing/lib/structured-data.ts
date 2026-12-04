@@ -1,6 +1,6 @@
 /** Os dados estruturados da landing (#218), tirados do que o `content.ts` já diz.
  *
- *  Nenhum texto novo: o que um motor de busca ou um agente de IA leia aqui é o mesmo
+ *  Nenhum texto novo: o que um motor de busca ou um assistente automático leia aqui é o mesmo
  *  que está no ecrã. Se amanhã o conceito mudar, muda em `content.ts` e o JSON-LD
  *  segue — escrever as duas coisas em separado é como os dois passam a divergir. */
 
@@ -100,7 +100,7 @@ export function webSiteLd(): JsonLd {
     '@id': `${SITE_URL}/#site`,
     name: 'Kixi',
     url: `${SITE_URL}/`,
-    description: 'Provas simuladas, um tutor de IA que conhece cada questão e uma rede de estudo entre escolas.',
+    description: 'Provas reais da escola para treinar, correção com explicação, salas de prova e acompanhamento da turma.',
     inLanguage: 'pt-AO',
     publisher: { '@id': `${SITE_URL}/#organizacao` },
   };

@@ -27,7 +27,7 @@ const mono = localFont({
 
 const TITLE = 'Kixi · Treina com as provas reais da tua escola';
 const DESCRIPTION =
-  'Simulações de provas reais da escola, correção por IA com explicação e salas de prova. Para alunos, professores e escolas de Angola.';
+  'Treina com as provas reais da tua escola, recebe a correção com explicação e faz a prova na sala. Para alunos, professores e escolas de Angola.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
