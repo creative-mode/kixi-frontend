@@ -12,6 +12,9 @@ import { LoadingState } from '@/components/states';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { PostActionsMenu } from '@/components/post-actions-menu';
+import { ShareMenu } from '@/components/share-menu';
+import { SharedPostCard } from '@/components/shared-post-card';
+import { canShare, isShareType } from '@/lib/share-rules';
 import { sinceLabel } from '@/lib/attempt-history';
 import { useNow } from '@/lib/use-now';
 import { authorView, commentAuthorLabel, postTypeLabel, type FeedAuthor } from '@/lib/feed-rules';
@@ -27,7 +30,7 @@ const BACKGROUND_READS = 6;
 let backgroundReads = 0;
 
 /** Uma publicação da turma: autor, hora, texto, cartão de simulação e as ações (aplaudir, comentar, denunciar). */
-export function PostCard({ post, myAccountId, myName, myPhoto, author: authorProfile, myClassId = null, initialComments, onDeleted, commentsEnabled = true }: { post: FeedPost; initialComments?: PostComment[]; myAccountId: number | null; myName: string; myPhoto?: string | null; author?: FeedAuthor; myClassId?: number | null; onDeleted?: (nextId: number | null, deletedId: number) => void; /** Falso numa publicação de outra escola: aplaudir e denunciar abrem-se, a conversa não (o servidor responde 404). */ commentsEnabled?: boolean }) {
+export function PostCard({ post, myAccountId, myName, myPhoto, author: authorProfile, myClassId = null, initialComments, onDeleted, onShared, onUnshared, commentsEnabled = true }: { post: FeedPost; initialComments?: PostComment[]; myAccountId: number | null; myName: string; myPhoto?: string | null; author?: FeedAuthor; myClassId?: number | null; onDeleted?: (nextId: number | null, deletedId: number) => void; /** O aluno partilhou uma publicação (ou citou-a): o feed pode mostrá-la no topo (kixi#700). */ onShared?: (share: FeedPost) => void; /** O aluno desfez a partilha simples da publicação com este id. */ onUnshared?: (postId: number) => void; /** Falso numa publicação de outra escola: aplaudir e denunciar abrem-se, a conversa não (o servidor responde 404). */ commentsEnabled?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const now = useNow();
@@ -222,6 +225,8 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
 
   const author = authorView(post, myAccountId, authorProfile, myClassId, { name: myName, photo: myPhoto ?? null });
   const typeLabel = studyTip ? 'Dica de estudo' : postTypeLabel(post.type);
+  const sharing = isShareType(post.type);
+  const shareAllowed = canShare(post, myAccountId, myClassId != null).allowed;
 
   return (
     <article ref={card} data-post-id={post.id} className="post rise">
@@ -240,6 +245,8 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
           correctionHref={post.authorAccountId === myAccountId && post.simulation?.simulationId != null ? `/resultado?prova=${post.simulation.simulationId}` : null}
         />
 
+        {sharing && post.sharedPost && <SharedPostCard shared={post.sharedPost} className="mt-2.5" />}
+
         <span className="acoes">
           {commentsEnabled ? (
                       <button type="button" className="acao" aria-expanded={open} aria-label={`Comentar, ${count} ${count === 1 ? 'comentário' : 'comentários'}`} title="Comentar" disabled={isPublishing} onClick={togglePanel} onPointerEnter={prefetch} onTouchStart={prefetch} onFocus={prefetch}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 4 7.5L3 21l1.6-4.3A8.96 8.96 0 0 1 3 12Z" /></svg>{count}</button>
@@ -247,6 +254,14 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
             <span className="acao" role="img" aria-label={`${count} ${count === 1 ? 'comentário' : 'comentários'}; os comentários são da escola do autor`} title="Os comentários são da escola do autor"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 4 7.5L3 21l1.6-4.3A8.96 8.96 0 0 1 3 12Z" /></svg>{count}</span>
           )}
           <button type="button" className="acao" aria-pressed={reaction.reacted} aria-label={reaction.reacted ? 'Aplaudido, tocar para retirar' : 'Aplaudir'} title="Aplaudir" disabled={isPublishing || pending || reaction.pending} aria-busy={reaction.pending} onClick={toggleReaction}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zm0 0 4-7a2 2 0 0 1 3.6 1.7L13 10h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H9a2 2 0 0 1-2-2" /></svg>{reaction.reacted ? 1 : ''}</button>
+          {shareAllowed && !isPublishing && (
+            <ShareMenu
+              post={post}
+              author={{ name: author.name, photo: author.photo }}
+              onShared={onShared}
+              onUnshared={onUnshared}
+            />
+          )}
           {/* Denunciar não aparece na própria publicação (#753), e o menu «...» só no que é do autor. */}
           {post.authorAccountId !== myAccountId && (
             <button type="button" className="acao ml-auto" aria-pressed={reporting || reported} aria-label="Denunciar publicação" title="Denunciar" disabled={isPublishing || reported} onClick={() => setReporting((v) => !v)}>
@@ -257,7 +272,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
             <PostActionsMenu
               what="publicação"
               className="ml-auto"
-              canEdit={!post.isAutoGenerated && post.type !== 'simulation'}
+              canEdit={!post.isAutoGenerated && post.type !== 'simulation' && !sharing}
               onEdit={() => router.push(`/publicar?editar=${post.id}`)}
               onDelete={removePost}
               deletedMessage="Publicação eliminada."

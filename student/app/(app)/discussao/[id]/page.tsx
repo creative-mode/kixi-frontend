@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getFeed, getComments, loadAuthors } from '@/lib/feed';
+import { getFeed, getComments, getPost, loadAuthors } from '@/lib/feed';
 import { getProfile } from '@/lib/me';
 import { sinceLabel } from '@/lib/attempt-history';
 import { UserAvatar } from '@/components/user-avatar';
@@ -14,10 +14,13 @@ export default async function DiscussaoPage({ params }: { params: Promise<{ id: 
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const profile = await getProfile();
-  if (profile.kind !== 'ok' || !profile.me.currentClass) notFound();
+  if (profile.kind !== 'ok') notFound();
   const me = profile.me;
-  const feed = await getFeed(me.currentClass!.id, 1, 50);
-  const post = feed.ok ? feed.data.find((p) => p.id === id) : undefined;
+  // A primeira página do feed da turma serve quase sempre; o original de uma partilha pode ser de outra turma ou de outra
+  // escola (aberto a todo o Kixi), e esse lê-se pelo id (kixi#700). Sem turma só se abre assim.
+  const feed = me.currentClass ? await getFeed(me.currentClass.id, 1, 50) : null;
+  const found = feed?.ok ? feed.data.find((p) => p.id === id) : undefined;
+  const post = found ?? await getPost(id).then((r) => (r.ok ? r.data : undefined), () => undefined);
   if (!post) notFound();
   const [comments, authors] = await Promise.all([getComments(id, 1, 50), loadAuthors([post], me.accountId)]);
   const raw = comments.ok ? comments.data : [];
@@ -53,7 +56,7 @@ export default async function DiscussaoPage({ params }: { params: Promise<{ id: 
           </li>
         ))}
       </ol>
-      <Responder postId={id} />
+      {comments.ok && <Responder postId={id} />}
     </div>
   );
 }

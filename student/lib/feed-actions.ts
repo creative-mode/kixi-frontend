@@ -8,8 +8,9 @@ import { storedImageRef } from './assets';
 import { apiPost, authHeaders, problem } from './api';
 import { MOCK } from './mock/backend';
 import { payloadOf, problemOf, type BlockDraft, type BuiltKind } from './post-blocks';
-import { createBuiltPost, createPost, createSimulationPost, acceptComment, addComment, getFeed, loadAuthors, reportPost, setReaction, updatePost, deletePost, updateComment, deleteComment, type FeedPost, type PostComment, type PostType, type AttachmentsPayload } from './feed';
+import { createBuiltPost, createPost, createSimulationPost, acceptComment, addComment, getFeed, loadAuthors, reportPost, setReaction, sharePost, unsharePost, updatePost, deletePost, updateComment, deleteComment, type FeedPost, type PostComment, type PostType, type AttachmentsPayload } from './feed';
 import { canPublish, canPublishReflection, type FeedAuthor } from './feed-rules';
+import { shareCommentProblem, shareErrorMessage } from './share-rules';
 import { FEED_PAGE_SIZE } from './feed-pagination';
 import { getRecommended, RECOMMENDED_PAGE_SIZE, type RecommendedItem } from './recommended';
 
@@ -289,4 +290,38 @@ export async function marcarNotificacoesLidasAction(): Promise<{ ok: boolean }> 
   revalidatePath('/notificacoes');
   revalidatePath('/inicio');
   return { ok: result.ok };
+}
+
+/**
+ * Partilha uma publicação, com ou sem comentário (kixi#700). Devolve a partilha criada para o cartão a pôr no topo do
+ * feed do próprio e o estado novo (`created` é falso quando a partilha simples já existia). O servidor decide tudo o
+ * que importa (só se partilha o que já se vê, nunca a própria, partilhar uma partilha é partilhar o original);
+ * aqui só se evita enviar o que já se sabe que falha.
+ */
+export async function sharePostAction(
+  postId: number,
+  comment?: string,
+): Promise<{ ok: true; post: FeedPost } | { ok: false; message: string }> {
+  const problem = shareCommentProblem(comment ?? '');
+  if (problem) return { ok: false, message: problem };
+  try {
+    const result = await sharePost(postId, comment);
+    if (!result.ok) return { ok: false, message: shareErrorMessage(result.status, result.message) };
+    forgetVisitedPages();
+    return { ok: true, post: result.data };
+  } catch {
+    return { ok: false, message: 'Não foi possível partilhar agora. Verifica a ligação e tenta de novo.' };
+  }
+}
+
+/** Desfaz a partilha simples. Repetir é seguro: o servidor responde 204 nos dois casos. */
+export async function unsharePostAction(postId: number): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const result = await unsharePost(postId);
+    if (!result.ok) return { ok: false, message: shareErrorMessage(result.status, result.message) };
+    forgetVisitedPages();
+    return { ok: true };
+  } catch {
+    return { ok: false, message: 'Não foi possível desfazer a partilha agora. Verifica a ligação e tenta de novo.' };
+  }
 }
