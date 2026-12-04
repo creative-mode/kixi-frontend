@@ -4,7 +4,7 @@
  *  de a aceitação ser retirada. */
 
 import { LIMITS, payloadOf, problemOf, summaryOf, type BuiltKind, type PostBlock } from '../post-blocks.ts';
-import type { MockPostComment } from './feed-comments.ts';
+import { visibleCount, type MockPostComment } from './feed-comments.ts';
 
 export type EditError = { ok: false; status: number; message: string };
 
@@ -86,7 +86,7 @@ export function editComment(
   now: string,
 ): { ok: true; comment: MockPostComment } | EditError {
   const comment = comments.find((c) => c.id === commentId && c.postId === postId);
-  if (!comment || comment.isHidden) return { ok: false, status: 404, message: 'Comment not found' };
+  if (!comment || comment.isHidden || comment.deleted) return { ok: false, status: 404, message: 'Comment not found' };
   if (comment.authorAccountId !== accountId) return { ok: false, status: 403, message: 'Só o autor pode editar o comentário' };
   const next = content.trim();
   if (next.length < 1 || next.length > 500) return { ok: false, status: 400, message: 'O comentário tem entre 1 e 500 caracteres' };
@@ -111,9 +111,13 @@ export function deleteComment(
   const index = comments.findIndex((c) => c.id === commentId && c.postId === post.id);
   if (index < 0 || comments[index].isHidden) return { ok: false, status: 404, message: 'Comment not found' };
   const comment = comments[index];
+  if (comment.deleted) return { ok: false, status: 404, message: 'Comment not found' };
   if (comment.authorAccountId !== accountId && !moderator) return { ok: false, status: 403, message: 'Só o autor ou um moderador pode eliminar o comentário' };
   if (comment.isAccepted) return { ok: false, status: 409, message: 'Esta resposta foi aceite: retira a aceitação antes de a eliminar' };
-  comments.splice(index, 1);
-  post.commentCount = comments.filter((c) => c.postId === post.id && !c.isHidden).length;
+  // Um comentário de topo com respostas visíveis fica como marcador, para o fio não se perder; os outros desaparecem.
+  const hasReplies = comment.parentCommentId == null && comments.some((c) => c.parentCommentId === comment.id && !c.isHidden && !c.deleted);
+  if (hasReplies) comment.deleted = true;
+  else comments.splice(index, 1);
+  post.commentCount = visibleCount(comments, post.id);
   return { ok: true };
 }

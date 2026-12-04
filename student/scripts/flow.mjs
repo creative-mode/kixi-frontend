@@ -650,6 +650,13 @@ async function main() {
       },
     );
     await passo('as notificações abrem com as partilhas recebidas', 'GET', '/aluno/notificacoes', {}, async (r) => (r.status === 200 ? null : `respondeu ${r.status}`));
+    // Respostas aninhadas: as notificações derivam «respondeu ao teu comentário» das respostas dos fios (lêem /replies), e o cartão do
+    // início continua a pré-visualização de comentários de topo, sem caixa de resposta nem fios abertos.
+    await passo('o início continua a pré-visualização dos comentários, sem caixas de resposta nem fios abertos', 'GET', '/aluno/inicio', {}, async (r) => {
+      const html = await r.text();
+      if (r.status !== 200) return `respondeu ${r.status}`;
+      return /id="resposta-nova"|aria-label="Ocultar respostas/.test(html) ? 'o cartão do início mostra a caixa de resposta ou um fio aberto' : null;
+    });
 
     await passo(
       'com escola, Provas já não tem o filtro de escola e o início tem as abas Turma e Para ti',
