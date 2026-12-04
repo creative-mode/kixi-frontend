@@ -301,7 +301,7 @@ test.describe('jornadas críticas do Kixi', () => {
     // O nome leva ao perfil da pessoa, que tem o mesmo modelo do teu: foto, nome, nível e separadores.
     await post.getByRole('link').first().click();
     await expect(page).toHaveURL(/\/aluno\/u\/\d+/);
-    await expect(page.getByRole('heading', { name: 'Nuno Dias', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nuno Dias', level: 1 })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Publicações' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Medalhas' })).toBeVisible();
     await expect(page.getByText('Resumo rápido: o /28')).toBeVisible();
