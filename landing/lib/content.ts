@@ -4,8 +4,6 @@
 const APP = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
 export const LOGIN_URL = `${APP}/aluno/entrar`;
 export const SIGNUP_URL = `${APP}/aluno/cadastro`;
-/** O gestor (professores e escolas) vive em /manager, atrás do mesmo gateway. */
-export const MANAGER_URL = '/manager/login';
 
 /** Endereço público da landing, para o canonical, o Open Graph e o sitemap. Entra no build (ARG do Dockerfile); vazio cai no de produção. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kixi.creativemode.ao').replace(/\/$/, '');
@@ -46,7 +44,7 @@ export const TRUST_LINKS = [
 export const NAV = [
   { href: '#como-funciona', label: 'Como funciona' },
   { href: '#alunos', label: 'Para alunos' },
-  { href: '#escolas', label: 'Para professores e escolas' },
+  { href: '#escolas', label: 'Para escolas' },
 ] as const;
 
 /** Herói: o que o Kixi é e para quem, numa frase. */
@@ -68,10 +66,45 @@ export const MODULES = [
   { n: 'V', title: 'Dashboard', headline: 'O centro de comando.', text: 'Visão 360º e controlo em tempo real para professores, alunos e instituições: tempo de entrega, desempenho individual e da turma.' },
 ] as const;
 
+/** Quem lê e o que ganha. As listas aparecem tal e qual no ecrã e no JSON-LD; o detalhe das escolas está em `ESCOLAS_BLOCOS`. */
 export const AUDIENCES = [
   { id: 'alunos', title: 'Alunos', line: 'Treina com o que a tua escola já perguntou.', items: ['Simulações de provas reais da tua escola, com o tempo da prova.', 'Correção por IA, com explicação de cada resposta.', 'Sala de prova, quando o professor abre uma prova à turma.', 'A tua turma e o ranking, para veres como estás.'] },
-  { id: 'escolas', title: 'Professores e escolas', line: 'Prepara as provas, corrige e acompanha as turmas num só sítio.', items: ['Enunciados e salas de prova, criados à mão ou a partir de uma foto.', 'Correção por IA com revisão do professor antes de fechar a nota.', 'Pautas por trimestre, organizadas por ano letivo.', 'Materiais e avisos da escola, à mão dos alunos.'] },
+  { id: 'escolas', title: 'Professores e escolas', line: 'A avaliação da escola num só sítio, com o professor a decidir a nota.', items: ['Provas e salas de prova', 'Correção com revisão do professor', 'Pautas e tarefas por trimestre', 'Turma, materiais e avisos'] },
 ] as const;
+
+/** Para escolas: o que a escola ganha, em quatro blocos. Só afirma o que o produto faz hoje. */
+export const ESCOLAS_BLOCOS = [
+  { head: 'Provas e salas de prova', text: 'Cria enunciados à mão ou a partir de uma foto, com questões de escolha múltipla, verdadeiro ou falso e resposta aberta. Abre uma sala de prova para a turma, e os alunos simulam com os enunciados da própria escola.' },
+  { head: 'Correção com revisão do professor', text: 'O motor SchoolOps corrige as respostas e o professor revê antes de fechar a nota. A correção das respostas abertas deixa de ser trabalho de fim de semana.' },
+  { head: 'Pautas e tarefas por trimestre', text: 'O plano do trimestre de cada turma e disciplina gera a pauta, com as componentes P1, P2, MAC e MD. As tarefas que pedem o professor, como validar uma pauta ou corrigir uma resposta aberta, chegam-lhe organizadas.' },
+  { head: 'Turma, materiais e avisos', text: 'Turmas por ano letivo, materiais e avisos da escola à mão dos alunos, e relatórios de desempenho individual e da turma.' },
+] as const;
+
+/** Números que se confirmam no produto: trimestres semeados, componentes da pauta, tipos de questão, escala de notas e perfis. */
+export const ESCOLAS_NUMEROS = [
+  { valor: '3', rotulo: 'trimestres por ano letivo' },
+  { valor: '4', rotulo: 'componentes na pauta: P1, P2, MAC e MD' },
+  { valor: '3', rotulo: 'tipos de questão: escolha múltipla, verdadeiro ou falso e resposta aberta' },
+  { valor: '0 a 20', rotulo: 'escala das notas' },
+  { valor: '3', rotulo: 'perfis: administrador, professor e aluno' },
+] as const;
+
+/** Planos: estrutura sem valores. Não há preços oficiais no projeto, por isso o preço é «sob proposta». */
+export const PLANOS = [
+  { id: 'escola', nome: 'Escola', para: 'Uma instituição', inclui: [true, true, true, false] },
+  { id: 'rede', nome: 'Rede de escolas', para: 'Duas ou mais instituições', inclui: [true, true, true, true] },
+] as const;
+export const PLANOS_LINHAS = [
+  'Provas, salas de prova e correção com revisão do professor',
+  'Pautas e planos por trimestre',
+  'Turma, materiais, avisos e relatórios',
+  'Condições combinadas para o conjunto das escolas',
+] as const;
+
+/** Pedido de proposta: usa o contacto do site quando está definido; sem ele, a página de contacto. */
+export const PROPOSTA_URL = CONTACT_EMAIL
+  ? `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Proposta do Kixi para a nossa escola')}`
+  : '/contact';
 
 export const FAQ = [
   { group: 'Professores', q: 'Como funciona o carregamento de provas e enunciados?', a: 'Carregas o enunciado e a chave (P1, Exame, etc.) diretamente no sistema. A IA processa esses parâmetros para criares salas virtuais, aplicares provas em tempo real e obteres a correção e o lançamento de notas em frações de segundo.' },

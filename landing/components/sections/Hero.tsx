@@ -1,8 +1,9 @@
-import Image from 'next/image';
 import { HERO_SUB, HERO_TITLE, SIGNUP_URL } from '@/lib/content';
 import { Cta } from './CtaLink';
+import { Stage } from './Stage';
 
-/* Foto: Mickael Ange Konan, Pexels (Pexels License). Ver public/img/CREDITOS.md. */
+/* Recorte: aluna com telemóvel, foto de Daniel Banks (Pexels License), fundo removido.
+   Ver public/img/CREDITOS.md. */
 export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
@@ -15,13 +16,14 @@ export function Hero() {
             <Cta href="#escolas" origem="hero" secondary>Para professores e escolas</Cta>
           </div>
         </div>
-        <Image
-          className="photo hero__photo"
-          src="/img/hero-sala-de-aula.webp"
-          width={1600}
-          height={1067}
-          sizes="(min-width: 1280px) 600px, (min-width: 960px) 50vw, 100vw"
-          alt="Dois alunos sentados numa carteira, a escrever e a conversar, com outros colegas atrás numa sala de aula."
+        <Stage
+          shape="arch"
+          className="hero__stage"
+          src="/img/recorte-aluno-telemovel.webp"
+          width={661}
+          height={1100}
+          sizes="(min-width: 960px) 360px, 70vw"
+          alt="Aluna de camisa branca e gravata vermelha, com um telemóvel na mão, a olhar para a câmara."
           priority
         />
       </div>

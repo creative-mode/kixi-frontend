@@ -13,12 +13,12 @@ const PRIMARY = '#1f5a2c';
 const FOREGROUND = '#121c15';
 const MUTED_FOREGROUND = '#617066';
 
-/** Cartão para partilhas: texto à esquerda, fotografia de uma sala de aula à direita.
- *  Foto: Mickael Ange Konan, Pexels (Pexels License), recortada. Ver public/img/CREDITOS.md. */
+/** Cartão para partilhas: texto à esquerda e, à direita, o recorte da aluna sobre o verde da marca.
+ *  Foto: Daniel Banks, Pexels (Pexels License), fundo removido. Ver public/img/CREDITOS.md. */
 export default async function Image() {
   const sans = await readFile(join(process.cwd(), 'assets/og/plus-jakarta-sans-700.ttf'));
-  const foto = await readFile(join(process.cwd(), 'assets/og/foto-sala-de-aula.jpg'));
-  const src = `data:image/jpeg;base64,${foto.toString('base64')}`;
+  const foto = await readFile(join(process.cwd(), 'assets/og/aluno-recorte.png'));
+  const src = `data:image/png;base64,${foto.toString('base64')}`;
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', background: 'white', color: FOREGROUND, fontFamily: 'Jakarta' }}>
@@ -34,8 +34,10 @@ export default async function Image() {
             <div style={{ display: 'flex', fontSize: 28, color: MUTED_FOREGROUND }}>Simulações, correção com explicação e salas de prova.</div>
           </div>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} width={600} height={630} alt="" style={{ width: 600, height: 630, objectFit: 'cover' }} />
+        <div style={{ width: 600, height: 630, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', background: PRIMARY }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} width={379} height={630} alt="" style={{ width: 379, height: 630 }} />
+        </div>
       </div>
     ),
     {

@@ -1,7 +1,7 @@
-import { LOGIN_URL, MANAGER_URL, SIGNUP_URL } from '@/lib/content';
-import { Cta, TrackedLink } from './CtaLink';
+import { LOGIN_URL, SIGNUP_URL } from '@/lib/content';
+import { Cta } from './CtaLink';
 
-/** Chamada final: o aluno cria conta ou entra; o professor e a escola têm a sua porta ao lado. */
+/** Chamada final: o aluno cria conta ou entra. */
 export function Final() {
   return (
     <section className="sec sec--soft final" id="comecar" aria-labelledby="final-title">
@@ -12,9 +12,6 @@ export function Final() {
           <Cta href={SIGNUP_URL} origem="outro">Criar conta de aluno</Cta>
           <Cta href={LOGIN_URL} origem="outro" secondary>Entrar</Cta>
         </div>
-        <p className="final__more">
-          Professor ou escola? <TrackedLink href={MANAGER_URL} origem="outro" className="final__link">Entrar no gestor</TrackedLink>
-        </p>
       </div>
     </section>
   );

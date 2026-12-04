@@ -1368,6 +1368,31 @@ test.describe('CTA de registo da landing (#512)', () => {
   });
 });
 
+/** A secção para escolas (#945): apresentação comercial sem acesso ao gestor e sem preços inventados. */
+test.describe('secção para escolas da landing (#945)', () => {
+  test('pedir proposta, planos sem valores e nenhuma ligação ao gestor', async ({ page }) => {
+    await page.goto('/');
+    const escolas = page.locator('#escolas');
+    await expect(escolas.getByRole('heading', { name: 'Para professores e escolas', level: 2 })).toBeVisible();
+    const proposta = escolas.getByRole('link', { name: 'Pedir proposta' }).first();
+    await expect(proposta).toHaveAttribute('href', /^(\/contact|mailto:)/);
+    const tabela = escolas.getByRole('table', { name: /Escola e Rede de escolas/ });
+    await expect(tabela).toBeVisible();
+    await expect(tabela.getByRole('cell', { name: 'Sob proposta' })).toHaveCount(2);
+    expect(await tabela.innerText(), 'sem valores em moeda').not.toMatch(/\d\s*(Kz|AOA|\$|€)|\b(Kz|AOA)\s*\d/i);
+    const hrefs = await page.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+    expect(hrefs.filter((h) => /manager|gestor/i.test(h)), 'a landing não liga ao gestor').toEqual([]);
+    await expect(page.locator('main, footer').getByText(/gestor/i)).toHaveCount(0);
+  });
+
+  test('em 375 px não há scroll horizontal', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    const folga = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(folga).toBeLessThanOrEqual(0);
+  });
+});
+
 /** Landing sem derreter o telemóvel (#514): o h1 vem no HTML e o scroll não deixa
  *  tarefas longas no fio principal, mesmo com o CPU lento. */
 test.describe('landing sem derreter (#514)', () => {

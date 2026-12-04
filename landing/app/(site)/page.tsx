@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';
 import { Audiences } from '@/components/sections/Audiences';
+import { Escolas } from '@/components/sections/Escolas';
 import { Final } from '@/components/sections/Final';
 import { Footer } from '@/components/sections/Footer';
 import { Header } from '@/components/sections/Header';
@@ -40,6 +41,7 @@ export default function Landing() {
         <Hero />
         <Flow />
         <Audiences />
+        <Escolas />
         <Final />
       </main>
       <Footer />
