@@ -101,6 +101,7 @@ export function resolveIa(db: Store, row: SimulationRow): void {
   if (row.iaEm == null || Date.now() < row.iaEm) return;
   delete row.iaEm;
   if (row.examRoomId != null) return;
+  row.notaAntesDaIa = row.finalScore;
   const answers = db.answers.filter((a) => a.simulationId === row.id);
   for (const answer of answers) {
     if (answer.reviewStatus !== 'PENDING_REVIEW') continue;
@@ -133,6 +134,8 @@ export function setMockPendingReview(simulationId: number, pending: boolean): bo
   if (!pending) {
     const antes = previousReview.get(simulationId);
     if (!antes) return true;
+    const row = db.simulations.find((s) => s.id === simulationId);
+    if (row && row.notaAntesDaIa !== undefined) { row.finalScore = row.notaAntesDaIa; delete row.notaAntesDaIa; }
     const resposta = db.answers.find((a) => a.id === antes.id);
     if (resposta) Object.assign(resposta, withReviewBackup(resposta, antes));
     previousReview.delete(simulationId);
@@ -232,6 +235,8 @@ export type SimulationRow = {
   pendingReviewCountOverride?: number;
   /** O instante (ms) em que a IA acaba de corrigir as abertas de uma simulação livre. Só no mock: no servidor é o motor. */
   iaEm?: number;
+  /** A nota que a simulação tinha antes de a «IA» do mock a mudar, para o e2e a repor. */
+  notaAntesDaIa?: number | null;
 };
 
 export type Store = {
