@@ -1,18 +1,16 @@
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';
 import { Audiences } from '@/components/sections/Audiences';
-import { Faq } from '@/components/sections/Faq';
+import { Final } from '@/components/sections/Final';
 import { Footer } from '@/components/sections/Footer';
 import { Header } from '@/components/sections/Header';
 import { Hero } from '@/components/sections/Hero';
-import { Mission } from '@/components/sections/Mission';
-import { Modules } from '@/components/sections/Modules';
 import { Flow } from '@/components/sections/Flow';
-import { faqPageLd, organizationLd, serviceLd, webPageLd, webSiteLd } from '@/lib/structured-data';
+import { organizationLd, serviceLd, webPageLd, webSiteLd } from '@/lib/structured-data';
 
-const TITLE = 'Kixi · Estuda. Dispara. Domina.';
+const TITLE = 'Kixi · Estuda a prova que vai mesmo sair';
 const DESCRIPTION =
-  'O Kixi transforma cada prova num gémeo digital: simulações, um tutor de IA que conhece cada questão e uma rede de estudo entre escolas. Feito por alunos do ITEL, para alunos.';
+  'Treina com as provas reais da tua escola: simulações com o tempo da prova, correção por IA e um tutor que explica cada questão. Para alunos, professores e escolas de Angola.';
 
 /** #764: reavaliado e mantido dinâmico. A raiz varia com o cookie de sessão (o
  *  proxy redireciona quem tem sessão) e o `Vary: Cookie` que o diria não sobrevive
@@ -34,16 +32,14 @@ export const metadata: Metadata = {
 export default function Landing() {
   return (
     <>
-      <JsonLd nodes={[organizationLd(), webSiteLd(), webPageLd(TITLE, '/', DESCRIPTION), serviceLd(), faqPageLd()]} />
+      <JsonLd nodes={[organizationLd(), webSiteLd(), webPageLd(TITLE, '/', DESCRIPTION), serviceLd()]} />
       <a href="#conteudo" className="skip">Saltar para o conteúdo</a>
       <Header />
       <main id="conteudo" tabIndex={-1}>
         <Hero />
         <Flow />
-        <Modules />
         <Audiences />
-        <Mission />
-        <Faq />
+        <Final />
       </main>
       <Footer />
     </>

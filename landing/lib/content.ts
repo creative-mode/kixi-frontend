@@ -4,6 +4,8 @@
 const APP = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
 export const LOGIN_URL = `${APP}/aluno/entrar`;
 export const SIGNUP_URL = `${APP}/aluno/cadastro`;
+/** O gestor (professores e escolas) vive em /manager, atrás do mesmo gateway. */
+export const MANAGER_URL = '/manager/login';
 
 /** Endereço público da landing, para o canonical, o Open Graph e o sitemap. Entra no build (ARG do Dockerfile); vazio cai no de produção. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://kixi.creativemode.ao').replace(/\/$/, '');
@@ -42,10 +44,8 @@ export const TRUST_LINKS = [
 ] as const;
 
 export const NAV = [
-  { href: '#solucao', label: 'Solução' },
-  { href: '#modulos', label: 'Módulos' },
+  { href: '#solucao', label: 'Como funciona' },
   { href: '#para-quem', label: 'Para quem' },
-  { href: '#perguntas', label: 'Perguntas' },
   // #762: doar deixa de viver só no rodapé. No telemóvel a navegação está escondida,
   // e é o CTA do herói que cumpre o mesmo papel sem espremer o cabeçalho.
   { href: '/doar', label: 'Doar um enunciado' },
@@ -55,12 +55,11 @@ export const NAV = [
 export const HERO_TITLE = 'Estuda a prova que vai mesmo sair.';
 export const HERO_SUB = 'O Kixi junta as provas reais da tua escola, simulações com o tempo da prova e um tutor que explica cada questão.';
 
-/** Do papel à simulação: o percurso de um enunciado no Kixi. Cada passo tem uma ilustração em Flow.tsx. */
+/** Do papel à simulação: o percurso de um enunciado no Kixi, em três passos. */
 export const FLOW = [
-  { id: 'foto', head: 'Fotografa o enunciado.', line: 'Uma foto ou um PDF da prova chega. Folha inteira, com luz e sem tremer.' },
-  { id: 'leitura', head: 'O Kixi separa as perguntas.', line: 'Lê o cabeçalho, as questões, as opções e as cotações. Sem passar nada à mão.' },
-  { id: 'simulacao', head: 'Fazes a prova a contar o tempo.', line: 'Com as regras que o professor definiu. A nota sai no fim, em décimas.' },
-  { id: 'tutor', head: 'O tutor explica cada erro.', line: 'Pergunta-lhe porquê. Ele responde com base na questão, e dá-te outra parecida.' },
+  { id: 'foto', head: 'Fotografa o enunciado.', line: 'Uma foto ou um PDF da prova chega. O Kixi lê as questões, as opções e as cotações.' },
+  { id: 'simulacao', head: 'Faz a simulação com o tempo da prova.', line: 'A nota sai no fim, corrigida pela IA, com as regras que o professor definiu.' },
+  { id: 'tutor', head: 'Aprende com cada erro.', line: 'O tutor explica a questão, sugere outra parecida e mostra-te o que ainda tens de rever.' },
 ] as const;
 
 export const MODULES = [
@@ -72,9 +71,9 @@ export const MODULES = [
 ] as const;
 
 export const AUDIENCES = [
-  { id: 'alunos', title: 'Alunos', line: 'Estuda exatamente o que foi cobrado.', items: ['Simulações reais, com os parâmetros definidos pelo professor.', 'Repositório de anos anteriores, filtrado por tipo de prova e ano letivo.', 'Tutor de IA para os pontos onde tiveste dificuldade.', 'Vê como outras escolas resolveram a mesma prova e compara.'] },
-  { id: 'professores', title: 'Professores', line: 'Menos correção, mais tempo para ensinar.', items: ['Carrega o enunciado e a chave (P1, Exame…) numa foto.', 'Cria salas de prova e aplica avaliações controladas.', 'Notas lançadas em segundos, em frações decimais.', 'Identifica lacunas de aprendizagem antes da próxima aula.'] },
-  { id: 'instituicoes', title: 'Instituições', line: 'Ajuda a escola sem mudar o que já usa.', items: ['Não substitui o sistema de gestão escolar: acrescenta a camada pedagógica.', 'Menos burocracia e um ciclo de aprendizagem mais rápido.', 'Integridade das provas garantida por regras definidas pelo professor.'] },
+  { id: 'alunos', title: 'Alunos', line: 'Estuda o que a tua escola já perguntou.', items: ['Simulações das provas reais, com o tempo da prova e a nota no fim.', 'Um tutor que explica cada questão e te sugere outra parecida.', 'O feed «Para ti», a tua turma e as pautas num só sítio.'] },
+  { id: 'professores', title: 'Professores', line: 'Menos tempo a corrigir, mais a ensinar.', items: ['Cria a prova à mão ou a partir de uma foto.', 'Abre uma sala de prova: a IA corrige e tu revês antes de fechar a nota.', 'Vê o desempenho da turma e o que ficou por aprender.'] },
+  { id: 'instituicoes', title: 'Escolas', line: 'A camada pedagógica, ao lado do que a escola já usa.', items: ['Turmas, trimestres e pautas organizados por ano letivo.', 'Materiais e avisos da escola, à mão de quem estuda.', 'Não substitui o sistema de gestão: junta-se a ele.'] },
 ] as const;
 
 export const FAQ = [

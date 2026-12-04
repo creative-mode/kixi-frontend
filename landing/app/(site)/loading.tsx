@@ -1,6 +1,6 @@
 import { Logo } from '@/components/kixi';
 
-/** Esqueleto da landing: cabeçalho, herói (texto e a questão de prova) e os passos, com o Skeleton do design system. */
+/** Esqueleto da landing: cabeçalho, herói (texto e o Game Boy), com o Skeleton do design system. */
 export default function Loading() {
   return (
     <>
@@ -27,11 +27,8 @@ export default function Loading() {
                 <i className="lp-sk" style={{ width: 188, height: 50 }} /><i className="lp-sk" style={{ width: 148, height: 50 }} />
               </span>
             </div>
-            <i className="lp-sk lp-sk-quiz" />
+            <i className="lp-sk lp-sk-gb" />
           </div>
-        </section>
-        <section className="wrap lp-sk-cols" aria-hidden="true">
-          {[0, 1, 2].map((i) => <i key={i} className="lp-sk" style={{ height: 180, borderRadius: 20 }} />)}
         </section>
       </main>
     </>

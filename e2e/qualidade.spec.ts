@@ -806,15 +806,15 @@ test.describe('404 da landing (#544)', () => {
  *  o risco era o LCD verde do jogo; agora a página usa só os tokens do design system,
  *  e o axe confirma-o em desktop, no telemóvel e com movimento reduzido. */
 test.describe('contraste da landing (#520)', () => {
-  test('axe sem falta de contraste no herói, no percurso e em «para quem»', async ({ page }) => {
+  test('axe sem falta de contraste no herói, nos passos e em «para quem»', async ({ page }) => {
     for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
       await page.goto('/');
       await page.waitForLoadState('networkidle');
       const { violations } = await new AxeBuilder({ page })
         .include('.hero')
-        .include('.flow')
-        .include('.aud')
+        .include('.how')
+        .include('.who')
         .withRules(['color-contrast'])
         .analyze();
       expect(violations.map((v) => v.id), `${viewport.width}px`).toEqual([]);
@@ -1276,6 +1276,41 @@ test.describe('setas e movimento da landing (#513)', () => {
   });
 });
 
+/** O Game Boy do herói (#941): peça interativa mas discreta. Foco por teclado, joga-se com setas
+ *  e espaço, não prende o foco nem a página, e com movimento reduzido não arranca sozinho. */
+test.describe('Game Boy da landing (#941)', () => {
+  const pontos = (page: Page) => page.locator('.gb__game text').first().textContent();
+
+  test('foco por teclado, jogo com setas e sem scroll horizontal em 375 px', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript(() => localStorage.setItem('kixi-consent', 'all'));
+    await page.goto('/');
+    const gb = page.getByRole('group', { name: /Game Boy do Kixi/ });
+    await gb.focus();
+    await expect(gb).toBeFocused();
+    await page.keyboard.down(' ');
+    await expect.poll(() => pontos(page), 'a nave dispara e pontua').not.toBe('0000');
+    await page.keyboard.up(' ');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    await expect(gb, 'o foco sai da consola').not.toBeFocused();
+    const folga = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(folga, 'sem scroll horizontal').toBeLessThanOrEqual(0);
+    await expect(page.locator('.hero').getByRole('link', { name: 'Começar a estudar' })).toBeVisible();
+  });
+
+  test.describe('movimento reduzido', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+    test('o jogo fica parado até alguém carregar em Jogar', async ({ page }) => {
+      await page.goto('/');
+      await page.waitForTimeout(1200);
+      expect(await pontos(page)).toBe('0000');
+      await page.getByRole('button', { name: 'Jogar' }).click();
+      await expect(page.getByRole('button', { name: 'Parar o jogo' })).toBeVisible();
+    });
+  });
+});
+
 /** O CTA de registo da landing (#512): antes o 1.º ecrã só tinha "Entrar" e o
  *  "Começar a estudar" morava ~18 ecrãs abaixo, com a barra de scroll escondida. */
 test.describe('CTA de registo da landing (#512)', () => {
@@ -1321,7 +1356,7 @@ test.describe('CTA de registo da landing (#512)', () => {
     await page.goto('/');
     const cabecalho = page.locator('header.site-header');
     await expect(cabecalho.getByRole('link', { name: 'Criar conta' })).toBeInViewport();
-    const solucao = cabecalho.getByRole('link', { name: 'Solução' });
+    const solucao = cabecalho.getByRole('link', { name: 'Como funciona' });
     await expect(solucao).toBeVisible();
     await expect(solucao).toHaveAttribute('href', '#solucao');
     await expect(page.getByRole('heading', { name: /Estuda a prova que vai mesmo sair/ })).toBeVisible();
@@ -1343,7 +1378,7 @@ test.describe('CTA de registo da landing (#512)', () => {
     });
   });
 
-  test('o clique regista a origem: header, hero e faq', async ({ page }) => {
+  test('o clique regista a origem: header, hero e chamada final', async ({ page }) => {
     // Só se mede com consentimento (#517): sem escolha, `track` devolve `denied`.
     await page.addInitScript(() => localStorage.setItem('kixi-consent', 'all'));
     const eventos = await apanharCta(page);
@@ -1359,11 +1394,11 @@ test.describe('CTA de registo da landing (#512)', () => {
     expect(eventos[1]).toEqual(['event', 'cta_clique', { origem: 'hero', page_location: `${new URL(page.url()).origin}/`, page_referrer: '' }]);
     await page.goBack();
 
-    const faq = page.locator('#perguntas').getByRole('link', { name: 'Começar a estudar' });
-    await faq.scrollIntoViewIfNeeded();
-    await faq.click();
-    await expect.poll(() => eventos.length, 'clique no faq').toBe(3);
-    expect(eventos[2]).toEqual(['event', 'cta_clique', { origem: 'faq', page_location: `${new URL(page.url()).origin}/`, page_referrer: '' }]);
+    const final = page.locator('#comecar').getByRole('link', { name: 'Começar a estudar' });
+    await final.scrollIntoViewIfNeeded();
+    await final.click();
+    await expect.poll(() => eventos.length, 'clique na chamada final').toBe(3);
+    expect(eventos[2]).toEqual(['event', 'cta_clique', { origem: 'outro', page_location: `${new URL(page.url()).origin}/`, page_referrer: '' }]);
   });
 });
 

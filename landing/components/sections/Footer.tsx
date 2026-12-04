@@ -1,6 +1,6 @@
 import { Logo } from '@/components/kixi';
 import { CookieSettings } from '@/components/consent/CookieSettings';
-import { CONTACT_EMAIL, LOGIN_URL, NAV, SIGNUP_URL, TRUST_LINKS } from '@/lib/content';
+import { CONTACT_EMAIL, LOGIN_URL, MANAGER_URL, NAV, SIGNUP_URL, TRUST_LINKS } from '@/lib/content';
 
 export function Footer() {
   return (
@@ -13,6 +13,7 @@ export function Footer() {
           {TRUST_LINKS.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
           <a href={SIGNUP_URL}>Criar conta</a>
           <a href={LOGIN_URL}>Entrar</a>
+          <a href={MANAGER_URL}>Entrar no gestor</a>
           <a href="/privacidade">Privacidade</a>
           <a href="/cookies">Cookies</a>
           <CookieSettings />
