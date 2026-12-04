@@ -23,7 +23,6 @@ export function InicioFeed({
   hasMore,
   error,
   notice,
-  ownPosts = [],
   conversations = {},
 }: {
   myAccountId: number | null;
@@ -34,8 +33,7 @@ export function InicioFeed({
   error?: string | null;
   /** O aviso importante da escola, quando há (discreto, no topo). */
   notice?: React.ReactNode;
-  /** As publicações recentes do próprio aluno (o servidor não as recomenda): vão no topo. */
-  ownPosts?: FeedPost[];
+  /** As conversas das primeiras publicações, já lidas no servidor: o painel abre sem ir à rede. */
   conversations?: Record<number, PostComment[]>;
 }) {
   const me = useMe();
@@ -80,7 +78,7 @@ export function InicioFeed({
         />
       )}
 
-      <RecommendedFeed myAccountId={myAccountId} items={items} authors={authors} hasMore={hasMore} error={error} own={[...optimistic, ...ownPosts.filter((p) => !optimistic.some((o) => o.id === p.id))]} conversations={conversations} />
+      <RecommendedFeed myAccountId={myAccountId} items={items} authors={authors} hasMore={hasMore} error={error} own={optimistic} conversations={conversations} />
 
       {/* No telemóvel a porta para publicar do fundo existe quando o compositor sai do ecrã;
           com rótulo visível para não ser mais um «+» mudo por cima das publicações. */}

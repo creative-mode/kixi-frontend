@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -75,8 +75,30 @@ export function RecommendedFeed({
   const [more, setMore] = useState(hasMore);
   const [moreError, setMoreError] = useState<string | null>(null);
   const [loading, startLoading] = useTransition();
+  // O foco depois de eliminar: o cartão sai com o refresh, por isso o vizinho (ou o compositor, quando era o último)
+  // recebe o foco — só depois de o cartão eliminado já ter saído da lista.
+  const focusAfterDelete = useRef<{ deletedId: number; nextId: number | null } | null>(null);
+  const [removed, setRemoved] = useState<number[]>([]);
 
-  const shown = mergeRecommended(items, extra);
+  const shown = mergeRecommended(items, extra).filter((i) => !(i.post && removed.includes(i.post.id)));
+  const ownShown = own.filter((p) => !removed.includes(p.id) && !shown.some((i) => i.post?.id === p.id));
+
+  useEffect(() => {
+    const pending = focusAfterDelete.current;
+    if (!pending) return;
+    const stillThere = document.querySelector(`[data-post-id="${pending.deletedId}"]`);
+    if (stillThere) return;
+    focusAfterDelete.current = null;
+    const card = pending.nextId != null ? document.querySelector<HTMLElement>(`[data-post-id="${pending.nextId}"]`) : null;
+    const target = card?.querySelector<HTMLElement>('button[aria-label^="Comentar"]') ?? card;
+    if (target) { target.focus(); return; }
+    const composers = Array.from(document.querySelectorAll<HTMLElement>('[data-feed-composer]'));
+    (composers.find((el) => el.getClientRects().length > 0) ?? document.getElementById('conteudo'))?.focus();
+  });
+  const onDeleted = (nextId: number | null, deletedId: number) => {
+    focusAfterDelete.current = { deletedId, nextId };
+    setRemoved((list) => [...list, deletedId]);
+  };
 
   const loadMore = () => {
     if (loading || !more) return;
@@ -100,7 +122,7 @@ export function RecommendedFeed({
   if (error) {
     return <Alert variant="destructive">{error}</Alert>;
   }
-  if (shown.length === 0 && own.length === 0) {
+  if (shown.length === 0 && ownShown.length === 0) {
     return (
       <EmptyState
         title="Ainda não há sugestões para ti"
@@ -112,14 +134,16 @@ export function RecommendedFeed({
   return (
     <>
       <section aria-label="Para ti" className="flex flex-col md:rounded-[20px] md:border md:border-[#e9ebe7] md:bg-white md:px-6 md:py-1">
-        {own.map((post) => (
-          <PostCard key={`own-${post.id}`} post={post} initialComments={conversations[post.id]} myClassId={me?.currentClass?.id ?? null} myAccountId={myAccountId} myName={fullName(me)} myPhoto={photoUrl(me)} />
+        {ownShown.map((post) => (
+          <PostCard key={`own-${post.id}`} post={post} onDeleted={onDeleted} initialComments={conversations[post.id]} myClassId={me?.currentClass?.id ?? null} myAccountId={myAccountId} myName={fullName(me)} myPhoto={photoUrl(me)} />
         ))}
         {shown.map((item) =>
           item.kind === 'post' ? (
             <PostCard
               key={itemKey(item)}
               post={item.post}
+              initialComments={conversations[item.post.id]}
+              onDeleted={onDeleted}
               author={moreAuthors[item.post.authorAccountId] ?? authors[item.post.authorAccountId]}
               myClassId={me?.currentClass?.id ?? null}
               myAccountId={myAccountId}

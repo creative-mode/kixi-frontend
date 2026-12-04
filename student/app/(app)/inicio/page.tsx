@@ -4,7 +4,8 @@ import { getProfile } from '@/lib/me';
 import { getFeed, loadAuthors } from '@/lib/feed';
 import { loadFirstConversations } from '@/lib/comments';
 import { FEED_PAGE_SIZE } from '@/lib/feed-pagination';
-import { getRecommended } from '@/lib/recommended';
+import { getRecommended, type RecommendedItem } from '@/lib/recommended';
+import { mixFeeds } from '@/lib/recommended-rules';
 import { InicioFeed } from './inicio-feed';
 import { AvisoDestaque } from '@/components/aviso-destaque';
 import { getMyNotices } from '@/lib/notices';
@@ -41,14 +42,19 @@ export default async function InicioPage() {
   // Um só feed: o «Para ti» mistura as publicações da turma, as de outros alunos e enunciados sugeridos.
   const recommended = await getRecommended(1);
   const items = recommended.ok ? recommended.data.items : [];
-  // O servidor nunca recomenda as publicações do próprio aluno: as mais recentes dele (da turma) vão no topo, para
-  // quem publica ver a sua publicação no início, e ficam fora do resto para não repetir.
+  // O servidor nunca recomenda as publicações do próprio aluno e não garante as mais recentes da turma: a primeira
+  // página do feed da turma junta-se ao «Para ti» (as do aluno no topo, as dos colegas intercaladas).
   const classFeed = classId ? await getFeed(classId, 1, FEED_PAGE_SIZE) : null;
-  const own = classFeed?.ok ? classFeed.data.filter((p) => p.authorAccountId === me.accountId) : [];
+  const classPosts = classFeed?.ok ? classFeed.data : [];
   const [authors, conversations] = await Promise.all([
-    loadAuthors(items.flatMap((i) => (i.post ? [i.post] : [])), me.accountId),
-    loadFirstConversations(own),
+    loadAuthors([...items.flatMap((i) => (i.post ? [i.post] : [])), ...classPosts], me.accountId),
+    loadFirstConversations(classPosts),
   ]);
+  const mixed = mixFeeds(
+    items,
+    classPosts.map((post): RecommendedItem => ({ kind: 'post', reason: '', canComment: true, post, statement: null })),
+    me.accountId,
+  );
 
   return (
     <>
@@ -57,9 +63,8 @@ export default async function InicioPage() {
       <InicioFeed
         myAccountId={me.accountId}
         classId={classId}
-        items={items}
+        items={mixed}
         authors={authors}
-        ownPosts={own}
         conversations={conversations}
         hasMore={recommended.ok ? recommended.data.hasMore : false}
         error={recommended.ok ? null : 'Não foi possível carregar as sugestões. Verifica a ligação e tenta de novo.'}
