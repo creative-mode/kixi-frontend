@@ -13,11 +13,11 @@ export default async function PautasPage() {
     <Page>
       <PautasTracker />
       <Column>
-        <PageHeader title="As minhas pautas" description="As tuas notas de cada trimestre, depois de a escola fechar a pauta." />
+        <PageHeader title="As minhas pautas" />
         {!result.ok ? (
           <ErrorState title="Não foi possível carregar as pautas" message={result.message} />
         ) : result.data.length === 0 ? (
-          <EmptyState title="Ainda não há pautas fechadas" message="Quando a escola fechar a pauta de um trimestre, as tuas notas aparecem aqui." />
+          <EmptyState title="Ainda não há pautas fechadas" message="As notas aparecem aqui quando a escola fechar a pauta do trimestre." />
         ) : (
           <PautasView sheets={result.data} />
         )}

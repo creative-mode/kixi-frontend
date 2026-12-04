@@ -38,12 +38,12 @@ export function PautasView({ sheets }: { sheets: MyTermSheet[] }) {
               <caption className="sr-only">As minhas notas do {termLabel(g.termNumber)}, {schoolYearLabel(g.schoolYear)}</caption>
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
-                  <th scope="col" className="px-4 py-2 font-medium">Disciplina</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">MAC</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">P1</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">P2</th>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">MT</th>
-                  <th scope="col" className="px-4 py-2 font-medium">Estado</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Disciplina</th>
+                  <th scope="col" className="px-1.5 py-2 text-right font-medium">MAC</th>
+                  <th scope="col" className="px-1.5 py-2 text-right font-medium">P1</th>
+                  <th scope="col" className="px-1.5 py-2 text-right font-medium">P2</th>
+                  <th scope="col" className="px-1.5 py-2 text-right font-medium">MT</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Estado</th>
                 </tr>
               </thead>
               <tbody>
@@ -51,12 +51,12 @@ export function PautasView({ sheets }: { sheets: MyTermSheet[] }) {
                   const negative = isNegative(s.row.mt);
                   return (
                     <tr key={s.sheetId} className="border-t">
-                      <th scope="row" className="px-4 py-2.5 text-left font-medium">{subjectLabel(s)}</th>
-                      <td className="px-2 py-2.5 text-right tabular-nums"><Grade value={s.row.mac} dispensed={isDispensed(s.row, 'MAC')} /></td>
-                      <td className="px-2 py-2.5 text-right tabular-nums"><Grade value={s.row.p1} dispensed={isDispensed(s.row, 'P1')} /></td>
-                      <td className="px-2 py-2.5 text-right tabular-nums"><Grade value={s.row.p2} dispensed={isDispensed(s.row, 'P2')} /></td>
-                      <td className={`px-2 py-2.5 text-right tabular-nums ${negative ? 'underline decoration-destructive decoration-2 underline-offset-4' : ''}`}><Grade value={s.row.mt} strong />{mtRuleNote(s.row) ? <span className="block text-xs font-normal text-muted-foreground" data-testid="pautas-mt-regra">{mtRuleNote(s.row)}</span> : null}</td>
-                      <td className="px-4 py-2.5">
+                      <th scope="row" className="px-3 py-2.5 text-left font-medium">{subjectLabel(s)}</th>
+                      <td className="px-1.5 py-2.5 text-right tabular-nums"><Grade value={s.row.mac} dispensed={isDispensed(s.row, 'MAC')} /></td>
+                      <td className="px-1.5 py-2.5 text-right tabular-nums"><Grade value={s.row.p1} dispensed={isDispensed(s.row, 'P1')} /></td>
+                      <td className="px-1.5 py-2.5 text-right tabular-nums"><Grade value={s.row.p2} dispensed={isDispensed(s.row, 'P2')} /></td>
+                      <td className={`px-1.5 py-2.5 text-right tabular-nums ${negative ? 'underline decoration-destructive decoration-2 underline-offset-4' : ''}`}><Grade value={s.row.mt} strong />{mtRuleNote(s.row) ? <span className="block text-xs font-normal text-muted-foreground" data-testid="pautas-mt-regra">{mtRuleNote(s.row)}</span> : null}</td>
+                      <td className="px-3 py-2.5">
                         <Badge variant={VARIANT[s.row.status]}>
                           {negative ? <TriangleAlert aria-hidden className="size-3" /> : null}
                           {STATUS_LABEL[s.row.status]}

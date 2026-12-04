@@ -9,7 +9,7 @@ const megafone = (
 
 /**
  * O aviso importante da escola, no topo do Início: uma linha, o título e quem o emitiu, sem corpo nem botões.
- * Só aparece um (o mais recente por ler); os outros ficam em `/avisos`. Sem aviso importante por ler não ocupa espaço.
+ * Só aparece um (o mais recente por ler); os outros ficam nas Notificações. Sem aviso importante por ler não ocupa espaço.
  */
 export function AvisoDestaque({ items }: { items: readonly Notice[] }) {
   const notice = highlightedNotice(items);
@@ -17,7 +17,7 @@ export function AvisoDestaque({ items }: { items: readonly Notice[] }) {
   const more = moreUnreadImportant(items, notice);
   return (
     <Link
-      href="/avisos"
+      href="/notificacoes?aba=avisos"
       data-testid="aviso-destaque"
       className="flex items-center gap-3 rounded-xl border border-border bg-warning-soft px-3.5 py-3 text-foreground no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
