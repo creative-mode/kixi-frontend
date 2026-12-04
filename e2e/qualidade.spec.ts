@@ -368,7 +368,7 @@ test.describe('aviso de correção (#793)', () => {
       const falhada = page.getByRole('listitem').filter({ hasText: 'Prova entregue' });
       // O badge e o texto dizem o mesmo que `/provas`: a correção falhou, não é uma espera (#820).
       await expect(falhada).toContainText('Correção falhou');
-      await expect(falhada).toContainText('a correção falhou, fala com o professor');
+      await expect(falhada).toContainText('a correção falhou, abre o resultado e tenta de novo');
       await expect(falhada).not.toContainText('a nota chega pelo sino');
       await page.goto('/aluno/inicio');
       await expect(page.getByTestId('provas-correcao-nova-desktop')).toHaveCount(0);

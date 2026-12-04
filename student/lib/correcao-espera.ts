@@ -48,7 +48,7 @@ export function faseDaEspera(decorridoMs: number): FaseDaEspera {
     id: 'demora',
     titulo: 'Ainda estamos a corrigir, com calma',
     mensagem: 'Corrigir bem leva tempo, e isso é normal: a tua prova está guardada e o resultado aparece assim que estiver pronto.',
-    conselho: t >= SEM_SAIDA_MS ? 'Se quiseres, fecha este ecrã e volta mais tarde: o resultado fica nas tuas provas. Se demorar muito, fala com o teu professor.' : null,
+    conselho: t >= SEM_SAIDA_MS ? 'Se quiseres, fecha este ecrã e volta mais tarde: o resultado fica nas tuas provas.' : null,
     intervaloMs: t >= SEM_SAIDA_MS ? 30 * SEGUNDO : 15 * SEGUNDO,
   };
 }

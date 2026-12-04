@@ -97,8 +97,9 @@ export function isObjective(question: MockQuestion): boolean {
   return question.options.length > 0;
 }
 
-/** All or nothing, and an open answer stays for the teacher: no options means
- *  PENDING_REVIEW with no score and no verdict, until PATCH .../grade. */
+/** All or nothing, and an open answer stays pending: no options means PENDING_REVIEW with no
+ *  score and no verdict. In a room exam the teacher reviews it (PATCH .../grade); in a free
+ *  simulation the AI grades it (PUT .../ai-grade), final, with no teacher. */
 export function gradeAnswer(answer: MockAnswer, question: MockQuestion): MockAnswer {
   if (!isObjective(question)) {
     return { ...answer, scoreObtained: null, isCorrect: null, reviewStatus: 'PENDING_REVIEW' };
@@ -135,7 +136,7 @@ export function openAnswerOf(answers: readonly MockAnswer[], questions: readonly
 }
 
 /** O que a resposta tinha antes de ir a aguardar correção. */
-export type ReviewBackup = Pick<MockAnswer, 'id' | 'reviewStatus' | 'scoreObtained' | 'isCorrect'>;
+export type ReviewBackup = Pick<MockAnswer, 'id' | 'reviewStatus' | 'scoreObtained' | 'isCorrect' | 'aiFeedback' | 'aiLevel'>;
 
 export function backupOf(answer: MockAnswer): ReviewBackup {
   return {
@@ -143,6 +144,8 @@ export function backupOf(answer: MockAnswer): ReviewBackup {
     reviewStatus: answer.reviewStatus,
     scoreObtained: answer.scoreObtained,
     isCorrect: answer.isCorrect,
+    aiFeedback: answer.aiFeedback,
+    aiLevel: answer.aiLevel,
   };
 }
 
@@ -153,12 +156,16 @@ export function withPendingReview(answer: MockAnswer): MockAnswer {
 
 /** Repor o que o backup guardou (o teste não pode deixar o próximo com o seed trocado). */
 export function withReviewBackup(answer: MockAnswer, backup: ReviewBackup): MockAnswer {
-  return {
+  const reposta: MockAnswer = {
     ...answer,
     reviewStatus: backup.reviewStatus,
     scoreObtained: backup.scoreObtained,
     isCorrect: backup.isCorrect,
   };
+  // A observação e o nível da IA (a «IA» do mock pode tê-los posto) voltam ao que eram, incluindo a ausência.
+  if (backup.aiFeedback === undefined) delete reposta.aiFeedback; else reposta.aiFeedback = backup.aiFeedback;
+  if (backup.aiLevel === undefined) delete reposta.aiLevel; else reposta.aiLevel = backup.aiLevel;
+  return reposta;
 }
 
 /**

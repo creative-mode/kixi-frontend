@@ -211,3 +211,10 @@ test('aguardar correção tira a nota e o veredicto, e o backup repõe-nos', () 
   assert.equal(pendente.answerText, 'texto');
   assert.deepEqual(withReviewBackup(pendente, antes), aberta);
 });
+
+test('o backup repõe também a observação e o nível da IA, incluindo a ausência deles', () => {
+  const aberta = { id: 1, simulationId: 1, questionId: 1, selectedOptionId: null, answerText: 'x', scoreObtained: null, isCorrect: null, reviewStatus: 'PENDING_REVIEW' as const, answeredAt: null };
+  const antes = backupOf(aberta);
+  const corrigida = { ...aberta, reviewStatus: 'AI_GRADED' as const, scoreObtained: 2, isCorrect: true, aiFeedback: 'ok', aiLevel: 'PARCIAL' };
+  assert.deepEqual(withReviewBackup(corrigida, antes), aberta);
+});

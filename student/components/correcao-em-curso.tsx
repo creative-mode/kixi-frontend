@@ -3,122 +3,112 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Bell, Check, Clock } from 'lucide-react';
+import { AlertTriangle, Calculator, Check, GraduationCap, PenLine, ScanText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
 import { BASE_PATH } from '@/lib/base-path';
 import { tentarCorrecaoDeNovo } from '@/lib/correcao-actions';
-import { previsaoEmTexto, progressoEmTexto, situacaoDaEspera } from '@/lib/correcao-previsao';
-import { faseDaEspera, passosDaEspera, SEM_SAIDA_MS } from '@/lib/correcao-espera';
+import { etapaDaCorrecao, ETAPAS_DA_CORRECAO, progressoDaCorrecao, TRANSICAO_MS } from '@/lib/correcao-etapas';
+import { faseDaEspera } from '@/lib/correcao-espera';
 import { passoDepoisDaLeitura } from '@/lib/correcao-polling';
-import { formatScore } from '@/lib/result-rules';
-import { previsaoValida, progressoValido, type MotivoDaFalha, type ProgressoDoMotor } from '@/lib/schoolops/correcao-rules';
+import { progressoValido, type ProgressoDoMotor } from '@/lib/schoolops/correcao-rules';
+
+/** De quanto em quanto tempo uma prova de sala, à espera do professor, volta a ler o resultado (só com o ecrã à vista). */
+const INTERVALO_PROFESSOR_MS = 20_000;
+
+/** O raio do anel e o seu perímetro, para o traço (`stroke-dasharray`) andar de 0 a 100 %. */
+const RAIO = 54;
+const PERIMETRO = 2 * Math.PI * RAIO;
+
+const ICONES = { ler: ScanText, corrigir: PenLine, calcular: Calculator } as const;
+
+export type ModoDaEspera = 'ia' | 'professor' | 'falha';
 
 /**
- * A prova entregue ainda está a ser corrigida (kixi#542). Não há erro nem desistência: o ecrã tranquiliza, mostra em que
- * ponto está (entregue, a corrigir, resultado) e diz que o aluno pode sair; o resultado aparece nas provas assim que
- * estiver pronto. Enquanto o ecrã está à vista volta a ler o estado da correção, cada vez mais devagar, e pára quando está escondido.
+ * O ecrã de espera pela correção: uma só animação e uma frase.
  *
- * `desdeMs`: o tempo que já passou quando o ecrã abre (uma correção que o motor atrasou abre já na fase calma e longa).
+ * - `ia` (uma simulação): o anel avança por etapas, «a ler as respostas», «a corrigir», «a calcular a nota». O resultado é
+ *   final, sem professor. Se o motor diz o progresso das abertas usa-se esse; senão o anel anda por tempo e nunca chega
+ *   ao fim antes de a correção terminar (assintótico). Quando a correção termina o anel fecha e o resultado entra.
+ * - `professor` (uma prova de sala): sem progresso, porque ninguém o sabe. O anel gira de forma indeterminada e diz que o
+ *   professor está a rever.
+ * - `falha` (uma simulação em que a IA falhou): estado de erro com «Tentar de novo», nunca «fala com o professor».
  *
- * `correcaoId`: quando presente, a espera lê o estado pela rota leve `/api/correcao/status/{id}` em vez de
- * `router.refresh()` (uma chamada de rede por leitura, resposta em menos de 1 s — #794).
- *
- * Nunca deixa o aluno sem saída (#787): passados 10 minutos, ou logo que o motor recusa o pedido ou a correção fica com um
- * incidente (`falha`), o ecrã mostra a nota das questões fechadas como provisória, diz que as abertas ficam por corrigir
- * e oferece «Tentar de novo», que volta a pedir a correção.
- *
- * Em qualquer momento da espera o aluno vê o que já está feito e uma previsão (#792): a nota das objetivas, como parcial,
- * as respostas abertas já corrigidas e quanto falta. `progresso` e `previsaoSegundos` vêm do motor; sem eles estima-se
- * pelo número de abertas da prova (`abertas`).
+ * O ecrã continua a ler o estado enquanto está à vista (rota leve `/api/correcao/status/{id}` quando há `correcaoId`, #794,
+ * ou `router.refresh()`), e pára quando está escondido. Com «reduzir movimento» o anel não anima: mostra a etapa e o valor.
  */
 export function CorrecaoEmCurso({
+  modo,
   desdeMs = 0,
   simulationId,
   correcaoId,
-  provisoria = null,
-  falha,
-  abertas = 0,
   progresso,
-  previsaoSegundos,
 }: {
+  modo: ModoDaEspera;
   desdeMs?: number;
   simulationId: number;
   correcaoId?: string | null;
-  provisoria?: { pontos: number; maximo: number } | null;
-  falha?: MotivoDaFalha;
-  abertas?: number;
   progresso?: ProgressoDoMotor;
-  previsaoSegundos?: number;
 }) {
   const router = useRouter();
   const inicio = useRef(Date.now() - desdeMs);
   const [decorrido, setDecorrido] = useState(desdeMs);
-  const [erroPoll, setErroPoll] = useState<string | null>(null);
-  // O que a leitura leve trouxe do motor (#792): sobrepõe-se ao que a página trouxe ao abrir, para a barra andar sem recarregar.
-  const [lido, setLido] = useState<{ progresso?: ProgressoDoMotor; previsaoSegundos?: number } | null>(null);
+  const [lido, setLido] = useState<ProgressoDoMotor | undefined>(undefined);
+  const [concluida, setConcluida] = useState(false);
+  // Nunca recua: uma leitura mais baixa do motor não faz o anel voltar atrás.
+  const maximo = useRef(0);
 
-  // Polling do estado da correção: rota leve quando há correcaoId (#794), router.refresh() como fallback.
+  // A animação do anel: um relógio curto, só enquanto se corrige pela IA.
   useEffect(() => {
-    if (falha) return; // o motor já disse que não corrige: não há nada para ler; a saída é «Tentar de novo»
+    if (modo !== 'ia' || concluida) return;
+    const id = setInterval(() => setDecorrido(Date.now() - inicio.current), 400);
+    return () => clearInterval(id);
+  }, [modo, concluida]);
+
+  // O polling do estado da correção.
+  useEffect(() => {
+    if (modo === 'falha') return; // não há nada para ler; a saída é «Tentar de novo»
     let timer: ReturnType<typeof setTimeout> | undefined;
     let parado = false;
-    let terminou = false;
     const controller = new AbortController();
+
+    const entrar = (corrigida: boolean) => {
+      // Uma recarga só: para o ciclo e ignora uma leitura que ainda esteja em voo.
+      parado = true;
+      clearTimeout(timer);
+      if (!corrigida) return router.refresh();
+      setConcluida(true);
+      timer = setTimeout(() => router.refresh(), TRANSICAO_MS);
+    };
 
     const consultar = async () => {
       if (parado) return;
-      if (correcaoId) {
+      if (modo === 'ia' && correcaoId) {
         try {
           // BASE_PATH: a app serve em /aluno; um fetch do browser não o recebe de graça.
           const res = await fetch(
             `${BASE_PATH}/api/correcao/status/${encodeURIComponent(correcaoId)}?simulationId=${simulationId}`,
             { cache: 'no-store', signal: controller.signal },
           );
-          if (res.ok) {
-            const data = (await res.json()) as { kind: string; progresso?: ProgressoDoMotor | null; previsaoSegundos?: number | null };
-            setErroPoll(null);
-            if (data.kind === 'a-corrigir') setLido({ progresso: progressoValido(data.progresso) ?? undefined, previsaoSegundos: previsaoValida(data.previsaoSegundos) ?? undefined });
-            // Se a correção terminou (corrigida, incompleta ou falhou), recarrega a página
-            // uma vez para mostrar o resultado; enquanto "a-corrigir" continua a ler.
-            if (passoDepoisDaLeitura(data.kind) === 'terminar') {
-              // Uma recarga só: para o ciclo e ignora uma leitura que ainda esteja em voo.
-              if (terminou) return;
-              terminou = true;
-              parado = true;
-              clearTimeout(timer);
-              router.refresh();
-              return;
-            }
-          } else if (res.status === 404 || res.status === 403) {
-            // 404/403: a correção não é nossa ou já não existe; não insistir.
-            setErroPoll('Não foi possível confirmar o estado da correção.');
-            return;
-          } else {
-            // 5xx/503: motor ou backend em baixo; continua a tentar.
-            setErroPoll('O servidor está a demorar a responder.');
-          }
-        } catch (e) {
-          if ((e as Error).name === 'AbortError') return;
-          setErroPoll('Sem ligação ao servidor.');
+          if (!res.ok) return; // 404/403/5xx: o anel continua e volta a ler; nada de alarmes
+          const data = (await res.json()) as { kind: string; progresso?: ProgressoDoMotor | null };
+          if (data.kind === 'a-corrigir') setLido(progressoValido(data.progresso) ?? undefined);
+          if (passoDepoisDaLeitura(data.kind) === 'terminar' && !parado) entrar(data.kind === 'corrigida');
+        } catch {
+          /* sem ligação: tenta na próxima */
         }
       } else {
-        // Sem correcaoId (ex.: ecrã aberto antes da entrega): recorre ao router.refresh() da página inteira.
+        // Sem correcaoId (ou à espera do professor): a página inteira volta a ler o resultado.
         router.refresh();
       }
     };
 
+    const intervalo = () => (modo === 'professor' ? INTERVALO_PROFESSOR_MS : faseDaEspera(Date.now() - inicio.current).intervaloMs);
     const passo = () => {
       if (parado) return;
-      const agora = Date.now() - inicio.current;
-      setDecorrido(agora);
-      if (!document.hidden) {
-        consultar();
-      }
-      timer = setTimeout(passo, faseDaEspera(agora).intervaloMs);
+      if (!document.hidden) void consultar();
+      timer = setTimeout(passo, intervalo());
     };
-
     const aoVoltar = () => {
       if (!document.hidden && !parado) {
         clearTimeout(timer);
@@ -126,9 +116,8 @@ export function CorrecaoEmCurso({
       }
     };
 
-    // Consulta inicial imediata
-    consultar();
-    timer = setTimeout(passo, faseDaEspera(Date.now() - inicio.current).intervaloMs);
+    if (modo === 'ia' && correcaoId) void consultar(); // leitura inicial imediata; sem id a página acabou de ler
+    timer = setTimeout(passo, intervalo());
     document.addEventListener('visibilitychange', aoVoltar);
     return () => {
       parado = true;
@@ -136,165 +125,115 @@ export function CorrecaoEmCurso({
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', aoVoltar);
     };
-  }, [router, falha, correcaoId, simulationId]);
+  }, [router, modo, correcaoId, simulationId]);
 
-  const fase = faseDaEspera(decorrido);
-  const passos = passosDaEspera();
-  const semSaida = decorrido >= SEM_SAIDA_MS;
-  const situacao = situacaoDaEspera({
-    progresso: lido ? lido.progresso : progresso,
-    previsaoSegundos: lido ? lido.previsaoSegundos : previsaoSegundos,
-    abertas,
-    decorridoMs: decorrido,
-  });
+  if (modo === 'falha') return <Falha simulationId={simulationId} />;
 
-  if (falha) {
-    return (
-      <div role="status" data-testid="correcao-falhou" data-motivo={falha} className="grid justify-items-center gap-5 px-2 py-4 text-center">
-        <span className="grid size-14 place-items-center rounded-full bg-warning/15 text-warning" aria-hidden>
-          <AlertTriangle className="size-7" />
-        </span>
-        <div className="grid max-w-md gap-2">
-          <h2 className="text-lg font-bold leading-snug">Não conseguimos corrigir a tua prova agora</h2>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            A tua prova está guardada, só a correção automática não terminou. Podes tentar de novo daqui a pouco; se continuar assim, fala com o teu professor.
-          </p>
-        </div>
-        <Saida simulationId={simulationId} provisoria={provisoria} />
-      </div>
-    );
-  }
+  const valor = concluida ? 1 : progressoDaCorrecao({ decorridoMs: decorrido, progresso: lido ?? progresso });
+  maximo.current = Math.max(maximo.current, valor);
+  const etapa = etapaDaCorrecao(concluida ? 1 : maximo.current);
+  const professor = modo === 'professor';
+  const Icone = professor ? GraduationCap : ICONES[etapa.id];
+  const frase = professor ? 'O professor está a rever.' : concluida ? 'Pronto.' : etapa.frase;
 
   return (
-    <div role="status" aria-live="polite" data-testid="correcao-em-curso" data-fase={fase.id} className="grid justify-items-center gap-5 px-2 py-4 text-center">
-      <span className="grid size-14 place-items-center rounded-full bg-primary/10 text-primary motion-safe:animate-pulse" aria-hidden>
-        <Clock className="size-7" />
-      </span>
-
-      <div className="grid max-w-md gap-2">
-        <h2 className="text-lg font-bold leading-snug">{fase.titulo}</h2>
-        {/* Com a nota parcial ou o progresso à vista, a frase de cada fase só repete o que o ecrã já mostra. */}
-        {situacao || provisoria ? null : <p className="text-sm leading-relaxed text-muted-foreground">{fase.mensagem}</p>}
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid={professor ? 'espera-professor' : 'correcao-em-curso'}
+      data-modo={modo}
+      data-etapa={professor ? undefined : concluida ? 'pronto' : etapa.id}
+      className="grid min-h-[min(70dvh,34rem)] content-center justify-items-center gap-7 px-4 py-10 text-center"
+    >
+      <div className="relative size-44">
+        <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
+          <circle cx="60" cy="60" r={RAIO} fill="none" strokeWidth="8" style={{ stroke: 'var(--border)' }} />
+          {professor ? (
+            // Indeterminado: um arco que gira. Sem progresso inventado.
+            <g className="espera-giro" style={{ transformOrigin: '60px 60px' }}>
+              <circle cx="60" cy="60" r={RAIO} fill="none" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${PERIMETRO * 0.22} ${PERIMETRO}`} style={{ stroke: 'var(--primary)' }} />
+            </g>
+          ) : (
+            <circle
+              cx="60"
+              cy="60"
+              r={RAIO}
+              fill="none"
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeDasharray={PERIMETRO}
+              strokeDashoffset={PERIMETRO * (1 - Math.min(1, Math.max(0.02, maximo.current)))}
+              style={{ stroke: concluida ? 'var(--success)' : 'var(--primary)', transition: 'stroke-dashoffset .9s cubic-bezier(.22,.8,.3,1), stroke .3s' }}
+            />
+          )}
+        </svg>
+        {!professor && !concluida ? <span aria-hidden className="espera-pulso absolute inset-3 rounded-full" /> : null}
+        <span key={concluida ? 'pronto' : professor ? 'professor' : etapa.id} aria-hidden className="espera-troca absolute inset-0 grid place-items-center text-primary">
+          {concluida ? <Check className="size-12 text-success" strokeWidth={2.5} /> : <Icone className="size-12" strokeWidth={1.75} />}
+        </span>
       </div>
 
-      {provisoria ? (
-        <section
-          aria-label="Nota das questões objetivas"
-          data-testid="nota-parcial"
-          className="flex w-full max-w-md items-baseline justify-between gap-3 rounded-xl border border-border bg-secondary/70 px-4 py-3 text-left"
-        >
-          <h3 className="text-sm font-semibold">
-            Objetivas <span className="font-normal text-muted-foreground">· nota parcial</span>
-          </h3>
-          <p className="shrink-0 tabular-nums">
-            <span className="text-2xl font-bold">{formatScore(provisoria.pontos)}</span>{' '}
-            <span className="text-sm text-muted-foreground">de {formatScore(provisoria.maximo)} valores</span>
-          </p>
-        </section>
-      ) : null}
-
-      {situacao ? (
-        <section aria-label="Respostas abertas" data-testid="progresso-abertas" data-origem={situacao.origem ?? 'sem-previsao'} className="grid w-full max-w-md gap-2 text-left">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-sm font-semibold">Respostas abertas</h3>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              <b className="text-foreground">{situacao.corrigidas} de {situacao.total}</b> corrigidas
-            </p>
-          </div>
-          <Progress value={situacao.percentagem} aria-label={progressoEmTexto(situacao.corrigidas, situacao.total)} />
-          <p data-testid="previsao" className="text-sm text-muted-foreground">
-            {previsaoEmTexto(situacao.previsaoSegundos) ?? 'Estamos quase a acabar.'}
-          </p>
-        </section>
-      ) : null}
-
-      {!situacao && !provisoria ? (
-        <ol className="flex w-full max-w-sm items-start justify-between gap-2" aria-label="Em que ponto está a correção">
-          {passos.map((p) => (
-            <li key={p.id} aria-current={p.estado === 'atual' ? 'step' : undefined} className="grid flex-1 justify-items-center gap-1.5">
-              <span
-                className={
-                  'grid size-8 place-items-center rounded-full border text-xs font-bold ' +
-                  (p.estado === 'feito'
-                    ? 'border-success bg-success text-white'
-                    : p.estado === 'atual'
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border text-muted-foreground')
-                }
+      <div className="grid justify-items-center gap-3">
+        <p key={frase} className="espera-troca text-xl font-bold leading-snug tracking-tight">{frase}</p>
+        {professor ? null : (
+          <ol className="flex items-center gap-1.5" aria-label="Etapas da correção">
+            {ETAPAS_DA_CORRECAO.map((e, i) => (
+              <li
+                key={e.id}
+                aria-current={!concluida && e.id === etapa.id ? 'step' : undefined}
+                className={'h-1.5 rounded-full transition-all duration-500 ' + (concluida || i < ETAPAS_DA_CORRECAO.indexOf(etapa) ? 'w-6 bg-primary' : e.id === etapa.id ? 'w-9 bg-primary' : 'w-6 bg-border')}
               >
-                {p.estado === 'feito' ? <Check className="size-4" aria-hidden /> : p.estado === 'atual' ? <Spinner className="size-4" /> : null}
-              </span>
-              <span className={'text-xs ' + (p.estado === 'seguinte' ? 'text-muted-foreground' : 'font-semibold')}>
-                {p.rotulo}
-                <span className="sr-only">{p.estado === 'feito' ? ': feito' : p.estado === 'atual' ? ': agora' : ': a seguir'}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : null}
+                <span className="sr-only">{e.frase}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
 
-      <p className="flex max-w-md items-center gap-2 text-left text-sm text-muted-foreground">
-        <Bell className="size-4 shrink-0 text-primary" aria-hidden />
-        <span>
-          <b className="text-foreground">Podes sair deste ecrã.</b> Avisamos-te quando a nota estiver pronta.
-        </span>
-      </p>
-
-      {fase.conselho ? <p className="max-w-md text-sm text-muted-foreground">{fase.conselho}</p> : null}
-
-      {erroPoll ? (
-        <p role="status" className="max-w-md rounded-lg bg-warning/10 px-4 py-2 text-sm text-warning">
-          {erroPoll}
-        </p>
-      ) : null}
-
-      {semSaida ? (
-        <Saida simulationId={simulationId} provisoria={provisoria} />
-      ) : (
-        <Button asChild variant="outline">
-          <Link href="/provas">Ver as minhas provas</Link>
-        </Button>
-      )}
+      <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+        <Link href="/provas">Voltar às provas</Link>
+      </Button>
     </div>
   );
 }
 
-/** A saída do aluno: a nota das questões fechadas como provisória, a nova tentativa e o regresso às provas. */
-function Saida({ simulationId, provisoria }: { simulationId: number; provisoria: { pontos: number; maximo: number } | null }) {
+/** A IA não conseguiu corrigir a simulação: a nota não existe, tenta-se de novo. Nunca remete para o professor. */
+function Falha({ simulationId }: { simulationId: number }) {
   const router = useRouter();
   const [aTentar, tentar] = useTransition();
-  const [erro, setErro] = useState<string | null>(null);
+  const [erro, setErro] = useState(false);
 
   const tentarDeNovo = () =>
     tentar(async () => {
-      setErro(null);
+      setErro(false);
       const r = await tentarCorrecaoDeNovo(simulationId).catch(() => ({ ok: false }));
-      if (!r.ok) setErro('Ainda não foi possível. Tenta daqui a pouco.');
+      if (!r.ok) setErro(true);
       router.refresh();
     });
 
   return (
-    <div className="grid w-full max-w-md justify-items-center gap-4">
-      {provisoria ? (
-        <p data-testid="nota-provisoria" className="w-full rounded-lg border border-border bg-secondary/70 px-4 py-3 text-left text-sm leading-relaxed">
-          <b>Nota provisória das questões fechadas: {formatScore(provisoria.pontos)} de {formatScore(provisoria.maximo)} valores.</b>{' '}
-          As questões abertas ficam por corrigir e a nota final pode mudar.
-        </p>
-      ) : (
-        <p className="w-full rounded-lg border border-border bg-secondary/70 px-4 py-3 text-left text-sm leading-relaxed">
-          As questões abertas ficam por corrigir. Ainda não há nota.
-        </p>
-      )}
-      <div className="flex flex-wrap justify-center gap-2.5">
+    <div role="status" data-testid="correcao-falhou" className="grid min-h-[min(70dvh,34rem)] content-center justify-items-center gap-7 px-4 py-10 text-center">
+      <div className="relative size-44">
+        <svg viewBox="0 0 120 120" className="size-full" aria-hidden="true">
+          <circle cx="60" cy="60" r={RAIO} fill="none" strokeWidth="8" style={{ stroke: 'var(--warning-soft)' }} />
+        </svg>
+        <span aria-hidden className="absolute inset-0 grid place-items-center text-warning">
+          <AlertTriangle className="size-12" strokeWidth={1.75} />
+        </span>
+      </div>
+      <div className="grid justify-items-center gap-2">
+        <p className="text-xl font-bold leading-snug tracking-tight">Não conseguimos corrigir agora.</p>
+        {erro ? <p role="alert" className="text-sm text-muted-foreground">Ainda não foi possível. Tenta daqui a pouco.</p> : null}
+      </div>
+      <div className="grid justify-items-center gap-1">
         <Button type="button" onClick={tentarDeNovo} disabled={aTentar} aria-busy={aTentar}>
           {aTentar ? <Spinner className="size-4" /> : null}
           {aTentar ? 'A tentar…' : 'Tentar de novo'}
         </Button>
-        <Button asChild variant="outline">
-          <Link href="/provas">Ver as minhas provas</Link>
+        <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+          <Link href="/provas">Voltar às provas</Link>
         </Button>
       </div>
-      {erro ? <p role="alert" className="text-sm text-destructive">{erro}</p> : null}
     </div>
   );
 }

@@ -2512,9 +2512,10 @@ test.describe('cartão de prova no feed (#602)', () => {
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
     // O seed da simulação 1 está corrigido (#793), porque é ele que faz a nota
-    // chegar ao sino; aqui põe-se a aberta a aguardar correção só durante o teste.
+    // chegar ao sino; aqui força-se a contagem de abertas por corrigir só durante o teste (uma simulação com abertas mesmo por
+    // corrigir mostra só o ecrã de espera pela IA, sem pré-visualização).
     const forcar = (pending: boolean) =>
-      page.request.post('/aluno/api/mock-correcao', { data: { simulationId: 1, status: pending ? 'PENDING' : '', pending } });
+      page.request.post('/aluno/api/mock-correcao', { data: { simulationId: 1, status: pending ? 'PENDING' : '', pendingReviewCount: pending ? 1 : null } });
     try {
       expect((await forcar(true)).ok()).toBe(true);
 
@@ -2595,7 +2596,7 @@ test.describe('cartão de prova no feed (#602)', () => {
     // A simulação 1 do seed está corrigida desde o #793; o cartão «A corrigir»
     // precisa dela por corrigir, só durante este teste.
     const forcar = (pending: boolean) =>
-      page.request.post('/aluno/api/mock-correcao', { data: { simulationId: 1, status: pending ? 'PENDING' : '', pending } });
+      page.request.post('/aluno/api/mock-correcao', { data: { simulationId: 1, status: pending ? 'PENDING' : '', pendingReviewCount: pending ? 1 : null } });
     try {
       expect((await forcar(true)).ok()).toBe(true);
 

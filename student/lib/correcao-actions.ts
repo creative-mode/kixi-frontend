@@ -5,6 +5,7 @@ import { getMe } from './me';
 import { listInvitations } from './exam-room';
 import { getResultView } from './result';
 import { eSimulacaoLivre } from './schoolops/correcao-rules';
+import { eProvaDeSala } from './result-rules';
 import { correcaoDaSimulacao, correcaoLigada } from './schoolops/correcao';
 
 /**
@@ -17,7 +18,7 @@ export async function tentarCorrecaoDeNovo(simulationId: number): Promise<{ ok: 
   if (!Number.isInteger(simulationId) || simulationId <= 0 || !correcaoLigada()) return { ok: false };
   const [view, me, salas] = await Promise.all([getResultView(simulationId), getMe(), listInvitations()]);
   if (view.kind !== 'ok' || !me || view.statementId == null || !salas.ok) return { ok: false };
-  if (!eSimulacaoLivre(view.result.simulationId, salas.data)) return { ok: false };
+  if (eProvaDeSala(view.result) || !eSimulacaoLivre(view.result.simulationId, salas.data)) return { ok: false };
   const vista = await correcaoDaSimulacao({ me, simulationId: view.result.simulationId, statementId: view.statementId });
   return { ok: vista != null && vista.kind !== 'falhou' };
 }
