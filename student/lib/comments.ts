@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { getComments, type PostComment } from './feed';
+import { getComment, getComments, getReplies, type PostComment } from './feed';
 import { loadPhotos } from './photos';
 import { safePhoto } from './profile';
 
@@ -14,12 +14,36 @@ import { safePhoto } from './profile';
 export async function readConversation(postId: number, page = 1, limit = 20): Promise<{ ok: true; comments: PostComment[] } | { ok: false; message: string; status: number }> {
   const result = await getComments(postId, page, limit);
   if (!result.ok) return { ok: false, message: result.message, status: result.status };
-  const withPhoto = result.data.every((c) => 'authorPhoto' in c);
-  const photos = withPhoto ? {} : await loadPhotos(result.data.filter((c) => !c.mine).map((c) => c.authorAccountId)).catch(() => ({}) as Record<number, string>);
-  return {
-    ok: true,
-    comments: result.data.map((c) => ({ ...c, photo: c.mine ? null : withPhoto ? (safePhoto(c.authorPhoto) ?? null) : (photos[c.authorAccountId] ?? null) })),
-  };
+  return { ok: true, comments: await withPhotos(result.data) };
+}
+
+/** Mais respostas de um comentário de topo, já com as fotos. */
+export async function readReplies(postId: number, commentId: number, page = 1, limit = 10): Promise<{ ok: true; comments: PostComment[] } | { ok: false; message: string; status: number }> {
+  const result = await getReplies(postId, commentId, page, limit);
+  if (!result.ok) return { ok: false, message: result.message, status: result.status };
+  return { ok: true, comments: await withPhotos(result.data) };
+}
+
+/** Um comentário ou resposta, para o deep link. */
+export async function readComment(postId: number, commentId: number): Promise<{ ok: true; comment: PostComment } | { ok: false; message: string; status: number }> {
+  const result = await getComment(postId, commentId);
+  if (!result.ok) return { ok: false, message: result.message, status: result.status };
+  const [comment] = await withPhotos([result.data]);
+  return { ok: true, comment };
+}
+
+/** Põe a foto a mostrar em cada comentário e nas respostas que vêm dentro; um comentário eliminado (marcador) fica sem autor nem foto. */
+async function withPhotos(rows: PostComment[]): Promise<PostComment[]> {
+  const flat = rows.flatMap((c) => [c, ...(c.replies ?? [])]).filter((c) => !c.deleted);
+  const withPhoto = flat.every((c) => 'authorPhoto' in c);
+  const photos = withPhoto ? {} : await loadPhotos(flat.filter((c) => !c.mine).map((c) => c.authorAccountId)).catch(() => ({}) as Record<number, string>);
+  const one = (c: PostComment): PostComment => ({
+    ...c,
+    content: c.content ?? '',
+    photo: c.deleted || c.mine ? null : withPhoto ? (safePhoto(c.authorPhoto) ?? null) : (photos[c.authorAccountId] ?? null),
+    ...(c.replies ? { replies: c.replies.map(one) } : {}),
+  });
+  return rows.map(one);
 }
 
 /** Quantas publicações do início já chegam com a conversa dentro: as que se vêem sem rolar. */

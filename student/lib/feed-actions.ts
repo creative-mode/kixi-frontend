@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { forgetVisitedPages } from './refresh';
-import { readConversation } from './comments';
+import { readComment, readConversation, readReplies } from './comments';
 import { BACKEND } from './session';
 import { storedImageRef } from './assets';
 import { apiPost, authHeaders, problem } from './api';
@@ -114,10 +114,11 @@ export async function setReactionAction(postId: number, reacted: boolean): Promi
 export async function addCommentAction(
   postId: number,
   content: string,
+  parentCommentId?: number,
 ): Promise<{ ok: true; comment: PostComment } | { ok: false; message: string }> {
   if (!content.trim()) return { ok: false, message: 'Escreve o comentário.' };
   if (content.trim().length > 500) return { ok: false, message: 'O comentário tem no máximo 500 caracteres.' };
-  const result = await addComment(postId, content.trim());
+  const result = await addComment(postId, content.trim(), parentCommentId);
   if (!result.ok) {
     return { ok: false, message: result.status === 429 ? 'Estás a comentar depressa demais. Espera um minuto e tenta de novo.' : result.message };
   }
@@ -133,6 +134,24 @@ export async function getCommentsAction(
   limit = 20,
 ): Promise<{ ok: true; comments: PostComment[] } | { ok: false; message: string }> {
   return readConversation(postId, page, limit);
+}
+
+/** Mais respostas de um comentário de topo (leitura: sem `revalidatePath`). */
+export async function getRepliesAction(
+  postId: number,
+  commentId: number,
+  page = 1,
+  limit = 10,
+): Promise<{ ok: true; comments: PostComment[] } | { ok: false; message: string }> {
+  return readReplies(postId, commentId, page, limit);
+}
+
+/** Um comentário ou resposta, para abrir um deep link até uma resposta. */
+export async function getCommentAction(
+  postId: number,
+  commentId: number,
+): Promise<{ ok: true; comment: PostComment } | { ok: false; message: string }> {
+  return readComment(postId, commentId);
 }
 
 export async function reportPostAction(postId: number, reason: string): Promise<{ ok: true } | { ok: false; message: string }> {

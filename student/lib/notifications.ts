@@ -4,7 +4,8 @@ import { cache } from 'react';
 import { apiGet } from './api';
 import { getBadges } from './stats';
 import { parseServerTime } from './exam-rules';
-import { getFeed, getComments, getReceivedShares } from './feed';
+import { getFeed, getComments, getReceivedShares, getReplies, type PostComment } from './feed';
+import { replyNotice, threadsToExpand } from './reply-notifications';
 import { receivedShareText } from './share-rules';
 import { getMyMaterials } from './classwork';
 import { correctionNoticeOf } from './correction-notice';
@@ -146,14 +147,31 @@ export const loadNotifications = cache(async (me: Me, withReplies = true, comNot
   const classId = me.currentClass?.id;
   if (classId && withReplies) {
     const feed = await getFeed(classId, 1, 30);
-    const mine = feed.ok ? feed.data.filter((p) => p.authorAccountId === me.accountId && p.commentCount > 0).slice(0, 5) : [];
-    const threads = await Promise.all(mine.map(async (p) => ({ p, c: await getComments(p.id, 1, 20) })));
-    for (const { p, c } of threads) {
+    const withComments = feed.ok ? feed.data.filter((p) => p.commentCount > 0) : [];
+    const mine = withComments.filter((p) => p.authorAccountId === me.accountId).slice(0, 5);
+    // Para «respondeu ao teu comentário» olha-se também para as publicações recentes de outros, onde o aluno pode ter comentado.
+    const others = withComments.filter((p) => p.authorAccountId !== me.accountId).slice(0, 5);
+    const threads = await Promise.all([...mine, ...others].map(async (p) => {
+      const c = await getComments(p.id, 1, 20);
+      if (!c.ok) return { p, c, all: [] as PostComment[] };
+      // A listagem só traz as primeiras respostas de cada fio: nos fios do aluno com mais, lê-se o resto.
+      const extra = await Promise.all(threadsToExpand(c.data).slice(0, 3).map(async (t) => {
+        const more = await getReplies(p.id, t.id, 1, 50).catch(() => null);
+        return more?.ok ? { ...t, replies: more.data } : t;
+      }));
+      const expanded = new Map(extra.map((t) => [t.id, t]));
+      return { p, c, all: c.data.map((x) => expanded.get(x.id) ?? x) };
+    }));
+    for (const { p, c, all } of threads) {
       if (!c.ok) continue;
-      for (const comment of c.data.filter((x) => !x.mine)) {
-        const who = comment.displayName ?? 'Um colega';
-        items.push({ key: `reply-${comment.id}`, kind: 'reply', who, text: `respondeu à tua pergunta «${(p.title || p.content).slice(0, 60)}»`, href: `/post/${p.id}#comentario-${comment.id}`, at: comment.createdAt });
+      if (p.authorAccountId === me.accountId) {
+        for (const comment of c.data.filter((x) => !x.mine && !x.deleted)) {
+          const who = comment.displayName ?? 'Um colega';
+          items.push({ key: `reply-${comment.id}`, kind: 'reply', who, text: `respondeu à tua pergunta «${(p.title || p.content).slice(0, 60)}»`, href: `/post/${p.id}#comentario-${comment.id}`, at: comment.createdAt });
+        }
       }
+      const aviso = replyNotice(p.id, all, me.accountId);
+      if (aviso) items.push({ key: aviso.key, kind: 'reply', who: aviso.who, text: aviso.text, href: aviso.href, at: aviso.at });
     }
   }
 
