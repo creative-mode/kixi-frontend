@@ -25,7 +25,7 @@ test('clicar no corpo do post abre a página; os botões do cartão não; a seta
   await entrar(page);
   const cartao = page.getByRole('article').filter({ hasText: 'subnetting' }).first();
   // O aplauso trata do seu próprio clique: continua no início.
-  await cartao.getByRole('button', { name: 'Aplaudir' }).click();
+  await cartao.getByRole('button', { name: /^Aplaud/ }).click();
   await expect(page).toHaveURL(/\/aluno\/inicio/);
   // O texto do post leva à página.
   await cartao.locator('p').first().click();
