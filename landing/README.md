@@ -22,13 +22,13 @@ Todas estas entram no **build** (`ARG`/`ENV` em `docker/app.Dockerfile`, `build.
 - `NEXT_PUBLIC_APP_URL` — endereço do app do aluno. opcional. Por omissão o app do aluno está no mesmo endereço, em `/aluno`: "Entrar" abre `/aluno/entrar` e "Começar a estudar" abre `/aluno/cadastro`. Só é preciso se o app do aluno estiver noutro domínio.
 
 ## Estrutura
-- `lib/content.ts` — todo o texto (módulos I–V, públicos, FAQ por público). Editar aqui.
+- `lib/content.ts` — o texto da página (herói, passos, públicos). Os módulos e o FAQ já não aparecem no ecrã: ficam só para o `llms.txt` e o Markdown dos agentes. Editar aqui.
 - `app/[path]/page.tsx`, `lib/trust-pages.ts` — `/about`, `/contact` e `/privacy`. O texto vive em Markdown e é renderizado para HTML e para a rota de Markdown, para as duas versões não divergirem.
 - `proxy.ts`, `app/api/markdown`, `app/llms.txt`, `lib/markdown.ts` — negociação de conteúdo: `Accept: text/markdown` recebe Markdown, e um caminho que não existe recebe 404 em Markdown em vez de HTML.
 - `lib/structured-data.ts`, `components/JsonLd.tsx` — JSON-LD, gerado do `content.ts`.
 - `app/opengraph-image.tsx`, `app/robots.ts`, `app/sitemap.ts` — SEO; as fontes da imagem de partilha estão em `assets/og/` (TTF, porque o gerador não lê woff2).
-- `components/sections/*` — uma secção por ficheiro.
-- `components/kixi.tsx`, `styles/*` — componentes e tokens do design system.
+- `components/sections/*` — uma secção por ficheiro: herói, como funciona, para quem e chamada final. `GameConsole.tsx` e `Gameboy.tsx` são o Game Boy do herói, o único elemento fora do design system (`styles/gameboy.css`).
+- `components/kixi.tsx` — o logótipo. `styles/*` — tokens (cópia gerada de `design-system/tokens.css` em `ds-tokens.css`) e componentes no desenho do design system.
 - `app/globals.css` — estilos da página; animações só com `prefers-reduced-motion: no-preference`.
 
-A landing não mostra maquetas com dados: só ilustrações (consola, cartucho). Não há métricas, alunos nem notas inventadas.
+A landing não mostra maquetas com dados: só o Game Boy e uma questão de prova para experimentar. Não há métricas, alunos nem notas inventadas.

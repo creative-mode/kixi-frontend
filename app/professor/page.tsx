@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -123,7 +122,6 @@ export default function TeacherHome() {
     <div className="mx-auto max-w-7xl space-y-8 p-6 md:p-8 lg:p-10">
       <div>
         <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-foreground">Início</h1>
-        <p className="mt-1 text-muted-foreground">Atalhos e resumo da sua atividade.</p>
       </div>
 
       {scope?.restricted ? <MyAssignmentsCard /> : null}
@@ -150,28 +148,6 @@ export default function TeacherHome() {
         ))}
       </section>
 
-      <Link
-        href="/desempenho"
-        className="group flex items-center gap-4 rounded-[20px] border bg-card p-5 transition-colors hover:border-primary"
-      >
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block font-semibold text-foreground">Desempenho da turma</span>
-          <span className="text-sm text-muted-foreground">A questão mais falhada, os alunos em risco e a evolução por semana.</span>
-        </span>
-        <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" aria-hidden />
-      </Link>
-
-      <Link
-        href="/professor/tutor"
-        className="group flex items-center gap-4 rounded-[20px] border bg-card p-5 transition-colors hover:border-primary"
-      >
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block font-semibold text-foreground">Estilo do tutor</span>
-          <span className="text-sm text-muted-foreground">Diga ao tutor de IA como costuma explicar aos seus alunos.</span>
-        </span>
-        <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" aria-hidden />
-      </Link>
-
       {scopeError ? (
         <div
           role="alert"
@@ -192,7 +168,6 @@ export default function TeacherHome() {
               <CardTitle className="text-lg font-semibold text-foreground">
                 Últimas simulações
               </CardTitle>
-              <CardDescription>As mais recentes dos alunos, nas suas provas.</CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm">
               <Link href="/simulations">
@@ -254,7 +229,6 @@ export default function TeacherHome() {
               <CardTitle className="text-lg font-semibold text-foreground">
                 Enunciados por rever
               </CardTitle>
-              <CardDescription>Importados pelo OCR e ainda não aprovados.</CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm">
               <Link href="/statements">

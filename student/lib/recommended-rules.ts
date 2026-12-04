@@ -47,3 +47,28 @@ export function attemptsLabel(n: number): string | null {
   if (!Number.isFinite(n) || n < 1) return null;
   return n === 1 ? '1 tentativa nas últimas duas semanas' : `${n} tentativas nas últimas duas semanas`;
 }
+
+/** Quantos itens do algoritmo entre duas publicações recentes da turma. */
+export const MIX_EVERY = 2;
+
+/**
+ * O feed do início: as publicações do próprio aluno primeiro (o servidor nunca as recomenda), depois o «Para ti» com as
+ * publicações recentes da turma intercaladas (uma a cada {@link MIX_EVERY} itens), para o aluno ver sempre o que os colegas
+ * acabaram de partilhar. Sem repetir: um post que o algoritmo já trouxe não volta. A ordem é determinística.
+ */
+export function mixFeeds<T extends { kind: string; post?: { id: number; authorAccountId: number } | null; statement?: { id: number } | null }>(
+  recommended: T[],
+  classPosts: T[],
+  myAccountId: number | null,
+): T[] {
+  const taken = new Set(recommended.map(itemKey));
+  const mine = classPosts.filter((i) => i.post?.authorAccountId === myAccountId && !taken.has(itemKey(i)));
+  const others = classPosts.filter((i) => i.post?.authorAccountId !== myAccountId && !taken.has(itemKey(i)));
+  const mixed: T[] = [];
+  let next = 0;
+  recommended.forEach((item, i) => {
+    mixed.push(item);
+    if ((i + 1) % MIX_EVERY === 0 && next < others.length) mixed.push(others[next++]);
+  });
+  return mergeRecommended(mine, mixed, others.slice(next));
+}

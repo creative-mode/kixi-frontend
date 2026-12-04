@@ -887,10 +887,10 @@ export function SalaProva({ data, extraTime }: { data: RoomData; extraTime: bool
         </div>
 
         {/* A folha da prova, como o professor a montou: grande, e a deslizar para a questão em que o aluno vai. */}
-        <section aria-label="A folha da prova" className={cn('min-w-0 lg:order-1', view === 'folha' ? 'block' : 'hidden', 'lg:block')}>
+        <section aria-label="A folha da prova" className={cn('-mx-4 min-w-0 md:mx-0 lg:order-1', view === 'folha' ? 'block' : 'hidden', 'lg:block')}>
           <div
             ref={paperBox}
-            className="max-h-[calc(100dvh-11rem)] overflow-y-auto rounded-lg border bg-muted/50 p-2 sm:p-3 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-6rem)]"
+            className="max-h-[calc(100dvh-11rem)] overflow-y-auto border-y md:rounded-lg md:border lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-6rem)]"
           >
             <FolhaDaProva
               meta={data.paper ?? { kind: 'Prova' }}
@@ -899,6 +899,7 @@ export function SalaProva({ data, extraTime }: { data: RoomData; extraTime: bool
               answers={drafts}
               current={current.id}
               scrollRef={paperBox}
+              className="shadow-none"
               onSelect={(id) => {
                 const target = questions.findIndex((q) => q.id === id);
                 if (target < 0) return;

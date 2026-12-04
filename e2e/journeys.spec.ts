@@ -301,7 +301,7 @@ test.describe('jornadas críticas do Kixi', () => {
     // O nome leva ao perfil da pessoa, que tem o mesmo modelo do teu: foto, nome, nível e separadores.
     await post.getByRole('link').first().click();
     await expect(page).toHaveURL(/\/aluno\/u\/\d+/);
-    await expect(page.getByRole('heading', { name: 'Nuno Dias', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nuno Dias', level: 1 })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Publicações' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Medalhas' })).toBeVisible();
     await expect(page.getByText('Resumo rápido: o /28')).toBeVisible();
@@ -731,7 +731,7 @@ test.describe('jornadas críticas do Kixi', () => {
     await page.getByTestId('aluno-entrar-submeter').click();
     await expect(page).toHaveURL(/\/aluno\/inicio/);
     await page.goto('/aluno/escola/1');
-    await expect(page.getByRole('heading', { name: /Telecomunica/, level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Telecomunica/, level: 1 })).toBeVisible();
     await expect(page.getByText(/\d+\s*professor/)).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Professores' })).toBeVisible();
     await page.getByRole('tab', { name: 'Enunciados' }).click();
@@ -1814,26 +1814,6 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await expect(warning).toHaveCount(0);
   });
 
-  test('painel: cada cartão diz o mesmo número que a lista, com as contagens num só pedido (#389)', async ({ page }) => {
-    await managerLogin(page, ADMIN_USERNAME, ADMIN_LANDING.landing, ADMIN_LANDING.heading);
-    const cadastros = page.getByRole('region', { name: 'Cadastros' });
-    const contagem = async (nome: string) => {
-      const texto = await cadastros.getByRole('link', { name: new RegExp(`^${nome}`) }).innerText();
-      return Number(texto.match(/(\d+)\s+ativos/)![1]);
-    };
-    await expect(cadastros.getByRole('link', { name: /^Disciplinas/ })).toContainText('ativos');
-    const esperado = { Disciplinas: await contagem('Disciplinas'), Cursos: await contagem('Cursos'), Turmas: await contagem('Turmas') };
-    expect(esperado.Disciplinas, 'o simulado tem disciplinas').toBeGreaterThan(0);
-
-    // O número do cartão é o tamanho da lista que ele abre.
-    for (const [nome, caminho] of [['Disciplinas', 'subjects'], ['Cursos', 'courses'], ['Turmas', 'classes']] as const) {
-      await page.goto(`/manager/${caminho}`);
-      const linhas = page.locator('tbody tr');
-      if (esperado[nome] === 0) await expect(linhas.first()).toContainText(/Ainda não há|Nenhum/);
-      else await expect(linhas).toHaveCount(esperado[nome]);
-    }
-  });
-
   test('admin: gera, lista e revoga um código de matrícula', async ({ page }) => {
     await managerLogin(page, ADMIN_USERNAME, ADMIN_LANDING.landing, ADMIN_LANDING.heading);
     await page.goto('/manager/classes');
@@ -1883,7 +1863,7 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await expect(page).toHaveURL(/\/manager\/classes$/);
 
     await page.goto('/manager');
-    await expect(page.getByText('Desempenho dos estudantes e estado das provas')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
   });
 
   test('sala: o professor carrega a matriz da prova, vê a soma em 20 valores e ela fica guardada', async ({ page }) => {
@@ -2254,8 +2234,7 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await page.getByTestId('aluno-entrar-submeter').click();
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
-    // Uma conta visível abre. O nome aparece duas vezes — no `h1` da página e no `h2`
-    // do cartão — por isso o alvo é o `h1`, que é o que a página é.
+    // Uma conta visível abre. O nome aparece uma só vez, no `h1` do cartão do perfil (#934).
     await page.goto('/aluno/u/4');
     await expect(page.getByRole('heading', { level: 1, name: 'Nuno Dias' })).toBeVisible();
 
@@ -2533,9 +2512,10 @@ test.describe('cartão de prova no feed (#602)', () => {
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
     // O seed da simulação 1 está corrigido (#793), porque é ele que faz a nota
-    // chegar ao sino; aqui põe-se a aberta a aguardar correção só durante o teste.
+    // chegar ao sino; aqui força-se a contagem de abertas por corrigir só durante o teste (uma simulação com abertas mesmo por
+    // corrigir mostra só o ecrã de espera pela IA, sem pré-visualização).
     const forcar = (pending: boolean) =>
-      page.request.post('/aluno/api/mock-correcao', { data: { simulationId: 1, status: pending ? 'PENDING' : '', pending } });
+      page.request.post('/aluno/api/mock-correcao', { data: { simulationId: 1, status: pending ? 'PENDING' : '', pendingReviewCount: pending ? 1 : null } });
     try {
       expect((await forcar(true)).ok()).toBe(true);
 
@@ -2616,7 +2596,7 @@ test.describe('cartão de prova no feed (#602)', () => {
     // A simulação 1 do seed está corrigida desde o #793; o cartão «A corrigir»
     // precisa dela por corrigir, só durante este teste.
     const forcar = (pending: boolean) =>
-      page.request.post('/aluno/api/mock-correcao', { data: { simulationId: 1, status: pending ? 'PENDING' : '', pending } });
+      page.request.post('/aluno/api/mock-correcao', { data: { simulationId: 1, status: pending ? 'PENDING' : '', pendingReviewCount: pending ? 1 : null } });
     try {
       expect((await forcar(true)).ok()).toBe(true);
 

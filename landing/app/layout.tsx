@@ -18,6 +18,15 @@ const jakarta = localFont({
   display: 'swap',
 });
 
+// Só o ecrã do Game Boy usa a fonte pixel; o resto da página segue o design system.
+const pixel = localFont({
+  src: './fonts/press-start-2p-latin-400-normal.woff2',
+  weight: '400',
+  variable: '--ff-pixel',
+  display: 'swap',
+  preload: false,
+});
+
 const mono = localFont({
   src: './fonts/jetbrains-mono-latin-500-normal.woff2',
   weight: '500',
@@ -25,16 +34,9 @@ const mono = localFont({
   display: 'swap',
 });
 
-const pixel = localFont({
-  src: './fonts/press-start-2p-latin-400-normal.woff2',
-  weight: '400',
-  variable: '--ff-pixel',
-  display: 'swap',
-});
-
-const TITLE = 'Kixi · Estuda. Dispara. Domina.';
+const TITLE = 'Kixi · Estuda a prova que vai mesmo sair';
 const DESCRIPTION =
-  'O Kixi transforma cada prova num gémeo digital: simulações, um tutor de IA que conhece cada questão e uma rede de estudo entre escolas. Feito por alunos do ITEL, para alunos.';
+  'Treina com as provas reais da tua escola: simulações com o tempo da prova, correção por IA e um tutor que explica cada questão. Para alunos, professores e escolas de Angola.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -44,7 +46,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
 };
 
-export const viewport: Viewport = { themeColor: '#a3d97f', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: 'white', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

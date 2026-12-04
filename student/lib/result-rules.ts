@@ -4,8 +4,11 @@
  *  can disagree with it (the criterion is "os números batem com os do servidor").
  *
  *  Two facts about the server shape what is here:
- *  - an open answer is graded by the teacher, so it can be PENDING_REVIEW with no
- *    score and no verdict. That is not a wrong answer and is never counted as one;
+ *  - an open answer waits for a grade, so it can be PENDING_REVIEW with no score and
+ *    no verdict. That is not a wrong answer and is never counted as one. Who grades
+ *    depends on where it came from: a room exam (`examRoomId`) is reviewed by the
+ *    teacher; a simulation (the student trains alone) is graded by the AI and that is
+ *    final, with no human review;
  *  - the result only exists once the simulation is FINISHED (409 before), which is
  *    also what keeps the answer key out of the room. */
 
@@ -59,6 +62,10 @@ export interface SimulationResult {
   correctAnswers?: number | null;
   totalQuestions?: number | null;
   pendingReviewCount?: number | null;
+  /** PENDING, IN_PROGRESS, DONE ou FAILED (kixi#609): o estado da correção das abertas. */
+  correctionStatus?: string | null;
+  /** A sala de prova de onde veio a entrega; ausente (ou nulo) numa simulação livre. */
+  examRoomId?: number | null;
   timeSpentSeconds?: number | null;
   questions?: ResultQuestion[];
 }
@@ -76,16 +83,39 @@ export function verdict(q: ResultQuestion): Verdict {
 }
 
 /** O resultado de uma prova entregue que ainda não tem veredicto: sem nota final e com respostas por corrigir
- *  (p. ex. uma prova de sala antes de o professor a fechar). Não é «bom trabalho» nem «errado»: é «a aguardar». */
+ *  (p. ex. uma prova de sala antes de o professor a fechar, ou uma simulação enquanto a IA corrige). Não é «bom trabalho» nem «errado»: é «a aguardar». */
 export function aguardaCorrecao(result: Pick<SimulationResult, 'finalScore' | 'questions'>): boolean {
   if (result.finalScore != null) return false;
   return (result.questions ?? []).some((q) => verdict(q) === 'pending');
 }
 
-/** Há respostas abertas que o professor ainda não reviu. Enquanto houver, a prova corrigida não se mostra ao aluno: nem a nota
- *  provisória, nem certas e erradas, nem a chave. */
-export function aguardaRevisao(result: Pick<SimulationResult, 'questions'>): boolean {
-  return (result.questions ?? []).some((q) => (q.reviewStatus ?? '').toUpperCase() === 'PENDING_REVIEW');
+/** Só uma prova de sala (com professor) tem revisão humana; uma simulação livre é corrigida pela IA. */
+export function eProvaDeSala(result: Pick<SimulationResult, 'examRoomId'>): boolean {
+  return result.examRoomId != null;
+}
+
+/** Há respostas abertas que o professor ainda não reviu numa PROVA DE SALA. Enquanto houver, a prova corrigida não se mostra ao
+ *  aluno: nem a nota provisória, nem certas e erradas, nem a chave. Numa simulação nunca é o professor que se espera: ver
+ *  {@link esperaDoResultado}. `deSala` pode vir de fora quando o resultado não diz a sala (um backend mais antigo). */
+export function aguardaRevisao(result: Pick<SimulationResult, 'questions' | 'examRoomId'>, deSala: boolean = eProvaDeSala(result)): boolean {
+  return deSala && (result.questions ?? []).some((q) => (q.reviewStatus ?? '').toUpperCase() === 'PENDING_REVIEW');
+}
+
+/** O que o aluno espera, para o ecrã de espera dizer só uma coisa:
+ *  - `professor`: uma prova de sala com abertas por rever (a IA propõe, o professor decide);
+ *  - `ia`: uma simulação cujas abertas a IA ainda está a corrigir (o resultado é final, sem professor);
+ *  - `falha`: uma simulação cuja correção pela IA falhou: tenta-se de novo, nunca «fala com o professor»;
+ *  - `null`: nada a esperar. */
+export type EsperaDoResultado = 'professor' | 'ia' | 'falha';
+
+export function esperaDoResultado(
+  result: Pick<SimulationResult, 'finalScore' | 'questions' | 'examRoomId' | 'correctionStatus'>,
+  deSala: boolean = eProvaDeSala(result),
+): EsperaDoResultado | null {
+  if (deSala) return aguardaRevisao(result, true) || aguardaCorrecao(result) ? 'professor' : null;
+  const porCorrigir = (result.questions ?? []).some((q) => (q.reviewStatus ?? '').toUpperCase() === 'PENDING_REVIEW');
+  if (!porCorrigir) return null;
+  return (result.correctionStatus ?? '').toUpperCase() === 'FAILED' ? 'falha' : 'ia';
 }
 
 /** As certas sobre as questões já corrigidas: uma resposta por corrigir (dissertativa) não é «certa» nem entra no total. */

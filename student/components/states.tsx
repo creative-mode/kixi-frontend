@@ -41,7 +41,7 @@ export function LoadingState({ label = 'A carregar…', lines = 0, className }: 
 /** Vazio: nada para mostrar — sem culpa, com chamada para a ação. */
 export function EmptyState({
   title = 'Ainda não há nada aqui',
-  message = 'Quando houver, aparece neste ecrã. Bom ritmo — continua assim.',
+  message,
   action,
 }: {
   title?: string;
@@ -51,7 +51,7 @@ export function EmptyState({
   return (
     <Wrap label={title}>
       <p className="text-[15px] font-bold text-foreground">{title}</p>
-      <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
+      {message && <p className="max-w-sm text-sm text-muted-foreground">{message}</p>}
       {action}
     </Wrap>
   );

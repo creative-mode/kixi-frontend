@@ -199,7 +199,7 @@ export default async function Provas({ searchParams }: { searchParams: Params })
 
         <Calendario invitations={invitations} className="xl:hidden" />
 
-        <section aria-label="Enunciados disponíveis" className="grid gap-2">
+        <section aria-label="Enunciados disponíveis" className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {result.items.map((item) => (
             // The card opens the detail (#19), not the room: the three modes live
             // there, and going straight to the room would make them unreachable from

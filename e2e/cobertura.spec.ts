@@ -124,7 +124,7 @@ test('teclado: o skip link aparece com foco visível e leva ao conteúdo', async
   await page.addInitScript(() => localStorage.setItem('kixi-consent', 'necessary'));
   for (const rota of ['/', '/doar']) {
     await page.goto(rota);
-    // O Tab só vai para o skip link depois de a página estar pronta (a apresentação da landing hidrata tarde).
+    // O Tab só vai para o skip link depois de a página estar pronta (hidratação).
     await page.waitForLoadState('networkidle');
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Saltar para o conteúdo' }), rota).toBeFocused();
@@ -184,7 +184,7 @@ test('landing: «Doar um enunciado» no primeiro ecrã e no cabeçalho (#762)', 
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('dialog', { name: 'Cookies' })).toBeVisible();
 
-  const hero = page.locator('.pres__hero').getByRole('link', { name: 'Doar um enunciado' });
+  const hero = page.locator('.hero').getByRole('link', { name: 'Doar um enunciado' });
   await expect(hero).toBeVisible();
   await expect(hero).toHaveAttribute('href', '/doar');
 
@@ -220,10 +220,9 @@ test('aluno: Provas só tem a escola do aluno e a lista geral está em Pesquisa 
   await expect(page.getByLabel('Escola', { exact: true })).toBeAttached();
   await expect(page.getByRole('heading', { name: /Enunciados/ })).toBeVisible();
 
-  // Com escola, o início tem as abas «Turma» e «Para ti»; o «Para ti» mostra o motivo de cada item.
+  // O início é um só feed (o «Para ti»): sem aba «Turma», que tem a sua secção própria.
   await page.goto('/aluno/inicio');
-  await page.getByRole('link', { name: 'Para ti' }).click();
-  await expect(page).toHaveURL(/feed=para-ti/);
+  await expect(page.getByRole('navigation', { name: 'Feed' })).toHaveCount(0);
   await expect(page.locator('[data-post-id], [data-statement-suggestion]').first().or(page.getByText('Ainda não há sugestões para ti'))).toBeVisible();
 });
 

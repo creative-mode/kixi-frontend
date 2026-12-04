@@ -1,10 +1,10 @@
 import { Logo } from '@/components/kixi';
 import { CookieSettings } from '@/components/consent/CookieSettings';
-import { CONTACT_EMAIL, LOGIN_URL, NAV, SIGNUP_URL, TRUST_LINKS } from '@/lib/content';
+import { CONTACT_EMAIL, LOGIN_URL, MANAGER_URL, NAV, SIGNUP_URL, TRUST_LINKS } from '@/lib/content';
 
 export function Footer() {
   return (
-    <footer className="footer" data-surface="inverse">
+    <footer className="footer">
       <div className="wrap footer__in">
         <Logo size={28} wordmark />
         <p className="footer__lead">Feito por alunos do ITEL, para alunos.</p>
@@ -13,6 +13,7 @@ export function Footer() {
           {TRUST_LINKS.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
           <a href={SIGNUP_URL}>Criar conta</a>
           <a href={LOGIN_URL}>Entrar</a>
+          <a href={MANAGER_URL}>Entrar no gestor</a>
           <a href="/privacidade">Privacidade</a>
           <a href="/cookies">Cookies</a>
           <CookieSettings />

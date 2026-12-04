@@ -65,7 +65,6 @@ export function TarefasLista() {
         </span>
         <div>
           <h1 className="text-xl font-semibold tracking-tight md:text-2xl">Tarefas das pautas</h1>
-          <p className="text-sm text-muted-foreground">Correcções, validações e reclamações que esperam por si.</p>
         </div>
       </header>
 

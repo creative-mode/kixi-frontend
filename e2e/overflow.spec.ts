@@ -8,8 +8,8 @@ import { test, expect, type Page } from '@playwright/test';
 const PASSWORD = process.env.E2E_PASSWORD ?? 'Kixi1234!';
 
 const ALUNO = [
-  '/aluno/inicio', '/aluno/avisos', '/aluno/materiais', '/aluno/notificacoes', '/aluno/pautas', '/aluno/perfil',
-  '/aluno/pesquisa', '/aluno/provas', '/aluno/publicar', '/aluno/ranking', '/aluno/turma', '/aluno/tutor',
+  '/aluno/inicio', '/aluno/materiais', '/aluno/notificacoes', '/aluno/notificacoes?aba=avisos', '/aluno/pautas', '/aluno/perfil',
+  '/aluno/pesquisa', '/aluno/provas', '/aluno/provas?aba=enunciados', '/aluno/provas?aba=salas', '/aluno/publicar', '/aluno/ranking', '/aluno/turma', '/aluno/tutor',
   '/aluno/u/4', '/aluno/escola/1', '/aluno/prova/1/detalhe', '/aluno/discussao/1',
 ];
 const GESTOR = [
