@@ -145,7 +145,7 @@ export function StatementsManager() {
       />
       {/* Telemóvel: um cartão por enunciado; a tabela, com cinco colunas e ações, não cabe. */}
       {compact ? (
-      <div>
+      <div {...filterPanelProps('enunciados', filter)}>
         {error ? (
           <LoadError message={error} onRetry={() => void load()} />
         ) : scope?.error ? (
