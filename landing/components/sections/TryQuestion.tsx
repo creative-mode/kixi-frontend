@@ -15,7 +15,7 @@ const M = ({ children }: { children: React.ReactNode }) => <span className="quiz
 const OPTIONS: readonly { key: string; text: string; why: React.ReactNode }[] = [
   { key: 'A', text: 'x = 3', why: <>Experimenta: <M>2 · 3 + 3</M> dá <M>9</M>, e não <M>11</M>.</> },
   { key: 'B', text: 'x = 4', why: null },
-  { key: 'C', text: 'x = 7', why: <>Somaste o <M>3</M> em vez de o passar para o outro lado: <M>2x = 11 − 3</M>.</> },
+  { key: 'C', text: 'x = 7', why: <>Somaste o <M>3</M> em vez de o passar para o outro lado: <M>2x = 11 - 3</M>.</> },
   { key: 'D', text: 'x = 8', why: <>Quase: <M>2x = 8</M>, mas ainda falta dividir por <M>2</M>.</> },
 ];
 const CORRECT = 'B';
@@ -71,7 +71,7 @@ export function TryQuestion() {
             <p className="quiz__verdict">{right ? 'Certo, é a B.' : <>Não é a {choice}. {picked?.why}</>}</p>
             <ol className="quiz__steps" aria-label="Resolução">
               <li>2x + 3 = 11</li>
-              <li>2x = 11 − 3 = 8</li>
+              <li>2x = 11 - 3 = 8</li>
               <li>x = 8 ÷ 2 = <strong>4</strong></li>
             </ol>
             <div className="quiz__next">
