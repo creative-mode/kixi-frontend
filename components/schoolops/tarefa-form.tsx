@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CircleAlert } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -51,27 +52,33 @@ export function TarefaForm({ chave }: { chave: string }) {
 
   return (
     <div className="mx-auto max-w-3xl p-4 md:p-8">
-      <Link href="/tarefas" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft size={14} /> Tarefas
+      <Link href="/tarefas" className="mb-5 -ml-1 inline-flex min-h-9 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40">
+        <ArrowLeft size={14} aria-hidden /> Tarefas
       </Link>
 
       {erro ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-destructive">{erro}</CardContent>
+        <Card className="py-0">
+          <CardContent className="grid justify-items-center gap-3 py-12 text-center">
+            <span className="grid size-12 place-items-center rounded-full bg-danger-soft text-destructive"><CircleAlert size={22} aria-hidden /></span>
+            <p role="alert" className="max-w-md text-sm text-destructive">{erro}</p>
+            <Button size="sm" variant="outline" asChild><Link href="/tarefas">Voltar às tarefas</Link></Button>
+          </CardContent>
         </Card>
       ) : aberta === null ? (
-        <div className="grid gap-3">
+        <div className="grid gap-3" role="status" aria-label="A carregar a tarefa">
+          <Skeleton className="h-5 w-28 rounded-full" />
           <Skeleton className="h-8 w-2/3" />
-          <Skeleton className="h-64 w-full rounded-xl" />
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="mt-2 h-72 w-full rounded-[20px]" />
         </div>
       ) : (
         <>
-          <header className="mb-4">
+          <header className="mb-5">
             <Badge variant="secondary" className="mb-2">{aberta.tarefa.processo}</Badge>
-            <h1 className="text-xl font-semibold tracking-tight">{aberta.tarefa.nome}</h1>
-            {aberta.tarefa.detalhe ? <p className="mt-1 text-sm text-muted-foreground" data-testid="tarefa-detalhe">{aberta.tarefa.detalhe}</p> : null}
+            <h1 className="text-xl font-semibold tracking-tight md:text-2xl">{aberta.tarefa.nome}</h1>
+            {aberta.tarefa.detalhe ? <p className="mt-1 text-sm leading-relaxed text-muted-foreground" data-testid="tarefa-detalhe">{aberta.tarefa.detalhe}</p> : null}
           </header>
-          <Card>
+          <Card className="gap-0 py-0 shadow-xs">
             <CardContent className="p-4 md:p-6">
               {aberta.precisaDeFicheiros ? (
                 <FolhasUploader

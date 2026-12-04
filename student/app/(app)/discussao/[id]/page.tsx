@@ -30,7 +30,7 @@ export default async function DiscussaoPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="flex min-w-0 flex-col px-4 pt-3 pb-28 md:px-0 md:pt-7 md:pb-12">
-      <Link href="/turma" className="mb-4 self-start text-sm font-semibold text-[#5f6b63] no-underline">&larr; Turma</Link>
+      <Link href="/turma" className="mb-2 inline-flex min-h-10 items-center self-start text-sm font-semibold text-[#5f6b63] no-underline">&larr; Turma</Link>
       <div className="flex items-center gap-3">
         <UserAvatar name={nome} src={a?.photo ?? null} size={38} />
         <span className="flex flex-col"><strong className="text-sm">{nome}</strong><span className="lbl">{sinceLabel(post.createdAt) ?? ''}</span></span>
@@ -39,7 +39,7 @@ export default async function DiscussaoPage({ params }: { params: Promise<{ id: 
       <p className="mt-3 text-[17px] leading-[1.5]">{post.content}</p>
       {resolvida && <span className="chk mt-3"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3d8a4e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>Resolvido · resposta aceite de {resolvida.mine ? 'ti' : (resolvida.displayName ?? 'um colega')}</span>}
 
-      <h2 className="m-0 mt-8 mb-1 text-[13px] font-bold tracking-[.04em] text-[#617066] uppercase">{list.length} {list.length === 1 ? 'resposta' : 'respostas'}</h2>
+      {list.length > 0 && <h2 className="m-0 mt-8 mb-1 text-[13px] font-bold tracking-[.04em] text-[#617066] uppercase">{list.length} {list.length === 1 ? 'resposta' : 'respostas'}</h2>}
       <ol className="m-0 flex list-none flex-col p-0">
         {list.map((c) => (
           <li key={c.id} className="flex flex-col gap-2 border-b border-[#eef0ec] py-4">

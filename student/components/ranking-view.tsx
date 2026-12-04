@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import { TrendingUp, Users } from 'lucide-react';
-import { Column, Page, PageHeader } from '@/components/page';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -93,12 +92,8 @@ export function RankingView({
   const posicao = myPositionLabel(board?.myPosition ?? null, board?.totalStudents ?? 0);
 
   return (
-    <Page variant="wide">
-      <Column className="gap-3">
-        <PageHeader
-          title={pending ? `A carregar ${SCOPE_LABEL[scope]}…` : `Ranking · ${SCOPE_LABEL[scope]}`}
-          description="Média das simulações deste período. Vês o topo e quem está perto de ti."
-        />
+    <div className="grid min-w-0 gap-3">
+        <h2 className="m-0 text-lg font-extrabold tracking-tight">{pending ? `A carregar ${SCOPE_LABEL[scope]}…` : `Ranking · ${SCOPE_LABEL[scope]}`}</h2>
         <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
         {/* A escolha é da conta, não da aba: fica no topo e sobrevive à troca de
             âmbito. Uma linha compacta em vez do bloco grande da maquete, para a
@@ -107,7 +102,7 @@ export function RankingView({
           <RankingVisibility initial={initialVisibility} />
         </Card>
         <Tabs value={scope} onValueChange={(v) => changeScope(v as RankingScope)}>
-          <TabsList aria-label="Comparar com">
+          <TabsList aria-label="Comparar com" className="w-full">
             {SCOPES.map((s) => <TabsTrigger key={s} value={s}>{SCOPE_LABEL[s]}</TabsTrigger>)}
           </TabsList>
 
@@ -241,7 +236,6 @@ export function RankingView({
             )}
           </TabsContent>
         </Tabs>
-      </Column>
-    </Page>
+    </div>
   );
 }

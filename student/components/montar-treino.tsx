@@ -72,7 +72,6 @@ export function MontarTreino({ disciplina, temas, inicial }: { disciplina: strin
               <button key={v} type="button" aria-pressed={correcao === v} onClick={() => setCorrecao(v)} className={`${seg} ${correcao === v ? 'border-[#1f5a2c] bg-[#f1f6ee] text-[#1f5a2c]' : 'border-[#dde3da] bg-white text-[#3d4a41]'}`}>{label}</button>
             ))}
           </div>
-          <p className="mt-2 text-[13px] leading-[1.45] text-[#617066]">{correcao === 'cada' ? 'Vês logo se acertaste e porquê.' : 'Só vês a correção quando entregares o treino.'}</p>
         </fieldset>
 
         {state?.error && <p role="alert" className="text-sm font-semibold text-[#c2383e]">{state.error}</p>}

@@ -4,18 +4,18 @@ import { getProfile } from '@/lib/me';
 import { getFeed, loadAuthors } from '@/lib/feed';
 import { loadFirstConversations } from '@/lib/comments';
 import { FEED_PAGE_SIZE } from '@/lib/feed-pagination';
+import { getRecommended, type RecommendedItem } from '@/lib/recommended';
+import { mixFeeds } from '@/lib/recommended-rules';
 import { InicioFeed } from './inicio-feed';
-import { SalasDeProvaSection } from './salas-de-prova-section';
+import { AvisoDestaque } from '@/components/aviso-destaque';
+import { getMyNotices } from '@/lib/notices';
 
 export const metadata = { title: 'Início · Kixi' };
 
 /**
- * O início: as salas de prova no topo e, abaixo, o feed da turma na coluna central.
- * Os widgets estão na coluna da direita, global (ver `(app)/layout.tsx`).
- *
- * Os convites leem-se aqui, no servidor, porque `GET /exam-rooms/mine` precisa do cookie da sessão.
- * Uma falha a ler as salas não leva o feed com ela. O feed social só se pede quando há turma: sem
- * matrícula não há `classId` para o `GET /feed/posts` exigir, e pedir sem ele dava 400.
+ * O início: um só feed, o «Para ti» (publicações dos colegas e de outros alunos misturadas com enunciados sugeridos pelo
+ * algoritmo), com o compositor no topo para quem tem turma. A turma tem a sua secção (Turma), não uma aba aqui.
+ * As salas de prova vivem em `/provas?aba=salas`. O «Para ti» não precisa de turma: o servidor recomenda a qualquer conta.
  */
 export default async function InicioPage() {
   const profile = await getProfile();
@@ -25,6 +25,7 @@ export default async function InicioPage() {
     return (
       <>
         <FireEventOnce param="matriculado" event="onboarding_completed" />
+        <FireEventOnce param="novo" event="sign_up" />
         <RefreshError
           title="Não foi possível carregar o teu início"
           message="O servidor não respondeu a tempo. Tenta de novo — se continuar, fala com o teu professor."
@@ -35,21 +36,39 @@ export default async function InicioPage() {
   const me = profile.me;
   const classId = me.currentClass?.id ?? null;
 
-  const feed = classId ? await getFeed(classId, 1, FEED_PAGE_SIZE) : null;
-  const posts = feed?.ok ? feed.data : [];
-  const [authors, conversations] = await Promise.all([loadAuthors(posts, me.accountId), loadFirstConversations(posts)]);
+  // O aviso importante da escola: uma leitura barata; se falhar, o Início fica como estava.
+  const avisos = await getMyNotices().then((r) => (r.ok ? r.data.items : []), () => []);
+
+  // Um só feed: o «Para ti» mistura as publicações da turma, as de outros alunos e enunciados sugeridos.
+  const recommended = await getRecommended(1);
+  const items = recommended.ok ? recommended.data.items : [];
+  // O servidor nunca recomenda as publicações do próprio aluno e não garante as mais recentes da turma: a primeira
+  // página do feed da turma junta-se ao «Para ti» (as do aluno no topo, as dos colegas intercaladas).
+  const classFeed = classId ? await getFeed(classId, 1, FEED_PAGE_SIZE) : null;
+  const classPosts = classFeed?.ok ? classFeed.data : [];
+  const [authors, conversations] = await Promise.all([
+    loadAuthors([...items.flatMap((i) => (i.post ? [i.post] : [])), ...classPosts], me.accountId),
+    loadFirstConversations(classPosts),
+  ]);
+  const mixed = mixFeeds(
+    items,
+    classPosts.map((post): RecommendedItem => ({ kind: 'post', reason: '', canComment: true, post, statement: null })),
+    me.accountId,
+  );
 
   return (
     <>
       <FireEventOnce param="matriculado" event="onboarding_completed" />
+      <FireEventOnce param="novo" event="sign_up" />
       <InicioFeed
         myAccountId={me.accountId}
         classId={classId}
-        posts={posts}
+        items={mixed}
         authors={authors}
         conversations={conversations}
-        feedError={feed && !feed.ok ? feed.message : null}
-        salas={<SalasDeProvaSection />}
+        hasMore={recommended.ok ? recommended.data.hasMore : false}
+        error={recommended.ok ? null : 'Não foi possível carregar as sugestões. Verifica a ligação e tenta de novo.'}
+        notice={<AvisoDestaque items={avisos} />}
       />
     </>
   );

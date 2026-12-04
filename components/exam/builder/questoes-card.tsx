@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { QuestionEditor } from '../question-editor';
+import { IndiceQuestoes } from './indice-questoes';
 import { move, type ProblemDetail } from '@/lib/exam/draft';
 import { emptyQuestion, type ExamItem } from '@/lib/exam/schools';
 
@@ -30,11 +31,10 @@ export function QuestoesCard({
     <Card id="builder-questoes" className="scroll-mt-24">
       <CardHeader>
         <CardTitle>Questões</CardTitle>
-        <CardDescription>
-          Escolha o tipo de cada questão: dissertativa, escolha múltipla, verdadeiro/falso ou com alíneas (a, b, c…). Escolha múltipla e verdadeiro/falso precisam de resposta marcada para a prova poder ser publicada.
-        </CardDescription>
+        <CardDescription>Escolha múltipla e verdadeiro/falso precisam de resposta marcada para publicar.</CardDescription>
       </CardHeader>
       <CardContent className="grid min-w-0 gap-3">
+        <IndiceQuestoes items={items} onIr={(question) => onIrParaQuestao(question)} />
         {items.map((it, i) => (
           <QuestionEditor
             key={it.uid ?? i}
@@ -58,12 +58,12 @@ export function QuestoesCard({
             // com `answerKeyIssues`, em `lib/crud/answer-key.ts`). Por isso este aviso não bloqueia
             // e não reaproveita a mensagem de lá: só sinaliza que a soma difere da escala por
             // omissão de 20.
-            <span className="text-warning" role="status">Total: {total} valores — a escala por omissão é 20. Se a prova não é de 20, está tudo bem.</span>
+            <span className="text-warning" role="status">A escala habitual é de 20 valores.</span>
           )}
           {unscoredCount > 0 && (
             // A soma do servidor **filtra** as perguntas sem cotação em vez de as contar como zero.
             <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
-              {unscoredCount} sem cotação, e sem cotação não conta para o total
+              {unscoredCount} sem cotação (não contam para o total)
               <Button type="button" variant="outline" size="sm" onClick={distribute}>Distribuir por igual</Button>
             </span>
           )}

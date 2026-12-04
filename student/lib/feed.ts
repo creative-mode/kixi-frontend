@@ -4,6 +4,14 @@ import { apiDelete, apiGet, apiPatch, apiPost, apiPut, type Result } from './api
 import { getPerson } from './profiles';
 import { authorOfPerson, type FeedAuthor } from './feed-rules';
 import type { BuiltKind, PostBlock } from './post-blocks';
+import type { Attachment } from './attachments';
+
+/** O que uma publicação leva de anexos ao ser criada (kixi#678): os ids dos ficheiros já enviados e os links. */
+export interface AttachmentsPayload { attachmentIds: number[]; links: string[] }
+
+const withAttachments = (a?: AttachmentsPayload) => (a && (a.attachmentIds.length > 0 || a.links.length > 0)
+  ? { attachmentIds: a.attachmentIds.length > 0 ? a.attachmentIds : undefined, links: a.links.length > 0 ? a.links : undefined }
+  : {});
 
 /** Os tipos que um aluno ou professor publica à mão; EXAM e MILESTONE são gerados
  *  pelo sistema e não aparecem aqui como opção de publicar. `simulation` é o cartão
@@ -68,6 +76,8 @@ export interface FeedPost {
   simulation?: SimulationCard | null;
   /** Só nas publicações construídas (kixi#347); as simples não os trazem. */
   blocks?: PostBlock[] | null;
+  /** Imagens, vídeos, ficheiros e links (kixi#678). Ausente num backend antigo. */
+  attachments?: Attachment[] | null;
 }
 
 export async function getFeed(classId: number, page = 1, limit = 10): Promise<Result<FeedPost[]>> {
@@ -79,9 +89,12 @@ export async function createPost(
   type: PostType,
   content: string,
   title?: string,
+  sharePublicly = false,
+  attachments?: AttachmentsPayload,
 ): Promise<Result<FeedPost>> {
   // O backend lê o enum pelo nome ('DOUBT'); as respostas é que trazem o valor em minúsculas.
-  return apiPost<FeedPost>('/feed/posts', { type: type.toUpperCase(), classId, content, title: title || undefined });
+  // `sharePublicly`: o autor escolheu partilhar com todo o Kixi (kixi#674); sem isso a publicação fica na escola.
+  return apiPost<FeedPost>('/feed/posts', { type: type.toUpperCase(), classId, content, title: title || undefined, sharePublicly: sharePublicly || undefined, ...withAttachments(attachments) });
 }
 
 /** Publica uma publicação construída por blocos. O backend guarda o resumo em `content`. */
@@ -90,8 +103,10 @@ export async function createBuiltPost(
   type: BuiltKind,
   blocks: PostBlock[],
   title?: string,
+  sharePublicly = false,
+  attachments?: AttachmentsPayload,
 ): Promise<Result<FeedPost>> {
-  return apiPost<FeedPost>('/feed/posts', { type: type.toUpperCase(), classId, title: title || undefined, blocks });
+  return apiPost<FeedPost>('/feed/posts', { type: type.toUpperCase(), classId, title: title || undefined, blocks, sharePublicly: sharePublicly || undefined, ...withAttachments(attachments) });
 }
 
 /** Publica o resultado de uma simulação terminada, com uma reflexão opcional.

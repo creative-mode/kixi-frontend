@@ -32,8 +32,7 @@ export function ProvasTemas({ items, total, materia }: { items: CatalogItem[]; t
         </nav>
       )}
 
-      <h1 className="m-0 mt-8 text-[26px] leading-tight font-extrabold tracking-[-0.02em]">O que sai na prova</h1>
-      <p className="m-0 mt-1 mb-5 text-sm text-[#617066]">Clica numa prova para treinar só essa</p>
+      <h1 className="m-0 mt-8 mb-5 text-[26px] leading-tight font-extrabold tracking-[-0.02em]">O que sai na prova</h1>
 
       <ul className="m-0 flex list-none flex-col border-t border-[#e4e7e1] p-0">
         {lista.map(({ item, estado, label, pct }) => (
@@ -44,7 +43,8 @@ export function ProvasTemas({ items, total, materia }: { items: CatalogItem[]; t
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className={`text-[17px] leading-tight ${estado === 'fra' ? 'font-bold' : ''}`}>{item.title}</span>
-                <span className="text-sm" style={estado === 'fra' ? { color: '#c2383e', fontWeight: 600 } : { color: '#617066' }}>{label}</span>
+                {/* «Ainda não treinaste» em todas as linhas é ruído: só se diz o que já tem estado. */}
+                {estado !== 'nov' && <span className="text-sm" style={estado === 'fra' ? { color: '#c2383e', fontWeight: 600 } : { color: '#617066' }}>{label}</span>}
               </span>
               {pct != null && <span className="text-sm text-[#617066]">{pct}%</span>}
             </Link>
@@ -55,7 +55,7 @@ export function ProvasTemas({ items, total, materia }: { items: CatalogItem[]; t
 
       <Link href={`/provas/montar${ativa ? `?materia=${encodeURIComponent(ativa)}` : ''}`} className="mt-9 flex items-center gap-4 rounded-[20px] border border-[#e9ebe7] bg-[#f1f6ee] px-6 py-[18px] text-[#1f5a2c] no-underline"><strong className="flex-1 text-base">Montar um treino</strong><span aria-hidden="true">&rsaquo;</span></Link>
 
-      <Link href="/provas" className="mt-3 flex items-center gap-4 rounded-[20px] border border-[#e9ebe7] bg-white px-6 py-[18px] text-[#121c15] no-underline">
+      <Link href="/pesquisa?aba=enunciados" className="mt-3 flex items-center gap-4 rounded-[20px] border border-[#e9ebe7] bg-white px-6 py-[18px] text-[#121c15] no-underline">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /></svg>
         <span className="flex flex-1 flex-col"><strong className="text-base">Fazer um enunciado completo</strong><span className="text-sm text-[#617066]">{total} provas reais, da tua e de outras escolas</span></span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7a857d" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>

@@ -4,12 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { forgetVisitedPages } from './refresh';
 import { readConversation } from './comments';
 import { BACKEND } from './session';
+import { storedImageRef } from './assets';
 import { apiPost, authHeaders, problem } from './api';
 import { MOCK } from './mock/backend';
 import { payloadOf, problemOf, type BlockDraft, type BuiltKind } from './post-blocks';
-import { createBuiltPost, createPost, createSimulationPost, acceptComment, addComment, getFeed, loadAuthors, reportPost, setReaction, updatePost, deletePost, updateComment, deleteComment, type FeedPost, type PostComment, type PostType } from './feed';
+import { createBuiltPost, createPost, createSimulationPost, acceptComment, addComment, getFeed, loadAuthors, reportPost, setReaction, updatePost, deletePost, updateComment, deleteComment, type FeedPost, type PostComment, type PostType, type AttachmentsPayload } from './feed';
 import { canPublish, canPublishReflection, type FeedAuthor } from './feed-rules';
 import { FEED_PAGE_SIZE } from './feed-pagination';
+import { getRecommended, RECOMMENDED_PAGE_SIZE, type RecommendedItem } from './recommended';
 
 export type FeedActionState = { error?: string } | undefined;
 
@@ -34,6 +36,22 @@ export async function loadFeedPageAction(
   return { ok: true, posts: result.data, authors };
 }
 
+/** Lê a página seguinte do «Para ti». Os autores resolvem-se como no feed da turma: uma leitura por conta. */
+export async function loadRecommendedPageAction(
+  page: number,
+  myAccountId: number | null,
+): Promise<
+  | { ok: true; items: RecommendedItem[]; authors: Record<number, FeedAuthor>; hasMore: boolean }
+  | { ok: false; message: string }
+> {
+  if (!Number.isInteger(page) || page < 2) return { ok: false, message: 'Não foi possível carregar mais sugestões.' };
+  const result = await getRecommended(page, RECOMMENDED_PAGE_SIZE);
+  if (!result.ok) return { ok: false, message: result.message };
+  const posts = result.data.items.flatMap((i) => (i.post ? [i.post] : []));
+  const authors = await loadAuthors(posts, myAccountId);
+  return { ok: true, items: result.data.items, authors, hasMore: result.data.hasMore };
+}
+
 /** Publica uma dúvida ou tema na turma do aluno. Chamado diretamente do formulário
  *  do compositor (components/inicio/*), sem useActionState: o próprio componente
  *  mantém o texto em estado local e só o limpa depois de um `{ ok: true }`. */
@@ -41,11 +59,13 @@ export async function publishPostAction(
   classId: number,
   type: PostType,
   content: string,
+  sharePublicly = false,
+  attachments?: AttachmentsPayload,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   if (!canPublish(content)) {
     return { ok: false, message: 'Escreve pelo menos 5 caracteres.' };
   }
-  const result = await createPost(classId, type, content.trim());
+  const result = await createPost(classId, type, content.trim(), undefined, sharePublicly, attachments);
   if (!result.ok) return { ok: false, message: result.message };
   forgetVisitedPages();
   return { ok: true };
@@ -134,11 +154,13 @@ export async function publishBuiltPostAction(
   kind: BuiltKind,
   title: string,
   drafts: BlockDraft[],
+  sharePublicly = false,
+  attachments?: AttachmentsPayload,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const blocks = payloadOf(drafts);
   const invalid = problemOf(kind, title, blocks);
   if (invalid) return { ok: false, message: invalid };
-  const result = await createBuiltPost(classId, kind, blocks, title.trim());
+  const result = await createBuiltPost(classId, kind, blocks, title.trim(), sharePublicly, attachments);
   if (!result.ok) {
     return { ok: false, message: result.status === 429 ? 'Estás a publicar depressa demais. Espera um minuto e tenta de novo.' : result.message };
   }
@@ -160,7 +182,7 @@ export async function enviarImagemPostAction(form: FormData): Promise<{ url?: st
     const res = await fetch(`${BACKEND}/images?kind=post`, { method: 'POST', headers: await authHeaders(), body: out, cache: 'no-store' });
     if (!res.ok) return { error: (await problem(res)).message };
     const body = (await res.json()) as { url?: string };
-    return body.url ? { url: body.url } : { error: 'O servidor não devolveu a imagem.' };
+    return body.url ? { url: storedImageRef(body.url) } : { error: 'O servidor não devolveu a imagem.' };
   } catch {
     return { error: 'Não foi possível enviar a imagem agora. Tenta outra vez.' };
   }
@@ -262,7 +284,8 @@ export async function deleteCommentAction(
 
 /** «Marcar tudo como lido» nas notificações. */
 export async function marcarNotificacoesLidasAction(): Promise<{ ok: boolean }> {
-  const result = await apiPost<{ readAt: string }>('/me/notifications/read', {});
+  // «Tudo» inclui os avisos da escola, que vivem no outro separador mas contam para o mesmo ponto do sino.
+  const [result] = await Promise.all([apiPost<{ readAt: string }>('/me/notifications/read', {}), apiPost('/me/notices/read', {})]);
   revalidatePath('/notificacoes');
   revalidatePath('/inicio');
   return { ok: result.ok };

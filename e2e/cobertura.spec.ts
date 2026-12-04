@@ -204,7 +204,29 @@ test('landing: «Doar um enunciado» no primeiro ecrã e no cabeçalho (#762)', 
   await expect(page).toHaveURL(/\/doar\/?$/);
 });
 
-test('aluno: «Doar um enunciado» no cartão de /provas e no menu da conta (#762)', async ({ page }) => {
+test('aluno: Provas só tem a escola do aluno e a lista geral está em Pesquisa (kixi#888)', async ({ page }) => {
+  await page.goto('/aluno/entrar');
+  await page.getByLabel('Utilizador ou email').fill('12345');
+  await page.locator('#password').fill(PASSWORD);
+  await page.getByTestId('aluno-entrar-submeter').click();
+  await expect(page).toHaveURL(/\/aluno\/inicio/);
+
+  // `aba=enunciados`: a conta é partilhada pela suite e pode ter uma sala a decorrer (ver #795).
+  await page.goto('/aluno/provas?aba=enunciados');
+  await expect(page.getByLabel('Disciplina')).toBeAttached();
+  await expect(page.getByLabel('Escola', { exact: true })).toHaveCount(0);
+
+  await page.goto('/aluno/pesquisa?aba=enunciados');
+  await expect(page.getByLabel('Escola', { exact: true })).toBeAttached();
+  await expect(page.getByRole('heading', { name: /Enunciados/ })).toBeVisible();
+
+  // O início é um só feed (o «Para ti»): sem aba «Turma», que tem a sua secção própria.
+  await page.goto('/aluno/inicio');
+  await expect(page.getByRole('navigation', { name: 'Feed' })).toHaveCount(0);
+  await expect(page.locator('[data-post-id], [data-statement-suggestion]').first().or(page.getByText('Ainda não há sugestões para ti'))).toBeVisible();
+});
+
+test('aluno: «Doar um enunciado» vive no menu da conta e não em Provas (#762)', async ({ page }) => {
   await page.goto('/aluno/entrar');
   await page.getByLabel('Utilizador ou email').fill('12345');
   await page.locator('#password').fill(PASSWORD);
@@ -213,17 +235,9 @@ test('aluno: «Doar um enunciado» no cartão de /provas e no menu da conta (#76
 
   // `aba=enunciados` (#795/#806): a conta «12345» é partilhada por toda a suite e, consoante
   // a ordem, pode já ter uma sala a decorrer — e nesse caso /provas abre nas Salas, não aqui.
-  // O cartão de doação só vive na aba dos enunciados, por isso o teste pede-a de propósito.
+  // Provas é a lista da escola do aluno: doar um enunciado é outra tarefa e não a interrompe.
   await page.goto('/aluno/provas?aba=enunciados');
-  const cartao = page.getByRole('link', { name: 'Doar um enunciado' }).first();
-  await expect(cartao).toBeVisible();
-  await expect(cartao).toHaveAttribute('href', /\/doar$/);
-
-  const caixa = await cartao.boundingBox();
-  const ecra = page.viewportSize();
-  expect(caixa, 'o cartão de doação tem de estar no ecrã').not.toBeNull();
-  expect(ecra).not.toBeNull();
-  expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(ecra!.height);
+  await expect(page.getByRole('link', { name: 'Doar um enunciado' })).toHaveCount(0);
 
   // A barra inferior tem 4 destinos por desenho (#704); a doação vive no menu da
   // conta, que está em todos os ecrãs do aluno.

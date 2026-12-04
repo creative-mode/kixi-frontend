@@ -16,7 +16,7 @@ export default async function MontarPage({ searchParams }: { searchParams: Promi
     id: i.id,
     title: i.title,
     total: null,
-    estado: i.state === 'done' ? `Feita${i.score ? ` · ${i.score}` : ''}` : i.state === 'progress' ? 'Em curso' : 'Por treinar',
+    estado: i.state === 'done' ? `Feita${i.score ? ` · ${i.score}` : ''}` : i.state === 'progress' ? 'Em curso' : '',
   }));
   return <MontarTreino disciplina={materia ?? ''} temas={temas} inicial={um(sp.statementId)} />;
 }

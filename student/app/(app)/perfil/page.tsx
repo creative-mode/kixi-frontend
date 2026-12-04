@@ -1,3 +1,4 @@
+import { LinkSchoolCard } from '@/components/link-school-card';
 import { PerfilView } from '@/components/perfil-view';
 import { RefreshError } from '@/components/refresh-error';
 import { getFeed } from '@/lib/feed';
@@ -45,12 +46,17 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
   ]);
 
   return (
+    <>
+    {!classId && (
+      <div className="px-4 pt-3 md:px-0 md:pt-7">
+        <LinkSchoolCard />
+      </div>
+    )}
     <PerfilView
         landingOrigin={appOrigin()}
         me={me}
         visibility={visibility.ok ? visibility.data.visibility : 'school'}
         rankingVisibility={rankingVisibility.ok ? rankingVisibility.data : null}
-        stats={social.stats}
         badges={social.badges}
         history={social.history}
         performance={social.performance}
@@ -63,5 +69,6 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
         initialTab={profileTabOf(query.tab)}
         startEditing={query.editar === '1'}
     />
+    </>
   );
 }

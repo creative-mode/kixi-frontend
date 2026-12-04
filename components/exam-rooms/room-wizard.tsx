@@ -139,7 +139,6 @@ export function RoomWizard({ initialStatementId = null }: { initialStatementId?:
     <div className="mx-auto max-w-4xl p-4 md:p-8">
       <RoomHead
         title="Nova sala de prova"
-        subtitle="Escolha a prova, a janela e quem entra. A sala fica em rascunho até a abrir."
         back={{ href: '/exam-rooms', label: 'Voltar às salas' }}
       />
       {restored ? <p role="status" className="mb-4 text-sm text-muted-foreground">Retomámos o que tinha preenchido neste separador.</p> : null}

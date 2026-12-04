@@ -27,6 +27,7 @@ export function StatementDetailView({
   current,
   community,
   embargoed = false,
+  back = { href: '/provas', label: 'Voltar às provas' },
 }: {
   summary: StatementSummaryView;
   /** null when the history could not be loaded: the banner below says so, rather than
@@ -38,61 +39,49 @@ export function StatementDetailView({
   community: { stats: CommunityStats | null; solutions: SharedSolution[]; schools: Named[]; locked?: boolean } | null;
   /** Enunciado de uma prova que ainda não terminou: não há simulação nem treino, e o botão não pode levar a um 403. */
   embargoed?: boolean;
+  /** Para onde volta: as provas da escola (por omissão) ou a lista geral, em Pesquisa. */
+  back?: { href: string; label: string };
 }) {
   const id = summary.id;
   const duration = summary.durationMinutes;
   const list = attempts ?? [];
-  // Tipo, cotação, duração e escola numa linha: era um cartão de quatro caixas para
-  // dizer o mesmo, e empurrava a nota para fora do primeiro ecrã.
-  // Só o que o cabeçalho ainda não diz: o tipo está no kicker, a escola e o ano na
-  // descrição. Repeti-los era ruído com aparência de informação.
-  const meta = [summary.totalMaxScore != null ? `${summary.totalMaxScore} valores` : null,
-    duration != null ? `${duration} min` : null].filter((item): item is string => Boolean(item)).join(' · ');
+  // O essencial da prova em três pastilhas (valores, minutos, disciplina): o resto está no cabeçalho.
+  const chips = [summary.totalMaxScore != null ? `${summary.totalMaxScore} valores` : null,
+    duration != null ? `${duration} min` : null,
+    summary.subject !== summary.title ? summary.subject : null].filter((item): item is string => Boolean(item));
 
   return (
     <Page>
       <Column>
         <Button asChild variant="ghost" size="sm" className="-ml-2 self-start text-muted-foreground">
-          <Link href="/provas"><ArrowLeft aria-hidden />Voltar às provas</Link>
+          <Link href={back.href}><ArrowLeft aria-hidden />{back.label}</Link>
         </Button>
 
-        <PageHeader
-          kicker={summary.kind}
-          title={summary.title}
-          // A disciplina às vezes é o próprio título («Redes de Computadores»); repeti-la
-          // logo abaixo fazia a linha parecer um erro.
-          description={[summary.subject !== summary.title ? summary.subject : null, summary.school, summary.year]
-            .filter(Boolean).join(' · ')}
-        />
+        <PageHeader kicker={[summary.kind, summary.school, summary.year].filter(Boolean).join(' · ')} title={summary.title} />
 
-        {meta && <p className="-mt-1 text-[13px] text-muted-foreground">{meta}</p>}
-        {/* The question count is not here: neither StatementSummary nor the catalog
-            carries one — it is being added in kixi#178. Fetching /full to count a
-            number would pull the whole paper into the browser for it. */}
+        {chips.length > 0 && (
+          <ul className="-mt-1 flex list-none flex-wrap gap-2 p-0">
+            {chips.map((chip) => <li key={chip} className="inline-flex h-8 items-center rounded-full bg-secondary px-3.5 text-[13px] font-semibold text-secondary-foreground">{chip}</li>)}
+          </ul>
+        )}
 
         {/* Uma escolha, não dois cartões: a ação principal e a alternativa lado a lado. */}
-        <Card className="gap-3 p-4">
-          <div className="flex flex-wrap gap-2">
-            {current?.label === 'corrected' || current?.label === 'correcting' ? (
-              <VerResultado simulationId={current.id} variant="default" className="flex-1 sm:flex-none" />
-            ) : embargoed ? (
-              <Button disabled className={`${ACTION_LABEL} flex-1 sm:flex-none`} title="Abre quando a prova terminar">
-                {current?.label === 'unfinished' ? 'Continuar a prova' : 'Começar a simulação'}
-              </Button>
-            ) : (
-              <Button asChild className={`${ACTION_LABEL} flex-1 sm:flex-none`}>
-                <Link href={`/prova/${id}`}>{current?.label === 'unfinished' ? 'Continuar a prova' : 'Começar a simulação'}</Link>
-              </Button>
-            )}
-            <Button asChild variant="outline" className="flex-1 sm:flex-none">
-              <Link href={`/tutor?statementId=${id}`}><BookOpen aria-hidden />Estudar com o tutor</Link>
+        <div className="flex flex-wrap gap-2">
+          {current?.label === 'corrected' || current?.label === 'correcting' ? (
+            <VerResultado simulationId={current.id} variant="default" className="h-12 flex-1 rounded-full sm:flex-none sm:px-8" />
+          ) : embargoed ? (
+            <Button disabled className={`${ACTION_LABEL} h-12 flex-1 rounded-full sm:flex-none sm:px-8`} title="Abre quando a prova terminar">
+              {current?.label === 'unfinished' ? 'Continuar a prova' : 'Começar'}
             </Button>
-          </div>
-          <p className="text-[13px] leading-snug text-muted-foreground">
-            A simulação segue o tempo do enunciado. O tutor usa esta prova como contexto.
-          </p>
-        </Card>
-
+          ) : (
+            <Button asChild className={`${ACTION_LABEL} h-12 flex-1 rounded-full sm:flex-none sm:px-8`}>
+              <Link href={`/prova/${id}`}>{current?.label === 'unfinished' ? 'Continuar a prova' : 'Começar a simulação'}</Link>
+            </Button>
+          )}
+          <Button asChild variant="outline" className="h-12 flex-1 rounded-full sm:flex-none">
+            <Link href={`/tutor?statementId=${id}`}><BookOpen aria-hidden />Estudar com o tutor</Link>
+          </Button>
+        </div>
 
         {/* `py-0` no cartão para a lista encostar ao fundo; o cabeçalho é que traz o
             espaço de cima (#761), senão o título ficava colado à borda. */}
@@ -110,9 +99,9 @@ export function StatementDetailView({
           <CardContent className="p-0">
             {list.length === 0 ? (
               <EmptyState
-                title={attempts ? "Ainda não tentaste esta prova" : "O teu histórico não está disponível"}
+                title={attempts ? "Ainda sem tentativas" : "O teu histórico não está disponível"}
                 message={attempts
-                  ? "Quando a fizeres, aparece aqui com a nota e a data."
+                  ? "A nota e a data aparecem aqui."
                   : "Não conseguimos buscar as tuas tentativas agora. Tenta outra vez daqui a pouco."}
                 action={attempts ? <Button asChild variant="outline"><Link href={`/prova/${id}`}>Fazer a prova</Link></Button> : undefined}
               />
@@ -144,7 +133,7 @@ export function StatementDetailView({
                         {a.since ?? 'sem data'}
                         {/* A nota já está no círculo: repeti-la aqui só fazia a linha quebrar
                             no telemóvel. */}
-                        {a.label === 'cancelled' ? ' · não foi corrigida' : ''}
+                        
                         {/* #793: FAILED quer dizer que o motor não vai corrigir sozinho;
                             prometer a nota pelo sino aqui seria uma mentira. */}
                         {a.label === 'correcting' && a.failed ? ' · a correção falhou, fala com o professor' : ''}

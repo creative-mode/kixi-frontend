@@ -111,12 +111,12 @@ export function labelOf(a: Attempt): AttemptLabel {
 }
 
 /** "há 2 dias", from an ISO date. Absent or unparseable means we cannot say. */
-export function sinceLabel(startedAt: string | null | undefined): string | undefined {
-  if (!startedAt) return undefined;
+export function sinceLabel(startedAt: string | null | undefined, now: number | null = Date.now()): string | undefined {
+  if (!startedAt || now === null) return undefined;
   // Sem fuso é a hora do servidor, não a do aparelho: ver parseServerTime.
   const then = parseServerTime(startedAt);
   if (!Number.isFinite(then)) return undefined;
-  const minutes = Math.max(0, Math.floor((Date.now() - then) / 60000));
+  const minutes = Math.max(0, Math.floor((now - then) / 60000));
   if (minutes < 1) return 'agora mesmo';
   if (minutes < 60) return `há ${minutes} min`;
   const hours = Math.floor(minutes / 60);

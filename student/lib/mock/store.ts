@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import { getJwtSecretValue, isMockEnabled } from '../dev-secret';
 import { roomDeadline, type MockParticipant, type MockRoom } from './exam-rooms';
 import { type MockPostComment } from './feed-comments';
+import type { Attachment } from '../attachments';
 import { type PostBlock } from '../post-blocks';
 import { parseServerTime } from '../exam-rules';
 import { type EnrollmentCode } from './enrollment-codes';
@@ -318,6 +319,8 @@ export type MockPost = {
   showScore?: boolean;
   /** Posts construídos (kixi#347): a lista de blocos; ausente nos simples. */
   blocks?: PostBlock[];
+  /** Anexos (kixi#678): ficheiros e links; ausente quando a publicação não leva nenhum. */
+  attachments?: Attachment[];
   /** Só no tipo `simulation`: instantâneo tirado ao publicar, como no backend.
    *  Desde a #602 traz também o cabeçalho da folha, lido do enunciado na hora de
    *  publicar — nunca do cliente, e nunca com fetch extra na leitura do feed. */

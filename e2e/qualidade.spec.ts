@@ -82,7 +82,7 @@ test.describe('rotas do gestor no gateway (#541)', () => {
   });
 });
 
-const ALUNO = ['/aluno/inicio', '/aluno/provas', '/aluno/ranking', '/aluno/perfil', '/aluno/prova/1/detalhe'];
+const ALUNO = ['/aluno/inicio', '/aluno/provas', '/aluno/turma?aba=medias', '/aluno/perfil', '/aluno/prova/1/detalhe'];
 const GESTOR = ['/manager', '/manager/school-year', '/manager/statements', '/manager/exam-rooms', '/manager/verification', '/manager/moderacao'];
 const LANDING = ['/', '/doar', '/privacidade', '/cookies'];
 
@@ -160,7 +160,7 @@ test.describe('ecrãs de erro do aluno', () => {
 test.describe('avisos do aluno', () => {
   test('uma falha de carregamento do ranking oferece repetição', async ({ page }) => {
     await alunoLogin(page);
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
     await page.waitForLoadState('networkidle');
     // Um aviso aparece quando o servidor falha ao carregar a aba (o ranking de amigos já tem dados reais).
     const definir = (mode: string) => page.request.post('/aluno/api/mock-fault', { data: { mode } });
@@ -180,16 +180,16 @@ test.describe('avisos do aluno', () => {
 test.describe('ranking acessível (#498)', () => {
   test('sincroniza o título com o carregamento, liga a aba ao painel e mostra a unidade da média', async ({ page }) => {
     await alunoLogin(page);
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
 
     const turma = page.getByRole('tab', { name: 'Turma' });
-    const painel = page.getByRole('tabpanel');
+    const painel = page.locator('#turma-painel').getByRole('tabpanel');
     const painelId = await painel.getAttribute('id');
     expect(painelId).not.toBeNull();
     await expect(turma).toHaveAttribute('aria-controls', painelId ?? '');
     await expect(painel).toHaveAttribute('aria-busy', 'false');
 
-    await page.route('**/aluno/ranking', async (route) => {
+    await page.route('**/aluno/turma**', async (route) => {
       if (route.request().method() === 'POST' && route.request().headers()['next-action']) {
         await new Promise((resolve) => setTimeout(resolve, 700));
       }
@@ -217,7 +217,7 @@ test.describe('aparecer no ranking (#800)', () => {
   test('o interruptor da Liga sai do ranking e o Perfil mostra a mesma escolha', async ({ page }) => {
     await alunoLogin(page);
 
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
     const naLiga = page.getByRole('switch', { name: /Aparecer no ranking/ });
     await expect(naLiga).toBeVisible();
     // Se um teste anterior não repôs a escolha, normaliza para «a aparecer»
@@ -236,7 +236,7 @@ test.describe('aparecer no ranking (#800)', () => {
     await expect(posicao).toContainText('Faltam 1,6 pts');
     const [posicaoBox, abasBox, filtrosBox, tabelaBox, destaqueBox] = await Promise.all([
       posicao.boundingBox(),
-      page.getByRole('tablist').boundingBox(),
+      page.getByRole('tablist', { name: 'Comparar com' }).boundingBox(),
       filtros.boundingBox(),
       tabela.boundingBox(),
       destaque.boundingBox(),
@@ -562,7 +562,7 @@ test.describe('backend a falhar', () => {
 test.describe('amigos e ranking de amigos', () => {
   test('o aluno aceita um pedido recebido e vê o amigo e o ranking de amigos', async ({ page }) => {
     await alunoLogin(page);
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
     // Sem esperar pela hidratação o clique no separador perde-se na build de produção.
     await page.waitForLoadState('networkidle');
     await page.getByRole('tab', { name: 'Amigos' }).click();
@@ -585,7 +585,7 @@ test.describe('amigos e ranking de amigos', () => {
 test.describe('ranking global e métrica', () => {
   test('o global pede consentimento, explica porque está vazio e o XP muda a tabela', async ({ page }) => {
     await alunoLogin(page);
-    await page.goto('/aluno/ranking');
+    await page.goto('/aluno/turma?aba=medias');
     await page.waitForLoadState('networkidle');
     await page.getByRole('tab', { name: 'Global' }).click();
     // O mock guarda o consentimento entre tentativas: numa repetição já foi dado.
@@ -638,7 +638,7 @@ test.describe('ranking global e métrica', () => {
     const opcao = await page.getByLabel('Tipo de prova').locator('option:not([value=""])').first().getAttribute('value');
     await page.getByLabel('Tipo de prova').selectOption(opcao!);
     await expect(page).toHaveURL(/tipo=/);
-    await expect(page.getByRole('button', { name: /^Filtros \(1\)/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Filtros, 1 ativos/ })).toBeVisible();
   });
 });
 
@@ -1684,24 +1684,6 @@ test.describe('estados de erro, esqueletos e fronteiras (#529)', () => {
     ).toBeVisible();
   });
 
-  test('gestor: counts falhados mostram erro e retry, não esqueleto infinito', async ({ page }) => {
-    await gestorLogin(page);
-    await avariarPOST(page, '**/manager');
-    await page.goto('/manager');
-    const cadastros = page.locator('section[aria-label="Cadastros"]');
-    await expect(cadastros.getByRole('alert')).toBeVisible();
-    const tentar = cadastros.getByRole('button', { name: 'Tentar novamente' });
-    await expect(tentar).toBeVisible();
-    expect(await graves(page), 'dashboard em erro').toEqual([]);
-    const conta = esperarPosts(page, '/manager');
-    await page.unroute('**/manager');
-    await tentar.click();
-    await conta.total(1);
-    await expect(cadastros.getByRole('alert')).toHaveCount(0);
-    // Recuperado a sério: os tiles voltam, não só o erro que se apaga.
-    await expect(cadastros.locator('a').first(), 'tiles dos cadastros').toBeVisible();
-  });
-
   test('professor: listas e scope falhados mostram erro com retry', async ({ page }) => {
     await gestorLogin(page);
     await avariarPOST(page, '**/manager/professor');
@@ -1911,5 +1893,20 @@ test.describe('número de processo do aluno (#512)', () => {
     await expect(page.getByTestId('pautas-processo')).toContainText('Nº de processo');
     await expect(page.getByTestId('pautas-processo')).toContainText(/P-\d{4}\/\d{4}/);
     expect(await graves(page), 'pautas do aluno').toEqual([]);
+  });
+});
+
+test.describe('avisos dentro das notificações (#935)', () => {
+  test('os avisos são um separador das notificações e /avisos redireciona para lá', async ({ page }) => {
+    await alunoLogin(page);
+    await page.goto('/aluno/avisos');
+    await expect(page).toHaveURL(/\/aluno\/notificacoes\?aba=avisos/);
+    await expect(page.getByRole('heading', { name: 'Notificações', level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^Avisos/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('aviso').first()).toBeVisible();
+    // Os avisos não se repetem como linhas da atividade.
+    await page.getByRole('tab', { name: /^Atividade/ }).click();
+    await expect(page).not.toHaveURL(/aba=avisos/);
+    await expect(page.getByRole('link', { name: /^Aviso de / })).toHaveCount(0);
   });
 });

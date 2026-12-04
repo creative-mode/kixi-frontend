@@ -20,21 +20,15 @@ import type { SchoolProfile, TeacherCard } from '@/lib/profiles';
 export function SchoolView({ school, teachers, statements }: { school: SchoolProfile; teachers: TeacherCard[]; statements: CatalogItem[] }) {
   return (
     <Page className="gap-0 p-0 pb-24 md:pb-10">
-      <PageHeader title={school.name} kicker={school.code} back="/pesquisa" className="m-0" />
+      <PageHeader title={school.code} back="/pesquisa" className="m-0" />
       <ProfileHero name={school.name} photoName={school.shortName ?? school.name} photo={school.logo} verified={school.verified} verifiedLabel="Escola verificada">
-        <p className="mt-1 text-[15px] text-muted-foreground">{school.verified ? 'Escola verificada pela Kixi.' : 'Escola ainda não verificada.'}</p>
+        {!school.verified && <p className="mt-1 text-[15px] text-muted-foreground">Escola ainda não verificada.</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Pill variant="secondary"><GraduationCap className="size-3" aria-hidden />{school.teacherCount} {school.teacherCount === 1 ? 'professor' : 'professores'}</Pill>
           <Pill variant="outline"><Users className="size-3" aria-hidden />{school.studentCount} {school.studentCount === 1 ? 'aluno' : 'alunos'}</Pill>
           <Pill variant="outline"><BookOpen className="size-3" aria-hidden />{school.statementCount} {school.statementCount === 1 ? 'enunciado' : 'enunciados'}</Pill>
         </div>
       </ProfileHero>
-
-      {/* Denunciar a escola (#323). Não há bloqueio: uma escola bloqueia-se a si
-          própria e não há nada de simétrico para fazer. */}
-      <div className="border-t pt-4">
-        <SchoolActions institutionId={school.id} nome={school.name} />
-      </div>
 
       <Tabs defaultValue="Professores">
         <TabsList aria-label="Escola">
@@ -44,7 +38,7 @@ export function SchoolView({ school, teachers, statements }: { school: SchoolPro
 
         <TabsContent value="Professores" className="flex flex-col">
           {teachers.length === 0 ? (
-            <EmptyState title="Nenhum professor listado" message="Os professores desta escola aparecem aqui." />
+            <EmptyState title="Nenhum professor listado" />
           ) : (
             teachers.map((t) => {
               const row = (
@@ -68,7 +62,7 @@ export function SchoolView({ school, teachers, statements }: { school: SchoolPro
 
         <TabsContent value="Enunciados" className="flex flex-col">
           {statements.length === 0 ? (
-            <EmptyState title="Ainda não há enunciados" message="Os enunciados publicados por esta escola aparecem aqui." />
+            <EmptyState title="Ainda não há enunciados" />
           ) : (
             statements.map((e) => (
               // O enunciado abre o detalhe, como no catálogo (#494): `/prova/{id}` é a
@@ -81,6 +75,12 @@ export function SchoolView({ school, teachers, statements }: { school: SchoolPro
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Denunciar a escola (#323): fica no fim, onde não compete com o conteúdo. Não há bloqueio: uma escola bloqueia-se
+          a si própria e não há nada de simétrico para fazer. */}
+      <div className="px-4 pt-6">
+        <SchoolActions institutionId={school.id} nome={school.name} />
+      </div>
     </Page>
   );
 }

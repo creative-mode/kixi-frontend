@@ -44,7 +44,6 @@ export function InstitutionRoomsList() {
     <div className="mx-auto max-w-6xl p-4 md:p-8">
       <RoomHead
         title="Salas de Prova"
-        subtitle="Todas as salas das instituições, com o professor, a escola e o progresso."
         actions={
           <Button asChild>
             <Link href="/exam-rooms/new"><Plus size={16} /> Nova sala</Link>

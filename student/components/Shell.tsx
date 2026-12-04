@@ -17,7 +17,7 @@ const ITEMS: (ShellNavItem & { label: string; ariaLabel?: string; icon: NavIconN
   { href: '/inicio', label: 'Início', icon: 'inicio', also: [] },
   { href: '/provas', label: 'Provas', icon: 'provas', also: ['/prova', '/resultado', '/sala', '/tutor'] },
   { href: '/pesquisa', label: 'Explorar', ariaLabel: 'Pesquisar escolas, professores e alunos', icon: 'explorar', also: ['/escola', '/u'] },
-  { href: '/turma', label: 'Turma', icon: 'turma', also: ['/ranking', '/discussao'] },
+  { href: '/turma', label: 'Turma', icon: 'turma', also: ['/ranking', '/materiais', '/discussao'] },
   { href: '/notificacoes', label: 'Notificações', icon: 'notificacoes', also: [], desktopOnly: true },
 ];
 
@@ -55,6 +55,8 @@ export function Shell({ children, rail, landingOrigin, unread = 0, unreadCorrect
   const desktopLabelOf = (it: (typeof ITEMS)[number]) => provasLabel(it) ?? it.ariaLabel ?? it.label;
   const mobileLabelOf = (it: (typeof ITEMS)[number]) => provasLabel(it) ?? undefined;
   const name = fullName(me) || 'Aluno';
+  // Escrever uma publicação no telemóvel é um ecrã de foco: sem cabeçalho nem navegação a tirar espaço ao teclado.
+  const focusMobile = path === '/publicar' || path.startsWith('/publicar/');
   const showRail = !!rail && !NO_RAIL.some((p) => path === p || path.startsWith(p + '/'));
 
   return (
@@ -105,8 +107,8 @@ export function Shell({ children, rail, landingOrigin, unread = 0, unreadCorrect
 
       <div className="flex min-w-0 flex-1 flex-col md:flex-[999_1_560px]">
         {/* Telemóvel: a nave, o sino e o avatar, que abre o menu da conta (perfil, privacidade, cookies, terminar sessão). */}
-        <header className="sticky top-0 z-20 flex items-center gap-1 bg-white pt-2 pr-3 pl-5 md:hidden">
-          <Link href="/inicio" aria-label="Kixi, início" className="mr-auto grid min-h-12 place-items-center py-1">
+        <header className={cn('sticky top-0 z-20 flex items-center gap-1 bg-white pt-2 pr-3 pl-5 md:hidden', focusMobile && 'hidden')}>
+          <Link href="/inicio" aria-label="Kixi, início" className="mr-auto grid min-h-12 min-w-12 place-items-center py-1">
             <svg viewBox="0 0 24 20" width="34" height="28" shapeRendering="crispEdges" aria-hidden="true"><path d={SHIP} fill="#1f5a2c" /></svg>
           </Link>
           <Link href="/notificacoes" data-press aria-label={unread > 0 ? `Notificações, ${unread} novas` : 'Notificações'} className="relative grid size-12 place-items-center rounded-full text-[#121c15]">
@@ -130,7 +132,7 @@ export function Shell({ children, rail, landingOrigin, unread = 0, unreadCorrect
       )}
 
       {/* `--ck-banner-h` (#506): com o banner de cookies em baixo, a barra sobe por cima dele em vez de ficar tapada. */}
-      <nav aria-label="Principal" data-testid="nav-mobile" className="fixed inset-x-0 bottom-[var(--ck-banner-h,0px)] z-30 grid grid-cols-4 border-t border-[#e9ece6] bg-white px-2 pt-1.5 pb-[calc(20px+env(safe-area-inset-bottom))] md:hidden">
+      <nav aria-label="Principal" data-testid="nav-mobile" className={cn('fixed inset-x-0 bottom-[var(--ck-banner-h,0px)] z-30 grid grid-cols-4 border-t border-[#e9ece6] bg-white px-2 pt-1.5 pb-[calc(20px+env(safe-area-inset-bottom))] md:hidden', focusMobile && 'hidden')}>
         {mobileNavItems(ITEMS).map((it) => (
           <Link
             key={it.href}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Archive, ArrowDown, ArrowUp, ChevronsUpDown, Edit, Network, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { reportActionError } from '@/lib/notify-session-expired';
+import { useCompact } from '@/hooks/use-compact';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -158,6 +159,40 @@ export function CrudList({ entityKey }: { entityKey: EntityKey }) {
     });
   }
 
+  function rowActions(row: Row) {
+    return (
+      <>
+        {entityKey === 'accounts' ? <AccountRoles account={row} /> : null}
+        {entityKey === 'institutions' && !readOnly ? (
+          <Button variant="ghost" size="sm" asChild aria-label={`Estrutura de ${row.name}`} title="Cursos, turmas, disciplinas e professores">
+            <Link href={`/institutions/${row.id}/structure`}><Network size={16} /></Link>
+          </Button>
+        ) : null}
+        {entityKey === 'institutions' && !readOnly ? <InstitutionMembers institution={row} /> : null}
+        {entityKey === 'teachers' && !readOnly ? <TeacherSchools teacherId={row.id} name={`${row.firstName} ${row.lastName}`} /> : null}
+        {entityKey === 'teachers' ? <TeacherAccess teacher={row} onChange={load} /> : null}
+        {entityKey === 'classes' && !readOnly ? <ClassEnrollmentCodes classItem={row} /> : null}
+        {entityKey === 'subjects' && !readOnly ? <SubjectWhere code={row.code} name={row.name} /> : null}
+        {entityKey === 'courses' && !readOnly && row.institutionId ? (
+          <Button variant="ghost" size="sm" asChild aria-label={`Currículo e turmas de ${row.name}`} title="Currículo e turmas">
+            <Link href={`/institutions/${row.institutionId}/structure`}><Network size={16} /></Link>
+          </Button>
+        ) : null}
+        {entity.canEdit && !readOnly ? (
+          <Button variant="ghost" size="sm" asChild aria-label="Editar">
+            <Link href={`/${entity.path}/${rowId(entity, row)}/edit${list.queryString}`}><Edit size={16} /></Link>
+          </Button>
+        ) : null}
+        {!mayDelete ? null : (
+          <Button variant="ghost" size="sm" aria-label="Mover para a lixeira" className="hover:bg-danger-soft hover:text-destructive" onClick={() => askDelete(row)}>
+            <Trash2 size={16} />
+          </Button>
+        )}
+      </>
+    );
+  }
+
+  const compact = useCompact();
   const cols = entity.columns.length + 1;
 
   return (
@@ -184,7 +219,7 @@ export function CrudList({ entityKey }: { entityKey: EntityKey }) {
         }
       />
 
-      <Card>
+      <Card className="max-md:border-0 max-md:bg-transparent max-md:shadow-none">
         <div className="flex items-center gap-3 border-b border-border p-4">
           <div className="relative w-full max-w-sm">
             <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
@@ -195,6 +230,34 @@ export function CrudList({ entityKey }: { entityKey: EntityKey }) {
           </span>
           <span role="status" className="sr-only">{anuncio}</span>
         </div>
+        {/* Telemóvel: um cartão por linha; uma tabela de várias colunas não cabe em 375 px. */}
+        {compact ? (
+      <div className="px-0 py-4">
+        {error ? (
+          <LoadError message={error} onRetry={() => void load()} />
+        ) : scope?.error ? (
+          <LoadError message={`Não foi possível determinar as suas turmas, por isso a lista fica vazia: ${scope.error}`} onRetry={retryScope} />
+        ) : shown === null ? (
+          <p role="status" className="py-8 text-center text-sm text-muted-foreground">A carregar…</p>
+        ) : paged.total === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">{list.q ? 'Nada corresponde à pesquisa.' : `Ainda não há ${entity.plural.toLowerCase()}.`}</p>
+        ) : (
+          <ul className="grid gap-3">
+            {paged.items.map((row) => (
+              <li key={rowId(entity, row)} className="rounded-[20px] border bg-card p-4">
+                <div className="text-base">{entity.columns[0].value(row, labels)}</div>
+                <dl className="mt-1 grid gap-0.5 text-sm text-muted-foreground">
+                  {entity.columns.slice(1).map((c) => (
+                    <div key={c.label} className="flex gap-2"><dt className="shrink-0">{c.label}:</dt><dd className="min-w-0 break-words text-foreground">{c.value(row, labels)}</dd></div>
+                  ))}
+                </dl>
+                <div className="mt-2 flex flex-wrap justify-end gap-1 border-t pt-2 [&_a]:min-h-11 [&_button]:min-h-11">{rowActions(row)}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+        ) : (
         <CardContent className="p-0">
           <Table>
             <TableHeader>
@@ -270,34 +333,7 @@ export function CrudList({ entityKey }: { entityKey: EntityKey }) {
                       <TableCell key={c.label} className={c.className}>{c.value(row, labels)}</TableCell>
                     ))}
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        {entityKey === 'accounts' ? <AccountRoles account={row} /> : null}
-                        {entityKey === 'institutions' && !readOnly ? (
-                          <Button variant="ghost" size="sm" asChild aria-label={`Estrutura de ${row.name}`} title="Cursos, turmas, disciplinas e professores">
-                            <Link href={`/institutions/${row.id}/structure`}><Network size={16} /></Link>
-                          </Button>
-                        ) : null}
-                        {entityKey === 'institutions' && !readOnly ? <InstitutionMembers institution={row} /> : null}
-                        {entityKey === 'teachers' && !readOnly ? <TeacherSchools teacherId={row.id} name={`${row.firstName} ${row.lastName}`} /> : null}
-                        {entityKey === 'teachers' ? <TeacherAccess teacher={row} onChange={load} /> : null}
-                        {entityKey === 'classes' && !readOnly ? <ClassEnrollmentCodes classItem={row} /> : null}
-                        {entityKey === 'subjects' && !readOnly ? <SubjectWhere code={row.code} name={row.name} /> : null}
-                        {entityKey === 'courses' && !readOnly && row.institutionId ? (
-                          <Button variant="ghost" size="sm" asChild aria-label={`Currículo e turmas de ${row.name}`} title="Currículo e turmas">
-                            <Link href={`/institutions/${row.institutionId}/structure`}><Network size={16} /></Link>
-                          </Button>
-                        ) : null}
-                        {entity.canEdit && !readOnly ? (
-                          <Button variant="ghost" size="sm" asChild aria-label="Editar">
-                            <Link href={`/${entity.path}/${rowId(entity, row)}/edit${list.queryString}`}><Edit size={16} /></Link>
-                          </Button>
-                        ) : null}
-                        {!mayDelete ? null : (
-                          <Button variant="ghost" size="sm" aria-label="Mover para a lixeira" className="hover:bg-danger-soft hover:text-destructive" onClick={() => askDelete(row)}>
-                            <Trash2 size={16} />
-                          </Button>
-                        )}
-                      </div>
+                      <div className="flex justify-end gap-1">{rowActions(row)}</div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -305,6 +341,7 @@ export function CrudList({ entityKey }: { entityKey: EntityKey }) {
             </TableBody>
           </Table>
         </CardContent>
+        )}
         {paged.total > 25 || size !== 25 ? (
           <div className="flex flex-wrap items-center gap-3 border-t border-border p-4">
             <NativeSelect

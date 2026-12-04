@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowUp, Check, ChevronDown, Eye, Heading, ImageIcon, Lightbulb, List, ListChecks, PenLine, Sigma, Trash2, Type, Users } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, Eye, Globe, Heading, ImageIcon, Lightbulb, List, ListChecks, PenLine, Sigma, Trash2, Type, Users, X } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { UserAvatar } from '@/components/user-avatar';
+import { AttachmentsBar, useAttachments } from '@/components/attachments-editor';
+import { attachmentPayload, isUploading } from '@/lib/attachments';
 import { enviarImagemPostAction, publishBuiltPostAction, publishPostAction, updatePostAction } from '@/lib/feed-actions';
 import { PostPreview } from '@/components/post-parts';
 import { assetUrl } from '@/lib/assets';
@@ -41,6 +43,21 @@ const PROMPT: Record<BuiltKind, string> = {
 
 const TYPE_ICON: Record<BuiltKind, typeof Type> = { doubt: PenLine, topic: Lightbulb, study_card: List, solution: Sigma, challenge: ListChecks };
 
+/** O espaço que o teclado do telemóvel ocupa (iOS não encolhe a página): a barra de baixo sobe com ele e o «Publicar» nunca fica tapado. */
+function useKeyboardInset(): number {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const read = () => setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    read();
+    vv.addEventListener('resize', read);
+    vv.addEventListener('scroll', read);
+    return () => { vv.removeEventListener('resize', read); vv.removeEventListener('scroll', read); };
+  }, []);
+  return inset;
+}
+
 async function uploadImage(file: File): Promise<{ url?: string; error?: string }> {
   const form = new FormData();
   form.append('file', file);
@@ -51,6 +68,7 @@ function ImageField({ block, label, onChange }: { block: BlockDraft; label: stri
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [previa, setPrevia] = useState<string | null>(null);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -58,7 +76,13 @@ function ImageField({ block, label, onChange }: { block: BlockDraft; label: stri
     setError(null);
     const result = await uploadImage(file);
     setBusy(false);
-    if (result.url) onChange({ url: result.url });
+    if (result.url) {
+      onChange({ url: result.url });
+      setPrevia((antes) => {
+        if (antes) URL.revokeObjectURL(antes);
+        return URL.createObjectURL(file);
+      });
+    }
     else setError(result.error ?? 'Não foi possível enviar a imagem.');
     if (input.current) input.current.value = '';
   };
@@ -69,17 +93,17 @@ function ImageField({ block, label, onChange }: { block: BlockDraft; label: stri
       {block.url ? (
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={assetUrl(block.url, 96)} alt="" width={64} height={64} className="size-16 rounded-xl border border-[#e4e7e1] object-cover" />
+          <img src={previa ?? assetUrl(block.url, 96)} alt="" width={64} height={64} className="size-16 rounded-xl border border-border object-cover" />
           <div className="grid gap-1">
-            <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1f5a2c]"><Check className="size-3.5" aria-hidden />Imagem pronta</span>
+            <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary"><Check className="size-3.5" aria-hidden />Imagem pronta</span>
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'A enviar…' : 'Trocar a imagem'}</Button>
           </div>
         </div>
       ) : (
-        <button type="button" disabled={busy} onClick={() => input.current?.click()} className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-[#cdd6c9] bg-white text-[#3d4a41] disabled:opacity-60">
-          <ImageIcon className="size-6 text-[#1f5a2c]" aria-hidden />
+        <button type="button" disabled={busy} onClick={() => input.current?.click()} className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-border bg-background text-muted-foreground disabled:opacity-60">
+          <ImageIcon className="size-6 text-primary" aria-hidden />
           <span className="text-sm font-bold">{busy ? 'A enviar…' : 'Escolher imagem'}</span>
-          <span className="text-[12px] text-[#617066]">PNG, JPG ou WEBP, até 2 MB. Também podes colar.</span>
+          <span className="text-[12px] text-muted-foreground">PNG, JPG ou WEBP, até 2 MB. Também podes colar.</span>
         </button>
       )}
       {error && <Alert variant="destructive">{error}</Alert>}
@@ -101,33 +125,33 @@ function FormulaField({ block, label, onChange }: { block: BlockDraft; label: st
       <textarea
         aria-label={label}
         aria-describedby={hint}
-        className="min-h-20 w-full resize-y rounded-lg border border-[#e4e7e1] bg-white p-3 font-mono text-[14px] leading-snug text-[#121c15] outline-none placeholder:text-[#a5aea7] focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        className="min-h-20 w-full resize-y rounded-lg border border-border bg-background p-3 font-mono text-[14px] leading-snug text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40"
         placeholder={'\\frac{u \\cdot i}{2\\pi d}'}
         maxLength={LIMITS.formula}
         value={latex}
         spellCheck={false}
         onChange={(e) => onChange({ text: e.target.value })}
       />
-      <p id={hint} className="text-[12px] text-[#617066]">
+      <p id={hint} className="text-[12px] text-muted-foreground">
         Escreve a fórmula em LaTeX, por exemplo <code>{'B = \\frac{u \\cdot i}{2\\pi d}'}</code>. Em publicações antigas, o texto que não compile fica como foi escrito.
       </p>
-      <div className="rounded-xl border border-[#e4e7e1] bg-white px-3 py-2 text-center" aria-live="polite">
+      <div className="rounded-xl border border-border bg-background px-3 py-2 text-center" aria-live="polite">
         {latex.trim()
           ? <MathText mode="formula" display text={latex} className="text-[17px]" />
-          : <span className="text-[13px] text-[#8a958d]">A pré-visualização aparece aqui.</span>}
+          : <span className="text-[13px] text-muted-foreground">A pré-visualização aparece aqui.</span>}
       </div>
     </div>
   );
 }
 
-function BlockFields({ block, label, placeholder, onChange }: { block: BlockDraft; label: string; placeholder?: string; onChange: (patch: Partial<BlockDraft>) => void }) {
+function BlockFields({ block, label, placeholder, autoFocus, onChange }: { block: BlockDraft; label: string; placeholder?: string; autoFocus?: boolean; onChange: (patch: Partial<BlockDraft>) => void }) {
   switch (block.type) {
     case 'heading':
-      return <input aria-label={label} placeholder="Um título curto" maxLength={LIMITS.heading} value={block.text ?? ''} onChange={(e) => onChange({ text: e.target.value })} className="w-full border-0 bg-transparent p-0 text-[21px] leading-tight font-extrabold tracking-[-0.02em] text-[#121c15] outline-none placeholder:text-[#a5aea7]" />;
+      return <input aria-label={label} placeholder="Um título curto" maxLength={LIMITS.heading} value={block.text ?? ''} onChange={(e) => onChange({ text: e.target.value })} className="w-full border-0 bg-transparent p-0 text-[21px] leading-tight font-extrabold tracking-[-0.02em] text-foreground outline-none placeholder:text-muted-foreground" />;
     case 'formula':
       return <FormulaField block={block} label={label} onChange={onChange} />;
     case 'text':
-      return <textarea aria-label={label} placeholder={placeholder ?? 'Escreve aqui'} maxLength={LIMITS.text} rows={placeholder ? 4 : 2} value={block.text ?? ''} onChange={(e) => onChange({ text: e.target.value })} className="field-sizing-content min-h-12 w-full resize-none border-0 bg-transparent p-0 text-[17px] leading-relaxed text-[#121c15] outline-none placeholder:text-[#8a958d]" />;
+      return <textarea aria-label={label} autoFocus={autoFocus} placeholder={placeholder ?? 'Escreve aqui'} maxLength={LIMITS.text} rows={placeholder ? 4 : 2} value={block.text ?? ''} onChange={(e) => onChange({ text: e.target.value })} className="field-sizing-content min-h-12 w-full resize-none border-0 bg-transparent p-0 text-[17px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground" />;
     case 'callout':
       return (
         <div className="grid gap-2">
@@ -205,6 +229,9 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
   const firstTemplate = editing ? TEMPLATES.find((t) => t.kind === editing.kind) ?? TEMPLATES[0] : TEMPLATES[0];
   const [template, setTemplate] = useState<Template>(firstTemplate);
   const [typeOpen, setTypeOpen] = useState(false);
+  // Por omissão a publicação fica na escola; marcar isto deixa o Kixi recomendá-la a quem não é da turma (kixi#674).
+  const [sharePublicly, setSharePublicly] = useState(false);
+  const attach = useAttachments();
   const [title, setTitle] = useState(editing?.title ?? '');
   const [showTitle, setShowTitle] = useState(Boolean(editing?.title));
   const [blocks, setBlocks] = useState<BlockDraft[]>(() => (editing
@@ -215,6 +242,8 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
   const [pending, startTransition] = useTransition();
   /** O aviso das imagens sem descrição foi mostrado nesta tentativa de publicar. */
   const [altWarning, setAltWarning] = useState(false);
+  const keyboard = useKeyboardInset();
+  const altBox = useRef<HTMLDivElement>(null);
   const typeButton = useRef<HTMLButtonElement>(null);
   const typeMenu = useRef<HTMLFieldSetElement>(null);
 
@@ -262,8 +291,8 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
       const result = editing
         ? await updatePostAction(editing.id, kind, title, blocks)
         : plainText !== null
-          ? await publishPostAction(classId, kind as 'doubt' | 'topic', plainText.trim())
-          : await publishBuiltPostAction(classId, kind, title, blocks);
+          ? await publishPostAction(classId, kind as 'doubt' | 'topic', plainText.trim(), sharePublicly, attachmentPayload(attach.drafts))
+          : await publishBuiltPostAction(classId, kind, title, blocks, sharePublicly, attachmentPayload(attach.drafts));
       if (result.ok) {
         if (editing) toast('Publicação editada.');
         router.push('/inicio');
@@ -278,7 +307,8 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
   const publish = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (problem) { setError(problem); return; }
-    if (withoutAlt.length > 0) { setError(null); setAltWarning(true); return; }
+    if (isUploading(attach.drafts)) { setError('Espera que os anexos acabem de enviar.'); return; }
+    if (withoutAlt.length > 0) { setError(null); setAltWarning(true); window.setTimeout(() => altBox.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 0); return; }
     send();
   };
 
@@ -312,20 +342,29 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
   const firstTextKey = blocks.find((b) => b.type === 'text')?.key;
 
   return (
-    <form className="mx-auto flex w-full max-w-[640px] flex-col px-4 pt-3 pb-52 md:px-0 md:pt-7 md:pb-12" onSubmit={publish} onPaste={paste} noValidate>
-      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between bg-white/95 px-4 py-2 backdrop-blur md:mx-0 md:px-0">
-        <button type="button" onClick={() => router.push('/inicio')} className="px-1 py-3 text-[15px] font-semibold text-[#3d4a41]">Cancelar</button>
+    <form
+      className="mx-auto flex w-full max-w-[640px] flex-col px-4 pt-1 pb-56 md:px-0 md:pt-7 md:pb-12"
+      style={{ '--kb': `${keyboard}px` } as React.CSSProperties}
+      onSubmit={publish}
+      onPaste={paste}
+      noValidate
+    >
+      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-2 border-b border-border bg-background/95 px-2 py-1.5 backdrop-blur md:mx-0 md:border-0 md:px-0 md:py-2">
+        <button type="button" aria-label="Cancelar" onClick={() => router.push('/inicio')} className="grid size-11 place-items-center rounded-full text-foreground hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none md:inline-flex md:w-auto md:px-3 md:text-[15px] md:font-semibold md:text-muted-foreground">
+          <X className="size-6 md:hidden" aria-hidden />
+          <span className="max-md:hidden">Cancelar</span>
+        </button>
         <div className="flex items-center gap-2">
-          <button type="button" aria-pressed={preview} disabled={filled.length === 0} onClick={() => setPreview((v) => !v)} className={cn('flex h-[42px] items-center gap-1.5 rounded-full border px-4 text-sm font-bold disabled:opacity-40', preview ? 'border-[#1f5a2c] bg-[#f1f6ee] text-[#1f5a2c]' : 'border-[#dde3da] bg-white text-[#3d4a41]')}>
-            <Eye className="size-4" aria-hidden />Pré-visualizar
+          <button type="button" aria-pressed={preview} aria-label="Pré-visualizar" disabled={filled.length === 0} onClick={() => setPreview((v) => !v)} className={cn('flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold disabled:opacity-40 md:px-4', preview ? 'border-primary bg-accent text-primary' : 'border-border bg-background text-muted-foreground')}>
+            <Eye className="size-[18px]" aria-hidden /><span className="max-md:sr-only">Pré-visualizar</span>
           </button>
-          <button type="submit" disabled={pending || !!problem} className="h-[42px] rounded-full bg-[#1f5a2c] px-5 text-sm font-bold text-white disabled:opacity-50">{pending ? (editing ? 'A guardar…' : 'A publicar…') : (editing ? 'Guardar' : 'Publicar')}</button>
+          <button type="submit" disabled={pending || !!problem || isUploading(attach.drafts)} className="h-11 min-w-24 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-50">{pending ? (editing ? 'A guardar…' : 'A publicar…') : (editing ? 'Guardar' : 'Publicar')}</button>
         </div>
       </header>
 
       {preview && filled.length > 0 && (
-        <section className="mt-4 rounded-2xl border border-[#e9ebe7] p-4" aria-label="Pré-visualização">
-          <h2 className="m-0 mb-3 text-[13px] font-bold tracking-[.04em] text-[#617066] uppercase">Pré-visualização <span className="font-semibold normal-case tracking-normal">como vai aparecer na turma</span></h2>
+        <section className="mt-4 rounded-2xl border border-border p-4" aria-label="Pré-visualização">
+          <h2 className="m-0 mb-3 text-[13px] font-bold tracking-[.04em] text-muted-foreground uppercase">Pré-visualização <span className="font-semibold normal-case tracking-normal">como vai aparecer na turma</span></h2>
           <PostPreview
             author={{ name, photo: photoUrl(me) }}
             typeLabel={template.label}
@@ -341,25 +380,33 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
           <div className="relative flex flex-wrap items-center gap-2">
             <strong className="mr-1 text-[15px]">{name}</strong>
             {editing ? (
-              <span className="flex h-8 items-center gap-1.5 rounded-full border border-[#cdd6c9] bg-[#f1f6ee] px-3 text-[13px] font-bold text-[#1f5a2c]">
+              <span className="flex h-11 items-center gap-1.5 rounded-full border md:h-8 border-border bg-accent px-3 text-[13px] font-bold text-primary">
                 <TypeIcon className="size-3.5" aria-hidden />{template.label}
               </span>
             ) : (
-              <button ref={typeButton} type="button" aria-haspopup="true" aria-expanded={typeOpen} aria-label={`Tipo de publicação: ${template.label}`} onClick={() => setTypeOpen((v) => !v)} className="flex h-8 items-center gap-1.5 rounded-full border border-[#cdd6c9] bg-[#f1f6ee] pr-2.5 pl-3 text-[13px] font-bold text-[#1f5a2c]">
+              <button ref={typeButton} type="button" aria-haspopup="true" aria-expanded={typeOpen} aria-label={`Tipo de publicação: ${template.label}`} onClick={() => setTypeOpen((v) => !v)} className="flex h-11 items-center gap-1.5 rounded-full border md:h-8 border-border bg-accent pr-2.5 pl-3 text-[13px] font-bold text-primary">
                 <TypeIcon className="size-3.5" aria-hidden />{template.label}<ChevronDown className="size-3.5" aria-hidden />
               </button>
             )}
-            <span className="flex h-8 items-center gap-1.5 rounded-full border border-[#e4e7e1] px-3 text-[13px] font-semibold text-[#617066]"><Users className="size-3.5" aria-hidden />Para a turma</span>
+            {editing ? (
+              <span className="flex h-11 items-center gap-1.5 rounded-full border md:h-8 border-border px-3 text-[13px] font-semibold text-muted-foreground"><Users className="size-3.5" aria-hidden />Para a turma</span>
+            ) : (
+              <button type="button" aria-pressed={sharePublicly} aria-label={sharePublicly ? 'Visibilidade: todo o Kixi' : 'Visibilidade: só a minha escola'} onClick={() => setSharePublicly((v) => !v)} className={cn('flex h-11 items-center gap-1.5 rounded-full border md:h-8 px-3 text-[13px] font-semibold', sharePublicly ? 'border-primary bg-accent text-primary' : 'border-border text-muted-foreground')}>
+                {sharePublicly ? <Globe className="size-3.5" aria-hidden /> : <Users className="size-3.5" aria-hidden />}{sharePublicly ? 'Todo o Kixi' : 'Só a minha escola'}
+              </button>
+            )}
+            {!editing && typeOpen && <div aria-hidden className="fixed inset-0 z-30 bg-foreground/30 md:hidden" />}
             {!editing && typeOpen && (
-              <fieldset ref={typeMenu} className="absolute top-10 left-0 z-40 m-0 grid w-[min(340px,100%)] gap-0.5 rounded-2xl border border-[#e4e7e1] bg-white p-2 shadow-[0_12px_32px_rgba(18,28,21,0.14)]" onKeyDown={(e) => { if (e.key === 'Escape') { setTypeOpen(false); typeButton.current?.focus(); } }}>
+              <fieldset ref={typeMenu} className="z-40 m-0 grid gap-0.5 border border-border bg-background p-2 shadow-[0_12px_32px_rgba(18,28,21,0.14)] max-md:fixed max-md:inset-x-0 max-md:bottom-[max(var(--kb,0px),var(--ck-banner-h,0px))] max-md:rounded-t-3xl max-md:px-3 max-md:pt-4 max-md:pb-[max(16px,env(safe-area-inset-bottom))] md:absolute md:top-10 md:left-0 md:w-[min(340px,100%)] md:rounded-2xl" onKeyDown={(e) => { if (e.key === 'Escape') { setTypeOpen(false); typeButton.current?.focus(); } }}>
                 <legend className="sr-only">Que publicação queres criar?</legend>
+                <p aria-hidden className="m-0 mb-1 text-center text-sm font-bold md:hidden">Que publicação queres criar?</p>
                 {TEMPLATES.map((t) => {
                   const Icon = TYPE_ICON[t.kind];
                   return (
-                    <label key={t.kind} className={cn('flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40', template.kind === t.kind ? 'bg-[#f1f6ee]' : 'hover:bg-[#f5f6f4]')}>
+                    <label key={t.kind} className={cn('flex min-h-12 cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40', template.kind === t.kind ? 'bg-accent' : 'hover:bg-secondary')}>
                       <input type="radio" name="modelo" className="sr-only" checked={template.kind === t.kind} onChange={() => choose(t)} />
-                      <Icon className="mt-0.5 size-[18px] shrink-0 text-[#1f5a2c]" aria-hidden />
-                      <span className="grid"><span className="text-[14px] font-bold">{t.label}</span><span className="text-[12.5px] leading-snug text-[#617066]">{t.hint}</span></span>
+                      <Icon className="mt-0.5 size-[18px] shrink-0 text-primary" aria-hidden />
+                      <span className="grid"><span className="text-[14px] font-bold">{t.label}</span><span className="text-[12.5px] leading-snug text-muted-foreground">{t.hint}</span></span>
                     </label>
                   );
                 })}
@@ -370,7 +417,7 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
           {showTitle && (
             <>
               <label className="sr-only" htmlFor="pb-titulo">Título (opcional)</label>
-              <input id="pb-titulo" autoFocus maxLength={LIMITS.title} placeholder="Título (opcional)" value={title} onChange={(e) => setTitle(e.target.value)} className="mt-3 w-full border-0 bg-transparent text-[22px] leading-tight font-extrabold tracking-[-0.02em] outline-none placeholder:text-[#a5aea7]" />
+              <input id="pb-titulo" autoFocus maxLength={LIMITS.title} placeholder="Título (opcional)" value={title} onChange={(e) => setTitle(e.target.value)} className="mt-3 w-full border-0 bg-transparent text-[22px] leading-tight font-extrabold tracking-[-0.02em] outline-none placeholder:text-muted-foreground" />
             </>
           )}
 
@@ -380,16 +427,16 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
               const label = `${BLOCK_LABEL[b.type]} ${i + 1}`;
               const plain = b.type === 'text' || b.type === 'heading';
               return (
-                <li key={b.key} className={cn('group relative', !plain && 'rounded-2xl border border-[#e4e7e1] bg-[#fbfcfa] p-4')}>
+                <li key={b.key} className={cn('group relative', !plain && 'rounded-2xl border border-border bg-muted p-4')}>
                   {!plain && (
-                    <div className="mb-2 flex items-center gap-1.5 text-[#617066]">
+                    <div className="mb-2 flex items-center gap-1.5 text-muted-foreground">
                       <Icon className="size-4" aria-hidden />
                       <h2 className="m-0 text-[12px] font-bold tracking-[.05em] uppercase">{BLOCK_LABEL[b.type]}</h2>
                     </div>
                   )}
-                  <BlockFields block={b} label={label} placeholder={plain && b.key === firstTextKey && i === 0 ? PROMPT[kind] : undefined} onChange={(patch) => update(b.key, patch)} />
+                  <BlockFields block={b} label={label} placeholder={plain && b.key === firstTextKey && i === 0 ? PROMPT[kind] : undefined} autoFocus={!editing && i === 0} onChange={(patch) => update(b.key, patch)} />
                   {blocks.length > 1 && (
-                    <div className={cn('absolute flex items-center rounded-full bg-white/90 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100', plain ? '-top-1 right-0' : 'top-2 right-2')}>
+                    <div className={cn('absolute flex items-center rounded-full bg-background/90 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100', plain ? '-top-1 right-0' : 'top-2 right-2')}>
                       <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Subir: ${label}`} disabled={i === 0} onClick={() => setBlocks((l) => moved(l, i, i - 1))}><ArrowUp /></Button>
                       <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Descer: ${label}`} disabled={i === blocks.length - 1} onClick={() => setBlocks((l) => moved(l, i, i + 1))}><ArrowDown /></Button>
                       <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Tirar: ${label}`} onClick={() => setBlocks((l) => l.filter((x) => x.key !== b.key))}><Trash2 /></Button>
@@ -400,36 +447,42 @@ export function PostBuilder({ classId, editing }: { classId: number; editing?: E
             })}
           </ol>
 
-          <div aria-live="polite" className="mt-4 empty:hidden">{error && <Alert variant="destructive">{error}</Alert>}</div>
           {showAltWarning && (
-            <div role="alert" className="mt-4 grid gap-3 rounded-2xl bg-[#fbf1d6] p-4 text-sm text-[#8a5a00]">
+            <div ref={altBox} role="alert" className="mt-4 grid gap-3 rounded-2xl bg-warning-soft p-4 text-sm text-warning">
               <p className="m-0">
                 {withoutAlt.length === 1 ? 'Há 1 imagem sem descrição' : `Há ${withoutAlt.length} imagens sem descrição`}{' '}
                 ({withoutAlt.map((i) => `${BLOCK_LABEL.image} ${i + 1}`).join(', ')}). Quem usa um leitor de ecrã não vai saber o que mostra{withoutAlt.length === 1 ? '' : 'm'}.
               </p>
               <div className="flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="outline" onClick={writeAlt}>Escrever a descrição</Button>
-                <Button type="button" onClick={send} disabled={pending}>Publicar mesmo assim</Button>
+                <Button type="button" variant="outline" className="h-11" onClick={writeAlt}>Escrever a descrição</Button>
+                <Button type="button" className="h-11" onClick={send} disabled={pending}>Publicar mesmo assim</Button>
               </div>
             </div>
           )}
-          {problem && filled.length > 0 && <p className="mt-3 text-[13px] text-[#617066]">{problem}</p>}
+          {!editing && <AttachmentsBar state={attach} part="list" className="mt-4" />}
         </div>
       </div>
 
-      {/* A barra de ferramentas fica sempre à mão: por cima da navegação no telemóvel, por baixo do texto no computador. */}
-      <div role="toolbar" aria-label="Acrescentar à publicação" className="fixed inset-x-0 bottom-[calc(var(--ck-banner-h,0px)+84px)] z-20 border-t border-[#e9ece6] bg-white/95 px-3 py-2 backdrop-blur md:sticky md:inset-x-auto md:bottom-4 md:mt-6 md:rounded-full md:border md:px-3 md:shadow-[0_8px_30px_rgba(18,28,21,0.08)]">
-        <div className="mx-auto flex max-w-[640px] items-center gap-1">
-          {TOOLBAR.map((type) => {
-            const Icon = ICON[type];
-            return (
-              <button key={type} type="button" aria-label={BLOCK_LABEL[type]} title={BLOCK_LABEL[type]} disabled={blocks.length >= LIMITS.blocks} onClick={() => add(type)} className="grid size-11 place-items-center rounded-full text-[#1f5a2c] transition-colors hover:bg-[#f1f6ee] focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:opacity-40">
-                <Icon className="size-[22px]" aria-hidden />
-              </button>
-            );
-          })}
-          <button type="button" aria-pressed={showTitle} aria-label="Título da publicação" title="Título da publicação" onClick={() => setShowTitle((v) => !v)} className={cn('ml-1 flex h-9 items-center rounded-full px-3 text-[13px] font-bold', showTitle ? 'bg-[#f1f6ee] text-[#1f5a2c]' : 'text-[#617066] hover:bg-[#f5f6f4]')}>Título</button>
-          <span className={cn('ml-auto text-[12px] tabular-nums', total > LIMITS.totalText * 0.9 ? 'font-bold text-[#c2383e]' : 'text-[#8a958d]')} aria-live="polite">{total > LIMITS.totalText * 0.6 ? `${LIMITS.totalText - total}` : ''}</span>
+      {/* A barra de baixo fica sempre à mão do polegar: sobe com o teclado, leva o que se acrescenta, os anexos e o motivo de não se poder publicar. */}
+      <div className="fixed inset-x-0 bottom-[max(var(--kb,0px),var(--ck-banner-h,0px))] z-20 border-t border-border bg-background/95 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur md:sticky md:inset-x-auto md:bottom-4 md:mt-6 md:rounded-3xl md:border md:pb-2 md:shadow-[0_8px_30px_rgba(18,28,21,0.08)]">
+        <div className="mx-auto grid max-w-[640px] gap-1 px-3 pt-2">
+          <div aria-live="polite" className="empty:hidden">
+            {error ? <Alert variant="destructive">{error}</Alert>
+              : problem && filled.length > 0 ? <p className="m-0 px-1 text-[13px] text-muted-foreground">{problem}</p> : null}
+          </div>
+          <div role="toolbar" aria-label="Acrescentar à publicação" className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+            {TOOLBAR.map((type) => {
+              const Icon = ICON[type];
+              return (
+                <button key={type} type="button" aria-label={BLOCK_LABEL[type]} title={BLOCK_LABEL[type]} disabled={blocks.length >= LIMITS.blocks} onClick={() => add(type)} className="grid size-11 shrink-0 place-items-center rounded-full text-primary transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:opacity-40">
+                  <Icon className="size-[22px]" aria-hidden />
+                </button>
+              );
+            })}
+            <button type="button" aria-pressed={showTitle} aria-label="Título da publicação" title="Título da publicação" onClick={() => setShowTitle((v) => !v)} className={cn('ml-1 flex h-11 shrink-0 items-center rounded-full px-3 text-[13px] font-bold', showTitle ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-secondary')}>Título</button>
+            <span className={cn('ml-auto shrink-0 pl-2 text-[12px] tabular-nums', total > LIMITS.totalText * 0.9 ? 'font-bold text-destructive' : 'text-muted-foreground')} aria-live="polite">{total > LIMITS.totalText * 0.6 ? `${LIMITS.totalText - total}` : ''}</span>
+          </div>
+          {!editing && <AttachmentsBar state={attach} part="controls" />}
         </div>
       </div>
     </form>

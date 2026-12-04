@@ -154,10 +154,10 @@ export function ModerationQueue() {
   // Sem título nem moldura, o aviso ficava como uma linha solta no canto do ecrã (G7): a página diz sempre onde está.
   if (erro && !reports) {
     return (
-      <div className="grid gap-6">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 p-4 md:p-8">
         <header>
           <h1 className="text-[26px] font-extrabold text-foreground md:text-3xl">Moderação</h1>
-          <p className="text-sm text-muted-foreground">Denúncias de perfis e de escolas. Só o administrador decide, e cada decisão fica registada.</p>
+          <p className="text-sm text-muted-foreground">Só o administrador decide, e cada decisão fica registada.</p>
         </header>
         <Card>
           <CardContent role="alert" className="py-4 text-sm text-destructive">{erro}</CardContent>
@@ -165,15 +165,15 @@ export function ModerationQueue() {
       </div>
     );
   }
-  if (!reports) return <p className="text-sm text-muted-foreground">A carregar denúncias…</p>;
+  if (!reports) return <p className="p-4 text-sm text-muted-foreground md:p-8">A carregar denúncias…</p>;
 
   return (
-    <div className="grid gap-6">
+    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 p-4 md:p-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-[26px] font-extrabold text-foreground md:text-3xl">Moderação</h1>
           <p className="text-sm text-muted-foreground">
-            Denúncias de perfis e de escolas. Só o administrador decide, e cada decisão fica registada.
+            Só o administrador decide, e cada decisão fica registada.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -203,21 +203,17 @@ export function ModerationQueue() {
 
       <div {...filterPanelProps('moderacao', separador)} className="grid gap-6">
         {separador === 'por-decidir' && motivos.length > 0 && (
-          <Card>
-            <CardHeader><CardTitle className="text-base">Por decidir, por motivo</CardTitle></CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              {motivos.map((m) => (
-                <Badge key={m.reason} variant="outline">{REASON_LABEL[m.reason]} · {m.total}</Badge>
-              ))}
-            </CardContent>
-          </Card>
+          <div className="flex flex-wrap gap-2" aria-label="Por motivo">
+            {motivos.map((m) => (
+              <Badge key={m.reason} variant="outline" className="h-auto max-w-full whitespace-normal py-1 text-left">{REASON_LABEL[m.reason]} · {m.total}</Badge>
+            ))}
+          </div>
         )}
 
         {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
 
         {separador === 'por-decidir' && (
           <section aria-label="Denúncias por decidir" className="grid gap-4">
-            <h2 className="text-lg font-semibold">Por decidir</h2>
             {porDecidir.length === 0 && (
               <p className="text-sm text-muted-foreground">Não há nada por decidir.</p>
             )}
@@ -349,7 +345,6 @@ export function ModerationQueue() {
 
         {separador === 'decididas' && (
           <section aria-label="Denúncias decididas" className="grid gap-3">
-            <h2 className="text-lg font-semibold">Decididas</h2>
             {decididas.length === 0 && <p className="text-sm text-muted-foreground">Ainda não foi decidida nenhuma.</p>}
             {paginaDecididas.items.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">

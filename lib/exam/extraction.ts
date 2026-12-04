@@ -240,6 +240,31 @@ function imagesOf(number: string | null | undefined, regions: ExtractionImage[] 
     }));
 }
 
+/** O que o motor escreve numa opção quando ela é só uma fórmula e não a conseguiu ler. */
+const FORMULA_PLACEHOLDER = /^\[\s*f[óo]rmula\s*\]$/i;
+
+/**
+ * Liga os recortes de fórmula às opções que o OCR leu como `[fórmula]`: a opção fica sem texto (o marcador
+ * nunca chega à folha) e leva o seu recorte ao lado. As opções vêm depois do enunciado, por isso, se houver
+ * mais recortes do que opções por preencher, valem os últimos, pela ordem em que estão na página.
+ */
+export function linkFormulaCrops(question: DraftQuestion, images: DraftImage[]): DraftQuestion {
+  const slots = question.options.flatMap((option, i) => (FORMULA_PLACEHOLDER.test(option.text.trim()) ? [i] : []));
+  if (slots.length === 0) return images.length > 0 ? { ...question, images } : question;
+  const crops = images.filter((image) => image.kind === 'formula');
+  const offset = Math.max(0, crops.length - slots.length);
+  const used = new Set<DraftImage>();
+  const options = question.options.map((option, i) => {
+    const slot = slots.indexOf(i);
+    if (slot < 0) return option;
+    const crop = crops[offset + slot];
+    if (crop) used.add(crop);
+    return { ...option, text: '', ...(crop ? { image: crop } : {}) };
+  });
+  const rest = images.filter((image) => !used.has(image));
+  return { ...question, options, ...(rest.length > 0 ? { images: rest } : {}) };
+}
+
 function examKind(type: string | null | undefined): string | null {
   const t = norm(type ?? '');
   if (!t) return null;
@@ -314,8 +339,7 @@ export function draftFromExtraction(extraction: ExamExtraction, ctx: ExtractionC
     const question: DraftQuestion = typeof origin.sourcePageIndex === 'number' && origin.sourcePageIndex >= 0
       ? { ...withUid, sourcePageIndex: origin.sourcePageIndex }
       : withUid;
-    const images = imagesOf(kept[i].number, extraction.images_to_upload);
-    return images.length > 0 ? { ...question, images } : question;
+    return linkFormulaCrops(question, imagesOf(kept[i].number, extraction.images_to_upload));
   });
   const footerImage = (extraction.images_to_upload ?? []).find(
     (image) => image.region === 'rodape' && typeof image.data_url === 'string' && image.data_url.startsWith('data:image/'),
@@ -328,6 +352,7 @@ export function draftFromExtraction(extraction: ExamExtraction, ctx: ExtractionC
     });
   }
   const figureCount = items.reduce((n, q) => n + (q.images?.length ?? 0), 0);
+  const cropOptions = items.reduce((n, q) => n + q.options.filter((o) => o.image).length, 0);
   const reviewCount = built.reduce((n, b) => n + b.review, 0);
   // Números das questões (ordem de importação, a mesma do editor) para os
   // avisos apontarem: "Ir para a questão N".
@@ -367,6 +392,7 @@ export function draftFromExtraction(extraction: ExamExtraction, ctx: ExtractionC
     notes.unshift({ text: quality?.message ?? 'A imagem pode estar ilegível. Tente fotografar de novo com mais luz e sem tremer.' });
   }
   if (figureCount > 0) nota(`${figureCount} figura(s), tabela(s) ou fórmula(s) ficaram ligadas às questões. Confirme se cada uma está na questão certa; pode retirá-la.`, { question: primeiraFigura });
+  if (cropOptions > 0) nota(`${cropOptions} opção(ões) são só fórmula e vieram como recorte do original: escreva cada uma (botão de fórmula) com o recorte ao lado.`, { question: items.findIndex((q) => q.options.some((o) => o.image)) + 1 });
   if (reviewCount > 0) nota(`${reviewCount} questão(ões) ficaram marcadas «rever»: o texto pode ter erros de leitura.`, { question: primeiraRever });
   if (items.some(isTF)) {
     nota('Marque Verdadeiro ou Falso em cada afirmação: o OCR não adivinha o gabarito.', { question: primeiraTF });

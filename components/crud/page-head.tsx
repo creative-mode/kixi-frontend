@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import type { Entity } from '@/lib/crud/entities';
-import { buildCrumbs } from '@/lib/nav-rules';
 
 export function PageHead({
   entity,
@@ -18,37 +17,22 @@ export function PageHead({
   back?: { href: string; label: string };
   actions?: ReactNode;
 }) {
-  const Icon = entity.icon;
   const heading = title ?? entity.plural;
+  // Na lista o menu já diz onde se está e o título repete a migalha: só as páginas de detalhe levam o «voltar».
   return (
-    <div className="mb-8">
-      <nav aria-label="Navegação estrutural" className="mb-4">
-        <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-          {buildCrumbs(back ? { label: entity.plural, href: back.href } : null, heading).map((crumb, index) => (
-            <li key={`${index}-${crumb.label}`} className="flex items-center gap-1.5">
-              {index > 0 ? <ChevronRight size={14} aria-hidden="true" /> : null}
-              {crumb.href ? (
-                <Link href={crumb.href} className="inline-flex min-h-8 items-center transition-colors hover:text-foreground">
-                  {crumb.label}
-                </Link>
-              ) : (
-                <span aria-current="page" className="font-medium text-foreground">
-                  {crumb.label}
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
+    <div className="mb-6">
+      {back ? (
+        <nav aria-label="Navegação estrutural" className="mb-2">
+          <Link href={back.href} className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-muted-foreground transition-colors hover:text-foreground md:min-h-9">
+            <ChevronLeft size={16} aria-hidden="true" />
+            {entity.plural}
+          </Link>
+        </nav>
+      ) : null}
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3">
-          <div className={`rounded-xl p-2.5 ${entity.tone}`}>
-            <Icon size={20} />
-          </div>
-          <div>
-            <h1 className="text-[26px] font-extrabold text-foreground md:text-3xl">{heading}</h1>
-            <p className="text-sm text-muted-foreground">{subtitle ?? entity.description}</p>
-          </div>
+        <div>
+          <h1 className="text-[26px] font-extrabold text-foreground md:text-3xl">{heading}</h1>
+          {subtitle ? <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
       </div>

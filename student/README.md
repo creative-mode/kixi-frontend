@@ -18,9 +18,10 @@ No PowerShell, use `$env:KIXI_MOCK='true'; npm run dev`; no `cmd.exe`, use
 | Rota | Ecrã |
 | --- | --- |
 | `/entrar`, `/cadastro` | Entrar e criar conta, com painel de apresentação em ecrãs largos |
-| `/onboarding` | Escolha de escola, curso e turma, para a conta que ainda não está matriculada |
-| `/inicio` | Feed da turma: simulação em curso, publicar, publicações com Útil, comentários e guardar; painel com temas a rever, turma e próximas provas |
-| `/provas` | Lista de provas com pesquisa, filtro por disciplina, estado e carregar prova |
+| `/onboarding` | Ligar à escola (opcional): o código de matrícula, para a conta que ainda não está matriculada |
+| `/inicio` | Com turma, as abas «Turma» (feed da escola: publicar, aplaudir, comentar) e «Para ti» (feed recomendado, `?feed=para-ti`); sem turma, só o «Para ti» com um convite discreto para se ligar à escola. Cada item recomendado diz porquê |
+| `/provas` | Só da escola do aluno: enunciados (filtros de disciplina, tipo e ano; `scope=school`) e salas de prova. Sem escola mostra o convite para se ligar e o caminho para Explorar e para o treino livre |
+| `/pesquisa` | Pesquisa e Explorar: enunciados de TODAS as escolas (filtros de escola, ano, tipo e disciplina), escolas, professores e alunos |
 | `/prova/[id]` | Sala de prova real: começa ou retoma a tentativa, cronómetro do servidor, enunciado com imagens, caixa de resposta aberta, mapa de questões e entrega com confirmação |
 | `/resultado` | Nota, respostas certas, domínio por tema e questões a rever |
 | `/ranking` | A turma: média por aluno (turma, escola ou amigos) |
@@ -40,7 +41,7 @@ O perfil, a matrícula e a edição de nome e foto falam com o backend:
 
 - `lib/api.ts`: cliente único. Carrega o token do cookie `auth_token`, trata Problem Details (RFC 9457) e distingue o 401 sem corpo que a camada de segurança devolve.
 - `lib/types.ts`: os DTOs do backend. `MeResponse` mistura `snake_case` (`first_name`, `school_year_id`) com `camelCase` — é assim que vem, não corrigir.
-- `lib/me.ts`: `GET /me`, uma vez por request. Devolve três estados, e a distinção importa: `unauthorized` (401) leva ao login, `unknown` (rede caída, 500) deixa o aluno passar e `ok` é a única resposta que pode mandar para o onboarding. Tratar tudo como "sem perfil" trancava o aluno fora do feed quando o servidor tinha um problema.
+- `lib/me.ts`: `GET /me`, uma vez por request. Devolve três estados, e a distinção importa: `unauthorized` (401) leva ao login, `unknown` (rede caída, 500) deixa o aluno passar e `ok` é a única resposta que mostra o convite para se ligar à escola (`LinkSchoolCard`). Tratar tudo como "sem perfil" trancava o aluno fora do feed quando o servidor tinha um problema.
 - `lib/guard.ts`: sessão viva e papel de aluno. Partilhado entre o shell e o onboarding.
 - `lib/me-context.tsx`: publica o perfil aos ecrãs cliente, para haver uma só fonte de verdade do nome e da turma.
 - `lib/mock/backend.ts`: com `KIXI_MOCK=true` explícito responde em processo a `/me`, `/enrollments`, `/institutions`, `/courses`, `/classes` e ao resto, com as mesmas regras do backend, incluindo os filtros por escola. O modo não é ativado por omissão; o servidor recusa arrancar se `KIXI_MOCK` estiver ausente ou inválido. `KIXI_MOCK_FAULT=500` ou `=timeout` injecta uma falha de propósito, para o estado `unknown` de `lib/me.ts` deixar de ser código morto: sem isso, uma regressão que mandasse o aluno para o login quando o servidor cai passava todos os testes.
@@ -67,7 +68,7 @@ isso tem as suas próprias regras, todas a repetir decisões que o backend já t
   prazos e notas que o servidor real não produz.
 
 
-Um aluno sem matrícula é levado para `/onboarding` e escolhe escola, curso e turma, com a lista a estreitar a cada passo (`/courses?institutionId=`, `/classes?institutionId=&courseId=`) e só com turmas do ano letivo corrente.
+Criar conta não pede o código da escola: o aluno entra no início e pode fazer simulações. O vínculo à escola (o código de matrícula, em `/onboarding`) é opcional e é o que abre o que é da escola: feed e ranking da turma e as salas de prova. Sem ele, o início, a turma, o ranking, o perfil e as salas de prova mostram o convite `LinkSchoolCard`.
 
 A escola da turma é a do curso, nunca escolhida à parte: `Class` não tem escola própria, e a base de dados garante a igualdade com uma chave estrangeira composta. O `/me` responde com a escola da turma quando há matrícula, e com a escola da ligação administrativa quando não há — por isso um aluno que se matriculou sozinho vê a escola preenchida (creative-mode/kixi#100).
 

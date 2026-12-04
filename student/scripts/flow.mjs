@@ -227,7 +227,7 @@ async function main() {
     const quem = `ana.verde.${process.pid}`;
     const cadastro = await (await fetch(`${BASE}/aluno/cadastro`)).text();
     await passo(
-      'o registo leva ao onboarding, com o basePath',
+      'o registo leva direto ao início (sem código da escola), com o basePath',
       'POST', '/aluno/cadastro',
       {
         form: camposDoForm(cadastro, {
@@ -236,10 +236,42 @@ async function main() {
         }),
         seguir: true,
       },
-      (r, final, status) => destinoOk(final, '/aluno/onboarding', status),
+      (r, final, status) => destinoOk(final, '/aluno/inicio', status),
     );
 
-    // 2 · onboarding: só o código. O ecrã é estático e a turma vem do código (kixi#255),
+    // 1b · sem escola (kixi#888): o início é o feed «Para ti», com o convite discreto para se ligar;
+    // Provas diz que é da escola e deixa o caminho para Explorar; a lista geral vive em Pesquisa.
+    await passo(
+      'sem escola, o início mostra o «Para ti» e o convite para se ligar',
+      'GET', '/aluno/inicio', {},
+      async (r) => {
+        const bruto = await r.text();
+        const html = textoLegivel(bruto);
+        if (html.includes('O feed é da tua turma')) return 'ainda mostra só o ecrã «O feed é da tua turma»';
+        if (!html.includes('Liga-te à tua escola')) return 'não encontrei o convite «Liga-te à tua escola»';
+        // Cada item recomendado é uma publicação ou um enunciado sugerido; sem itens, o estado vazio do «Para ti».
+        return bruto.includes('data-post-id') || bruto.includes('data-statement-suggestion') || html.includes('Ainda não há sugestões para ti') ? null : 'não há itens recomendados nem o estado vazio do «Para ti»';
+      },
+    );
+    await passo(
+      'sem escola, Provas explica que é da escola e aponta para Explorar',
+      'GET', '/aluno/provas', {},
+      async (r) => {
+        const html = textoLegivel(await r.text());
+        const falta = ['As provas e salas são da tua escola', 'Explorar enunciados'].find((t) => !html.includes(t));
+        return falta ? `não encontrei "${falta}"` : null;
+      },
+    );
+    await passo(
+      'a lista geral de enunciados está em Pesquisa, com o filtro de escola',
+      'GET', '/aluno/pesquisa?aba=enunciados', {},
+      async (r) => {
+        const html = await r.text();
+        return html.includes('aria-label="Escola"') && html.includes('aria-label="Disciplina"') ? null : 'a Pesquisa não tem os filtros de escola e disciplina';
+      },
+    );
+
+    // 2 · ligar à escola (opcional, chega-se por escolha): só o código. O ecrã é estático e a turma vem do código (kixi#255),
     // por isso não há passos de escola/curso/turma para percorrer.
     const onboarding = await pedir('GET', '/aluno/onboarding');
     const corpo = await onboarding.resposta.text();
@@ -393,7 +425,7 @@ async function main() {
     // A lista com nota é do estado semeado, e quem a cobre é o ecrã com o mock ligado.
     await passo('sem tentativas é um estado vazio, não uma lista vazia', 'GET', '/aluno/prova/1/detalhe', {}, async (r) => {
       const html = await r.text();
-      if (!html.includes('Ainda não tentaste esta prova')) return 'não encontrei o estado vazio';
+      if (!html.includes('Ainda sem tentativas')) return 'não encontrei o estado vazio';
       // As tentativas da conta semeada (16,4) são de outra conta e não podem vazar.
       return /16[,.]4/.test(html) ? 'vazou a nota de outro aluno' : null;
     });
@@ -412,7 +444,7 @@ async function main() {
     // lido com fetch porque o EventSource não faz POST.
     await passo('o tutor sem prova pede uma prova, não finge uma conversa', 'GET', '/aluno/tutor', {}, async (r) => {
       const html = await r.text();
-      return html.includes('Escolhe uma prova') ? null : 'não pediu uma prova';
+      return /Escolhe uma prova|As tuas últimas provas/.test(html) ? null : 'não pediu uma prova';
     });
 
     await passo('estudar os erros abre o tutor com a pergunta pronta, por enviar', 'GET', '/aluno/tutor?statementId=1&questoes=2,3', {}, async (r) => {
@@ -542,18 +574,14 @@ async function main() {
     const oculta = await fetch(`${BASE}/aluno/api/tutor/sessions`, { method: 'POST', headers: json, body: JSON.stringify({ statementId: 4 }) });
     registar('uma prova por publicar não abre sessão', oculta.status === 404 ? null : `veio ${oculta.status}`);
 
-    // 4c · salas de prova (#25, passos trazidos do #125; linha discreta desde o #795). A
-    // conta deste fluxo acabou de se registar e não tem salas: o Início mostra a linha
-    // discreta «Salas de prova» a apontar para a aba das salas, e não o bloco de cartões
-    // (o `id="salas"`). As salas semeadas são da conta 3.
+    // 4c · o Início já não mostra as salas de prova (as salas vivem em /provas?aba=salas):
+    // o feed e o compositor abrem logo no topo.
     await passo(
-      'sem salas, o início mostra a linha discreta das salas',
+      'o início não traz o bloco das salas de prova',
       'GET', '/aluno/inicio', {},
       async (r) => {
         const html = await r.text();
-        if (!html.includes('Salas de prova')) return 'a linha discreta não apareceu';
-        if (!html.includes('/provas?aba=salas')) return 'a linha não aponta para a aba das salas';
-        return html.includes('id="salas"') ? 'o bloco de salas apareceu sem haver salas' : null;
+        return html.includes('id="salas"') ? 'o bloco de salas apareceu no início' : null;
       },
     );
 
@@ -577,7 +605,7 @@ async function main() {
       'GET', '/aluno/provas?aba=salas', {},
       async (r) => {
         const html = await r.text();
-        return html.includes('Ainda não tens salas de prova') && !html.includes('id="salas"') ? null : 'a aba das salas não mostra o estado vazio';
+        return html.includes('Sem salas de prova') && !html.includes('id="salas"') ? null : 'a aba das salas não mostra o estado vazio';
       },
     );
 
@@ -592,8 +620,20 @@ async function main() {
     );
 
     await passo(
+      'com escola, Provas já não tem o filtro de escola e o início tem as abas Turma e Para ti',
+      'GET', '/aluno/provas?aba=enunciados', {},
+      async (r) => {
+        const html = await r.text();
+        if (html.includes('aria-label="Escola"')) return 'Provas ainda tem o filtro de escola';
+        if (!html.includes('aria-label="Disciplina"')) return 'faltam os filtros de Provas';
+        const inicio = await (await pedir('GET', '/aluno/inicio')).resposta.text();
+        return !inicio.includes('aria-label="Feed"') && inicio.includes('aria-label="Para ti"') ? null : 'o início deve ser só o feed «Para ti», sem a aba Turma';
+      },
+    );
+
+    await passo(
       'o ranking liga-se ao backend, não às linhas fixas de lib/data.ts',
-      'GET', '/aluno/ranking?aba=medias', {},
+      'GET', '/aluno/turma?aba=medias', {},
       async (r) => {
         // #117/#31: esta conta é desta corrida, sozinha na sua turma (curso TLP-ITEL,
         // #31 não partilha semente com a 12B) - por isso a janela do backend é só ela
@@ -629,7 +669,7 @@ async function main() {
     const quem2 = `bruno.codigo.${process.pid}`;
     const cadastro2 = await (await fetch(`${BASE}/aluno/cadastro`)).text();
     await passo(
-      'o segundo registo entra no onboarding',
+      'o segundo registo entra direto no início, sem código da escola',
       'POST', '/aluno/cadastro',
       {
         form: camposDoForm(cadastro2, {
@@ -638,7 +678,7 @@ async function main() {
         }),
         seguir: true,
       },
-      (r, final, status) => destinoOk(final, '/aluno/onboarding', status),
+      (r, final, status) => destinoOk(final, '/aluno/inicio', status),
     );
 
     const onboarding2 = await (await fetch(`${BASE}/aluno/onboarding`, { headers: cabecalhos() })).text();

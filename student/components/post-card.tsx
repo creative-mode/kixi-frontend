@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { PostActionsMenu } from '@/components/post-actions-menu';
 import { sinceLabel } from '@/lib/attempt-history';
+import { useNow } from '@/lib/use-now';
 import { authorView, commentAuthorLabel, postTypeLabel, type FeedAuthor } from '@/lib/feed-rules';
 import { addCommentAction, deleteCommentAction, deletePostAction, getCommentsAction, reportPostAction, setReactionAction, updateCommentAction } from '@/lib/feed-actions';
 import type { FeedPost, PostComment } from '@/lib/feed';
@@ -26,9 +27,10 @@ const BACKGROUND_READS = 6;
 let backgroundReads = 0;
 
 /** Uma publicação da turma: autor, hora, texto, cartão de simulação e as ações (aplaudir, comentar, denunciar). */
-export function PostCard({ post, myAccountId, myName, myPhoto, author: authorProfile, myClassId = null, initialComments, onDeleted }: { post: FeedPost; initialComments?: PostComment[]; myAccountId: number | null; myName: string; myPhoto?: string | null; author?: FeedAuthor; myClassId?: number | null; onDeleted?: (nextId: number | null, deletedId: number) => void }) {
+export function PostCard({ post, myAccountId, myName, myPhoto, author: authorProfile, myClassId = null, initialComments, onDeleted, commentsEnabled = true }: { post: FeedPost; initialComments?: PostComment[]; myAccountId: number | null; myName: string; myPhoto?: string | null; author?: FeedAuthor; myClassId?: number | null; onDeleted?: (nextId: number | null, deletedId: number) => void; /** Falso numa publicação de outra escola: aplaudir e denunciar abrem-se, a conversa não (o servidor responde 404). */ commentsEnabled?: boolean }) {
   const router = useRouter();
   const toast = useToast();
+  const now = useNow();
   const [reactionController] = useState(() => new FeedReaction(post.hasReacted, (target) => setReactionAction(post.id, target)));
   const [reaction, setReaction] = useState<ReactionSnapshot>(reactionController.snapshot);
   const [count, setCount] = useState(post.commentCount);
@@ -203,7 +205,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
   const prefetch = () => readComments();
   useEffect(() => {
     const el = card.current;
-    if (!el || post.commentCount === 0 || initialComments || typeof IntersectionObserver === 'undefined') return;
+    if (!el || !commentsEnabled || post.commentCount === 0 || initialComments || typeof IntersectionObserver === 'undefined') return;
     const watcher = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting) || backgroundReads >= BACKGROUND_READS) return;
       watcher.disconnect();
@@ -227,7 +229,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
         <PostHeader
           author={{ name: author.name, photo: author.photo, verified: author.verified, classmate: author.classmate, href: author.mine ? undefined : `/u/${post.authorAccountId}` }}
           typeLabel={typeLabel}
-          when={sinceLabel(post.createdAt) ?? ''}
+          when={sinceLabel(post.createdAt, now) ?? ''}
           publishing={isPublishing}
           edited={post.edited}
         />
@@ -239,7 +241,11 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
         />
 
         <span className="acoes">
-          <button type="button" className="acao" aria-expanded={open} aria-label={`Comentar, ${count} ${count === 1 ? 'comentário' : 'comentários'}`} title="Comentar" disabled={isPublishing} onClick={togglePanel} onPointerEnter={prefetch} onTouchStart={prefetch} onFocus={prefetch}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 4 7.5L3 21l1.6-4.3A8.96 8.96 0 0 1 3 12Z" /></svg>{count}</button>
+          {commentsEnabled ? (
+                      <button type="button" className="acao" aria-expanded={open} aria-label={`Comentar, ${count} ${count === 1 ? 'comentário' : 'comentários'}`} title="Comentar" disabled={isPublishing} onClick={togglePanel} onPointerEnter={prefetch} onTouchStart={prefetch} onFocus={prefetch}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 4 7.5L3 21l1.6-4.3A8.96 8.96 0 0 1 3 12Z" /></svg>{count}</button>
+          ) : (
+            <span className="acao" role="img" aria-label={`${count} ${count === 1 ? 'comentário' : 'comentários'}; os comentários são da escola do autor`} title="Os comentários são da escola do autor"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 4 7.5L3 21l1.6-4.3A8.96 8.96 0 0 1 3 12Z" /></svg>{count}</span>
+          )}
           <button type="button" className="acao" aria-pressed={reaction.reacted} aria-label={reaction.reacted ? 'Aplaudido, tocar para retirar' : 'Aplaudir'} title="Aplaudir" disabled={isPublishing || pending || reaction.pending} aria-busy={reaction.pending} onClick={toggleReaction}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zm0 0 4-7a2 2 0 0 1 3.6 1.7L13 10h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H9a2 2 0 0 1-2-2" /></svg>{reaction.reacted ? 1 : ''}</button>
           {/* Denunciar não aparece na própria publicação (#753), e o menu «...» só no que é do autor. */}
           {post.authorAccountId !== myAccountId && (
@@ -321,7 +327,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
         </form>
       )}
 
-      {conversation.comments && conversation.comments.length > 0 && (
+      {commentsEnabled && conversation.comments && conversation.comments.length > 0 && (
         <div className="mt-1 flex gap-3">
           <div className="flex w-[38px] shrink-0 justify-center"><span className="w-0.5 self-stretch bg-[#dbe0da]" aria-hidden="true" /></div>
           <ol className="flex min-w-0 flex-1 flex-col gap-[18px]">
@@ -333,7 +339,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
                     <UserAvatar name={who} src={c.mine ? myPhoto : c.photo} size={38} />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       {c.mine ? <strong className="text-sm">{who}</strong> : <Link prefetch={false} href={`/u/${c.authorAccountId}`} className="inline-flex min-h-6 items-center text-sm font-bold hover:underline">{who}<span className="sr-only">, ver perfil</span></Link>}
-                      <span className="lbl">{sinceLabel(c.createdAt) ?? ''}{c.edited ? ' · editado' : ''}</span>
+                      <span className="lbl">{sinceLabel(c.createdAt, now) ?? ''}{c.edited ? ' · editado' : ''}</span>
                     </span>
                     {c.mine && editingComment !== c.id && (
                       <PostActionsMenu
@@ -371,7 +377,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
         </div>
       )}
 
-      {open && (
+      {commentsEnabled && open && (
         <div className="grid gap-3 pt-3">
           {conversation.error && (
             <Alert variant="destructive">

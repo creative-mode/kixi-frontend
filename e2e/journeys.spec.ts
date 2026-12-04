@@ -938,7 +938,14 @@ test.describe('jornadas críticas do Kixi', () => {
     await page.locator('#password').fill(PASSWORD);
     await page.locator('#confirm').fill(PASSWORD);
     await page.getByTestId('aluno-cadastro-submeter').click();
+    // Sem código: entra no início, que convida a ligar-se à escola, e as salas de prova ficam fechadas.
+    await expect(page).toHaveURL(/\/aluno\/inicio/);
+    await expect(page.getByRole('region', { name: 'Ligar à escola' })).toBeVisible();
+    await page.goto('/aluno/provas?aba=salas');
+    await expect(page.getByText('As provas e salas são da tua escola')).toBeVisible();
+    await page.getByRole('link', { name: 'Ligar à escola' }).click();
     await expect(page).toHaveURL(/\/aluno\/onboarding/);
+    await expect(page.getByRole('link', { name: 'Agora não' })).toBeVisible();
     const code = page.getByLabel('Código de matrícula');
     await expect(page.getByRole('button', { name: 'Terminar sessão' })).toBeVisible();
     await page.getByRole('button', { name: 'Entrar na turma' }).click();
@@ -1070,13 +1077,12 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await page.locator('#password').fill(PASSWORD);
     await page.locator('#confirm').fill(PASSWORD);
     await page.getByTestId('aluno-cadastro-submeter').click();
-    await expect(page).toHaveURL(/\/aluno\/onboarding/);
-    await page.getByLabel('Código de matrícula').fill('TESTE1234');
-    await page.getByRole('button', { name: 'Entrar na turma' }).click();
+    // Criar conta não pede o código da escola: o aluno cai no início e simula sem vínculo.
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
-    await page.goto('/aluno/provas');
-    await page.getByRole('link', { name: 'Ver a prova' }).first().click();
+    // Sem escola, as provas da escola não existem: os enunciados descobrem-se em Pesquisa (kixi#888).
+    await page.goto('/aluno/pesquisa?aba=enunciados');
+    await page.getByRole('region', { name: /Enunciados/ }).getByRole('link').first().click();
     await page.getByRole('link', { name: 'Começar a simulação', exact: true }).click();
     await expect(page).toHaveURL(/\/aluno\/prova\/\d+/);
     await page.getByRole('button', { name: 'Começar', exact: true }).click();
@@ -1111,13 +1117,12 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await page.locator('#password').fill(PASSWORD);
     await page.locator('#confirm').fill(PASSWORD);
     await page.getByTestId('aluno-cadastro-submeter').click();
-    await expect(page).toHaveURL(/\/aluno\/onboarding/);
-    await page.getByLabel('Código de matrícula').fill('TESTE1234');
-    await page.getByRole('button', { name: 'Entrar na turma' }).click();
+    // Criar conta não pede o código da escola: o aluno cai no início e simula sem vínculo.
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
-    await page.goto('/aluno/provas');
-    await page.getByRole('link', { name: 'Ver a prova' }).first().click();
+    // Sem escola, as provas da escola não existem: os enunciados descobrem-se em Pesquisa (kixi#888).
+    await page.goto('/aluno/pesquisa?aba=enunciados');
+    await page.getByRole('region', { name: /Enunciados/ }).getByRole('link').first().click();
     await page.getByRole('link', { name: 'Começar a simulação', exact: true }).click();
     await expect(page).toHaveURL(/\/aluno\/prova\/\d+/);
     await page.getByRole('button', { name: 'Começar', exact: true }).click();
@@ -1202,13 +1207,12 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await page.locator('#password').fill(PASSWORD);
     await page.locator('#confirm').fill(PASSWORD);
     await page.getByTestId('aluno-cadastro-submeter').click();
-    await expect(page).toHaveURL(/\/aluno\/onboarding/);
-    await page.getByLabel('Código de matrícula').fill('TESTE1234');
-    await page.getByRole('button', { name: 'Entrar na turma' }).click();
+    // Criar conta não pede o código da escola: o aluno cai no início e simula sem vínculo.
     await expect(page).toHaveURL(/\/aluno\/inicio/);
 
-    await page.goto('/aluno/provas');
-    await page.getByRole('link', { name: 'Ver a prova' }).first().click();
+    // Sem escola, as provas da escola não existem: os enunciados descobrem-se em Pesquisa (kixi#888).
+    await page.goto('/aluno/pesquisa?aba=enunciados');
+    await page.getByRole('region', { name: /Enunciados/ }).getByRole('link').first().click();
     await page.getByRole('link', { name: 'Começar a simulação', exact: true }).click();
     await expect(page).toHaveURL(/\/aluno\/prova\/\d+/);
     await page.getByRole('button', { name: 'Começar', exact: true }).click();
@@ -1810,26 +1814,6 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await expect(warning).toHaveCount(0);
   });
 
-  test('painel: cada cartão diz o mesmo número que a lista, com as contagens num só pedido (#389)', async ({ page }) => {
-    await managerLogin(page, ADMIN_USERNAME, ADMIN_LANDING.landing, ADMIN_LANDING.heading);
-    const cadastros = page.getByRole('region', { name: 'Cadastros' });
-    const contagem = async (nome: string) => {
-      const texto = await cadastros.getByRole('link', { name: new RegExp(`^${nome}`) }).innerText();
-      return Number(texto.match(/(\d+)\s+ativos/)![1]);
-    };
-    await expect(cadastros.getByRole('link', { name: /^Disciplinas/ })).toContainText('ativos');
-    const esperado = { Disciplinas: await contagem('Disciplinas'), Cursos: await contagem('Cursos'), Turmas: await contagem('Turmas') };
-    expect(esperado.Disciplinas, 'o simulado tem disciplinas').toBeGreaterThan(0);
-
-    // O número do cartão é o tamanho da lista que ele abre.
-    for (const [nome, caminho] of [['Disciplinas', 'subjects'], ['Cursos', 'courses'], ['Turmas', 'classes']] as const) {
-      await page.goto(`/manager/${caminho}`);
-      const linhas = page.locator('tbody tr');
-      if (esperado[nome] === 0) await expect(linhas.first()).toContainText(/Ainda não há|Nenhum/);
-      else await expect(linhas).toHaveCount(esperado[nome]);
-    }
-  });
-
   test('admin: gera, lista e revoga um código de matrícula', async ({ page }) => {
     await managerLogin(page, ADMIN_USERNAME, ADMIN_LANDING.landing, ADMIN_LANDING.heading);
     await page.goto('/manager/classes');
@@ -1879,7 +1863,7 @@ await expect(page.getByText(/\(1 de \d+\)/)).toBeVisible();
     await expect(page).toHaveURL(/\/manager\/classes$/);
 
     await page.goto('/manager');
-    await expect(page.getByText('Desempenho dos estudantes e estado das provas')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
   });
 
   test('sala: o professor carrega a matriz da prova, vê a soma em 20 valores e ela fica guardada', async ({ page }) => {
