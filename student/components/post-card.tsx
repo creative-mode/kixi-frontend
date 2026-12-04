@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { PostActionsMenu } from '@/components/post-actions-menu';
 import { sinceLabel } from '@/lib/attempt-history';
+import { useNow } from '@/lib/use-now';
 import { authorView, commentAuthorLabel, postTypeLabel, type FeedAuthor } from '@/lib/feed-rules';
 import { addCommentAction, deleteCommentAction, deletePostAction, getCommentsAction, reportPostAction, setReactionAction, updateCommentAction } from '@/lib/feed-actions';
 import type { FeedPost, PostComment } from '@/lib/feed';
@@ -29,6 +30,7 @@ let backgroundReads = 0;
 export function PostCard({ post, myAccountId, myName, myPhoto, author: authorProfile, myClassId = null, initialComments, onDeleted, commentsEnabled = true }: { post: FeedPost; initialComments?: PostComment[]; myAccountId: number | null; myName: string; myPhoto?: string | null; author?: FeedAuthor; myClassId?: number | null; onDeleted?: (nextId: number | null, deletedId: number) => void; /** Falso numa publicação de outra escola: aplaudir e denunciar abrem-se, a conversa não (o servidor responde 404). */ commentsEnabled?: boolean }) {
   const router = useRouter();
   const toast = useToast();
+  const now = useNow();
   const [reactionController] = useState(() => new FeedReaction(post.hasReacted, (target) => setReactionAction(post.id, target)));
   const [reaction, setReaction] = useState<ReactionSnapshot>(reactionController.snapshot);
   const [count, setCount] = useState(post.commentCount);
@@ -227,7 +229,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
         <PostHeader
           author={{ name: author.name, photo: author.photo, verified: author.verified, classmate: author.classmate, href: author.mine ? undefined : `/u/${post.authorAccountId}` }}
           typeLabel={typeLabel}
-          when={sinceLabel(post.createdAt) ?? ''}
+          when={sinceLabel(post.createdAt, now) ?? ''}
           publishing={isPublishing}
           edited={post.edited}
         />
@@ -337,7 +339,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
                     <UserAvatar name={who} src={c.mine ? myPhoto : c.photo} size={38} />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       {c.mine ? <strong className="text-sm">{who}</strong> : <Link prefetch={false} href={`/u/${c.authorAccountId}`} className="inline-flex min-h-6 items-center text-sm font-bold hover:underline">{who}<span className="sr-only">, ver perfil</span></Link>}
-                      <span className="lbl">{sinceLabel(c.createdAt) ?? ''}{c.edited ? ' · editado' : ''}</span>
+                      <span className="lbl">{sinceLabel(c.createdAt, now) ?? ''}{c.edited ? ' · editado' : ''}</span>
                     </span>
                     {c.mine && editingComment !== c.id && (
                       <PostActionsMenu
