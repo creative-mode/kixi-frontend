@@ -19,7 +19,7 @@ O fundo foi removido localmente com `@imgly/background-removal-node` (modelo `me
 
 | Ficheiro | Origem |
 | --- | --- |
-| `ecra-sala-de-prova.webp` | Recorte de `docs/visual-evidence/872-sala-prova-latex/depois-mobile.png` (sala de prova no telemóvel) |
+| `ecra-sala-de-prova.webp` | Recorte de `docs/visual-evidence/872-sala-prova-latex/depois-mobile.png`: só as três opções de resposta, sem moldura de telemóvel e sem cortes |
 | `ecra-nota.webp` | Recorte de `docs/visual-evidence/794/resultado.png` (só o anel com a nota, sem nomes) |
 
 São do produto da própria equipa: sem terceiros. A sala de prova usa uma prova de demonstração.

@@ -4,7 +4,7 @@ Curto, para ler antes do código. Parte do que já existia (cinco secções, rec
 
 ## Narrativa por secção (uma ideia por cena)
 1. **Herói**: o que o Kixi é e para quem, numa frase. Estático (é o LCP). Ao sair do ecrã, o recorte afasta-se e esmorece.
-2. **Do papel à nota** (percurso do aluno): uma linha vertical que se desenha com o scroll, com quatro paragens (escolher a prova, fazer a simulação, receber a correção, ver a nota). Duas paragens levam um fragmento real do ecrã do Kixi (sala de prova e nota), que entra com revelação por máscara.
+2. **Do papel à nota** (percurso do aluno): uma linha vertical que se desenha com o scroll, com quatro paragens (escolher a prova, fazer a simulação, receber a correção, ver a nota). Duas paragens levam um fragmento real do ecrã do Kixi (as opções de resposta da sala de prova e o anel da nota, sem molduras de telemóvel), que entra com revelação por máscara.
 3. **Para alunos**: a forma orgânica transforma-se (morph) a partir da do herói, o recorte sobe para ela e quatro frases-âncora grandes acendem uma a uma com o scroll.
 4. **Para professores e escolas**: título e CTA fixos à esquerda (sticky), quatro cenas a passar à direita (cada uma entra ao chegar perto do centro); uma frase com os três números do produto a contar; planos «Escola» e «Rede de escolas» com «Pedir proposta». Preços em `lib/precos.ts` (hoje «Sob proposta»).
 5. **Final**: criar conta ou entrar.

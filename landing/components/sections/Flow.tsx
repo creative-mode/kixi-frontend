@@ -3,7 +3,7 @@ import { FLOW } from '@/lib/content';
 
 /** Fragmentos reais do ecrã do Kixi (capturas de docs/visual-evidence), ligados às paragens do percurso. */
 const FRAGMENTOS = {
-  simulacao: { src: '/img/ecra-sala-de-prova.webp', width: 520, height: 833, alt: 'Ecrã da sala de prova no telemóvel: cronómetro, a pergunta 1 de 5, de Química, e três opções de resposta.', classe: 'estacao__frag--sala' },
+  simulacao: { src: '/img/ecra-sala-de-prova.webp', width: 560, height: 338, alt: 'Ecrã da sala de prova: as três opções de resposta, A, B e C, de uma pergunta de Química.', classe: 'estacao__frag--sala' },
   nota: { src: '/img/ecra-nota.webp', width: 300, height: 300, alt: 'Ecrã do resultado: um anel verde com a nota 20 de 20.', classe: 'estacao__frag--nota' },
 } as const;
 
@@ -29,7 +29,7 @@ export function Flow() {
                 </div>
                 {frag ? (
                   <div className={`estacao__frag ${frag.classe}`}>
-                    <Image src={frag.src} width={frag.width} height={frag.height} sizes="(min-width: 960px) 260px, 70vw" alt={frag.alt} />
+                    <Image src={frag.src} width={frag.width} height={frag.height} sizes="(min-width: 960px) 360px, 90vw" alt={frag.alt} />
                   </div>
                 ) : null}
               </li>

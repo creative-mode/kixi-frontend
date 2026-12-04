@@ -80,7 +80,7 @@ a { color: inherit; }
 .estacao__line { margin: var(--s1) 0 0; font: 400 clamp(17px, 1.6vw, 19px)/1.55 var(--font-sans); color: var(--lp-dim); max-width: 40ch; }
 .estacao__frag { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--background); }
 .estacao__frag img { display: block; width: 100%; height: auto; }
-.estacao__frag--sala { width: min(100%, 260px); }
+.estacao__frag--sala { width: min(100%, 360px); padding: 12px; }
 .estacao__frag--nota { width: min(100%, 180px); border-radius: 50%; }
 @media (min-width: 960px) {
   .estacao { grid-template-columns: repeat(11, minmax(0, 1fr)); align-items: center; padding-left: 64px; }
