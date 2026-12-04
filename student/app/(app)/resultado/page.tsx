@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Award, Check, MessageCircle, X } from 'lucide-react';
 import { FireEventOnce } from '@/components/analytics/fire-event-once';
 import { ClearExamLocal } from '@/components/clear-exam-local';
-import { Column, Page, PageHeader } from '@/components/page';
+import { Column, Page } from '@/components/page';
 import { PublishResult } from '@/components/publish-result';
 import { RefazerSimulacao } from '@/components/refazer-simulacao';
 import { ErrorState } from '@/components/states';

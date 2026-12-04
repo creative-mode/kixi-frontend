@@ -28,8 +28,8 @@ async function alunoLogin(page: Page) {
 // O pedido sai do próprio browser (leva a sessão do aluno, mesmo com o cookie `Secure` sobre http): devolve `ok()` como a API do Playwright.
 const combinar = async (page: Page, data: Record<string, unknown>) => {
   const status = await page.evaluate(
-    async (corpo) => (await fetch('/aluno/api/mock-correcao', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })).status,
-    { simulationId: 1, ...data },
+    async ({ rota, corpo }) => (await fetch(rota, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })).status,
+    { rota: '/aluno/api/mock-correcao', corpo: { simulationId: 1, ...data } },
   );
   return { ok: () => status === 200 };
 };
