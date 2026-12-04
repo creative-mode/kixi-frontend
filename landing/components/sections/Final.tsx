@@ -12,6 +12,7 @@ export function Final() {
           <Cta href={SIGNUP_URL} origem="outro">Criar conta de aluno</Cta>
           <Cta href={LOGIN_URL} origem="outro" secondary>Entrar</Cta>
         </div>
+        <p className="final__nota">O Kixi precisa de internet: ainda não funciona sem ligação.</p>
       </div>
     </section>
   );

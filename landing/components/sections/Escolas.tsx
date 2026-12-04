@@ -47,8 +47,8 @@ export function Escolas() {
 
         <p className="contexto">
           <span className="contexto__n" data-count={n.trimestres}>{n.trimestres}</span> trimestres por ano letivo,{' '}
-          <span className="contexto__n" data-count={n.tiposDePergunta}>{n.tiposDePergunta}</span> tipos de pergunta
-          (escolha múltipla, verdadeiro ou falso e resposta aberta) e notas de{' '}
+          <span className="contexto__n" data-count={n.formatos}>{n.formatos}</span> formatos de pergunta,{' '}
+          <span className="contexto__n" data-count={n.perfis}>{n.perfis}</span> perfis (aluno, professor, coordenação e administração) e notas de{' '}
           <span className="contexto__n" data-count={n.notaMaxima} data-prefix="0 a ">{`0 a ${n.notaMaxima}`}</span>.
         </p>
 

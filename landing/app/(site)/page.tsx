@@ -6,6 +6,7 @@ import { Scroll } from '@/components/Scroll';
 import { Final } from '@/components/sections/Final';
 import { Footer } from '@/components/sections/Footer';
 import { Header } from '@/components/sections/Header';
+import { Porque } from '@/components/sections/Porque';
 import { Hero } from '@/components/sections/Hero';
 import { Flow } from '@/components/sections/Flow';
 import { organizationLd, serviceLd, webPageLd, webSiteLd } from '@/lib/structured-data';
@@ -40,6 +41,7 @@ export default function Landing() {
       <Header />
       <main id="conteudo" tabIndex={-1}>
         <Hero />
+        <Porque />
         <Flow />
         <Audiences />
         <Escolas />

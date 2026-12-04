@@ -35,9 +35,10 @@ já tem continua onde estava.
 
 - **Alunos** — fazem simulações com o tempo da prova, recebem a correção com explicação e
   fazem a prova na sala quando o professor a abre.
-- **Professores** — criam o enunciado a partir de uma foto ou no ecrã, abrem salas de prova,
-  revêem a correção e fecham a pauta do trimestre sem folhas de cálculo.
-- **Escolas** — acompanham a turma e o desempenho dos alunos sem mudar o que já usam.
+- **Professores** — criam o enunciado no ecrã ou a partir de uma foto, abrem salas de prova,
+  corrigem as respostas abertas de uma vez e confirmam a pauta do trimestre, que chega calculada.
+- **Coordenação e escola** — veem os prazos e só decidem o que foge do normal, e usam os avisos
+  e os materiais da turma, sem mudar o que já usam.
 
 ## Onde estamos
 

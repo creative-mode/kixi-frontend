@@ -128,12 +128,13 @@ export function Scroll() {
           if (!abaixo(el)) return;
           const alvo = Number(el.dataset.count);
           const prefixo = el.dataset.prefix ?? '';
+          const sufixo = el.dataset.suffix ?? '';
           const o = { v: 0 };
-          el.textContent = `${prefixo}0`;
+          el.textContent = `${prefixo}0${sufixo}`;
           gsap.to(o, {
             v: alvo, duration: 1.4, ease: 'power3.out',
-            onUpdate: () => { el.textContent = `${prefixo}${Math.round(o.v)}`; },
-            onComplete: () => { el.textContent = `${prefixo}${alvo}`; },
+            onUpdate: () => { el.textContent = `${prefixo}${Math.round(o.v)}${sufixo}`; },
+            onComplete: () => { el.textContent = `${prefixo}${alvo}${sufixo}`; },
             scrollTrigger: { trigger: el, start: 'top 85%', ...uma },
           });
         });

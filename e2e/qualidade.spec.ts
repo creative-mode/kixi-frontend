@@ -814,6 +814,7 @@ test.describe('contraste da landing (#520)', () => {
       await page.waitForLoadState('networkidle');
       const { violations } = await new AxeBuilder({ page })
         .include('.hero')
+        .include('#porque')
         .include('#como-funciona')
         .include('#alunos')
         .include('#escolas')
@@ -1282,7 +1283,7 @@ test.describe('setas e movimento da landing (#513)', () => {
 /** O CTA de registo da landing (#512): antes o 1.º ecrã só tinha "Entrar" e o
  *  "Criar conta de aluno" morava ~18 ecrãs abaixo, com a barra de scroll escondida. */
 test.describe('CTA de registo da landing (#512)', () => {
-  const FRASE = 'O Kixi é a plataforma onde treinas';
+  const FRASE = 'O Kixi põe no teu telemóvel';
 
   async function semEscolha(page: Page) {
     await page.addInitScript(() => localStorage.removeItem('kixi-consent'));
@@ -1381,7 +1382,7 @@ test.describe('secção para escolas da landing (#945)', () => {
     const tabela = escolas.getByRole('table', { name: /Escola e Rede de escolas/ });
     await expect(tabela).toBeVisible();
     await expect(tabela.getByRole('cell', { name: 'Sob proposta' })).toHaveCount(2);
-    expect(await tabela.innerText(), 'sem valores em moeda').not.toMatch(/\d\s*(Kz|AOA|\$|€)|\b(Kz|AOA)\s*\d/i);
+    expect(await tabela.innerText(), 'sem valores em moeda').not.toMatch(/\d\s*(Kz|AOA|\$|\u20ac)|\b(Kz|AOA)\s*\d/i);
     const hrefs = await page.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
     expect(hrefs.filter((h) => /manager|gestor/i.test(h)), 'a landing não liga ao gestor').toEqual([]);
     await expect(page.locator('main, footer').getByText(/gestor/i)).toHaveCount(0);
@@ -1405,7 +1406,7 @@ test.describe('secção para escolas da landing (#945)', () => {
 /** Animações de scroll (#945): o conteúdo existe sempre no estado final. Sem JS e com movimento reduzido
  *  nada fica escondido; com movimento, não há salto de layout e tudo acende quando chega ao ecrã. */
 test.describe('animações de scroll da landing (#945)', () => {
-  const SELETORES = ['.frase', '.estacao__txt', '.estacao__frag', '.cena', '.planos__tabela tbody tr', '.final h2', '.contexto'];
+  const SELETORES = ['.porque__item', '.frase', '.estacao__txt', '.estacao__frag', '.cena', '.planos__tabela tbody tr', '.final h2', '.contexto'];
 
   test.describe('sem JS', () => {
     test.use({ javaScriptEnabled: false });
@@ -1420,6 +1421,8 @@ test.describe('animações de scroll da landing (#945)', () => {
         }
       }
       await expect(page.locator('.contexto')).toContainText('0 a 20');
+      await expect(page.locator('#porque')).toContainText('49');
+      await expect(page.locator('#porque').getByRole('link', { name: /Anuário Estatístico da Educação 2022\/2023/ })).toBeVisible();
       await expect(page.locator('.percurso__line')).toBeVisible();
     });
   });

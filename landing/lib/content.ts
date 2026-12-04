@@ -47,44 +47,57 @@ export const NAV = [
   { href: '#escolas', label: 'Para escolas' },
 ] as const;
 
-/** Herói: o que o Kixi é e para quem, numa frase. */
+/** Herói: a proposta de valor do estudo (docs/estudo-valor-kixi.md, 4.a), em palavras simples. */
 export const HERO_TITLE = 'Treina com as provas reais da tua escola.';
-export const HERO_SUB = 'O Kixi é a plataforma onde treinas com as provas da tua escola, recebes a correção com explicação e fazes a prova na sala, enquanto a escola acompanha a turma.';
+export const HERO_SUB = 'O Kixi põe no teu telemóvel as provas da tua escola, corrige-as na hora com explicação e dá ao professor a pauta do trimestre quase pronta.';
 
-/** O percurso do aluno, do enunciado à nota, em quatro cenas. */
+/** O problema, com números do Anuário Estatístico da Educação 2022/2023 (estudo, D1 e D3). */
+export const PORQUE = {
+  titulo: 'Turmas cheias, professores sozinhos.',
+  texto: 'Em média, uma turma do primário em Angola tem 49 alunos e cada professor tem 56. No fim do secundário, quase 1 em cada 5 alunos reprova. Quem estuda precisa de retorno rápido; quem ensina precisa de tempo.',
+  numeros: [
+    { valor: 49, rotulo: 'alunos por turma, em média, no primário' },
+    { valor: 56, rotulo: 'alunos por professor, em média, no primário' },
+    { valor: 18, sufixo: '%', rotulo: 'de reprovados no II Ciclo do secundário (2022/2023)' },
+  ],
+  fonte: { texto: 'Ministério da Educação, Anuário Estatístico da Educação 2022/2023', href: 'https://www.ine.gov.ao/Arquivos/arquivosCarregados/Carregados/Publicacao_638732654035305545.pdf' },
+} as const;
+
+/** O percurso do aluno, da prova à nota e ao treino, em quatro cenas. */
 export const FLOW = [
-  { id: 'escolher', head: 'Escolhes uma prova', line: 'As provas da tua escola e do teu ano, num só sítio.' },
+  { id: 'escolher', head: 'Escolhes uma prova da tua escola', line: 'Só aparecem as provas da tua escola e do teu ano.' },
   { id: 'simulacao', head: 'Fazes a simulação', line: 'Com o tempo da prova, como se estivesses na sala.' },
-  { id: 'correcao', head: 'Recebes a correção', line: 'Cada resposta vem com a explicação do que acertaste e do que falhaste.' },
-  { id: 'nota', head: 'Vês a tua nota', line: 'De 0 a 20, e o que ainda tens de rever antes da prova a sério.' },
+  { id: 'nota', head: 'Vês a nota e porque erraste', line: 'A nota sai na hora, com a explicação de cada resposta.' },
+  { id: 'treino', head: 'Treinas o que falhaste', line: 'O tutor explica o caminho, não dá a resposta feita.' },
 ] as const;
 
 export const MODULES = [
-  { n: 'I', title: 'Provas da escola', headline: 'Fotografa a prova e o Kixi lê-a.', text: 'Transforma uma foto ou um PDF da prova num enunciado que se pode editar, com as perguntas, as opções e as cotações separadas.' },
-  { n: 'II', title: 'Salas de prova', headline: 'A prova na sala, com a turma.', text: 'O professor carrega o enunciado e as respostas certas, liga-o à escola, ao ano letivo, à classe e à disciplina e abre a sala de prova. As notas saem de 0 a 20, com explicação.' },
-  { n: 'III', title: 'Estudar em turma', headline: 'Estudar deixa de ser solitário.', text: 'O teu feed mostra o que é da tua escola e do teu ano. Fazes simulações, estudas e comparas as tuas resoluções e o teu desempenho com alunos de outras escolas.' },
-  { n: 'IV', title: 'Explicação de cada questão', headline: 'Percebes porque erraste.', text: 'Cada resposta vem com a explicação, o Kixi sugere perguntas parecidas e tira dúvidas sobre os conteúdos da plataforma.' },
-  { n: 'V', title: 'Acompanhar a turma', headline: 'O professor e a escola veem como a turma vai.', text: 'Relatórios com o tempo de entrega e o desempenho de cada aluno e da turma, para o professor e para a escola.' },
+  { n: 'I', title: 'Provas da escola', headline: 'Fotografa a prova e o Kixi lê-a.', text: 'O professor cria o enunciado no ecrã ou a partir de uma foto, que revê antes de usar. Há quatro formatos de pergunta: escolha múltipla, verdadeiro ou falso, resposta aberta e perguntas com alíneas.' },
+  { n: 'II', title: 'Salas de prova', headline: 'A prova na sala, à hora certa.', text: 'O professor abre a prova à turma numa janela de horas. O enunciado fica guardado até estar corrigido, e um administrador pode dar tempo extra a quem precisa.' },
+  { n: 'III', title: 'Treino e explicação', headline: 'Treinas só o que vai sair.', text: 'O aluno faz simulações com as provas da sua escola, vê a nota na hora com a explicação de cada resposta e treina por temas o que falhou. O tutor explica o caminho e não dá a resposta feita.' },
+  { n: 'IV', title: 'Pauta do trimestre', headline: 'A pauta chega quase pronta.', text: 'Cada turma e disciplina tem o plano do trimestre. A pauta calcula a média da prova do professor, da prova trimestral e da avaliação contínua, e o professor revê e confirma. Quem reclama da nota tem resposta com prazo, decidida por uma pessoa.' },
+  { n: 'V', title: 'Turma e escola', headline: 'Estudar em turma e a escola a acompanhar.', text: 'Materiais da turma e avisos da escola, uma comunidade de estudo com ranking só para quem quiser, e para a coordenação o que está atrasado e o que precisa de decisão.' },
 ] as const;
 
 /** Quem lê e o que ganha. As listas aparecem tal e qual no ecrã e no JSON-LD; o detalhe das escolas está em `ESCOLAS_BLOCOS`. */
 export const AUDIENCES = [
-  { id: 'alunos', title: 'Alunos', line: 'Treina com o que a tua escola já perguntou.', items: ['Provas reais da tua escola, com o tempo da prova.', 'Correção com a explicação de cada resposta.', 'Sala de prova, quando o professor abre a prova à turma.', 'A tua turma e o ranking, para veres como estás.'] },
-  { id: 'escolas', title: 'Professores e escolas', line: 'Prepara as provas, corrige e fecha a pauta de cada trimestre, com o professor a decidir a nota.', items: ['Provas da escola', 'Sala de prova e correção', 'Pauta do trimestre', 'Avisos e materiais'] },
+  { id: 'alunos', title: 'Alunos', line: 'As provas da tua escola, no teu telemóvel.', items: ['Faz a prova e vê logo a nota e porque erraste.', 'Treina só o que vai sair na prova.', 'Dúvida? O tutor explica o caminho, não dá a resposta feita.', 'A tua posição no ranking só aparece se quiseres.'] },
+  { id: 'escolas', title: 'Professores e escolas', line: 'A prova, a correção e a pauta do trimestre num só sítio.', items: ['Provas da escola', 'Salas de prova e correção', 'Pauta do trimestre', 'Coordenação, avisos e materiais'] },
 ] as const;
 
-/** Para escolas: o que a escola ganha, em quatro cenas. Só afirma o que o produto faz hoje. */
+/** Para escolas: o que a escola ganha, em quatro cenas. Só afirma o que o produto faz (docs/estudo-valor-kixi.md). */
 export const ESCOLAS_BLOCOS = [
-  { head: 'Provas da escola', text: 'Cria o enunciado no ecrã ou fotografa a prova em papel. Podes pôr perguntas de escolha múltipla, de verdadeiro ou falso e de resposta aberta.' },
-  { head: 'Sala de prova e correção', text: 'Abres a prova à turma e os alunos respondem no telemóvel ou no computador. A correção é automática, com explicação, e o professor revê antes de fechar a nota.' },
-  { head: 'Pauta do trimestre', text: 'Cada turma e disciplina tem o plano do trimestre, e a pauta fecha-se sem folhas de cálculo. O que pede o professor, como validar a pauta ou rever uma resposta aberta, chega-lhe organizado.' },
-  { head: 'Avisos e materiais', text: 'Os materiais e os avisos da escola chegam aos alunos, e os relatórios mostram como vão cada aluno e a turma.' },
+  { head: 'Provas da escola', text: 'O professor cria a prova no ecrã ou fotografa uma prova antiga e revê o que o Kixi leu. Há escolha múltipla, verdadeiro ou falso, resposta aberta e perguntas com alíneas.' },
+  { head: 'Salas de prova e correção', text: 'A turma faz a prova numa janela de horas e o enunciado fica guardado até estar corrigido. As respostas de escolha saem corrigidas na hora e as abertas corrigem-se de uma vez, com a chave ao lado.' },
+  { head: 'Pauta do trimestre', text: 'O plano do trimestre de cada turma e disciplina leva à pauta, que chega calculada para o professor rever e confirmar. Quem reclama da nota tem resposta com prazo, decidida por uma pessoa.' },
+  { head: 'Coordenação, avisos e materiais', text: 'A coordenação vê os prazos e só decide o que foge do normal. Os avisos da escola e os materiais da turma chegam aos alunos.' },
 ] as const;
 
-/** Números que se confirmam no produto: trimestres semeados no backend, tipos de pergunta e escala das notas. */
+/** Números que se confirmam no produto (estudo, 1.1): trimestres, formatos de pergunta, perfis e escala das notas. */
 export const ESCOLAS_NUMEROS = {
   trimestres: 3,
-  tiposDePergunta: 3,
+  formatos: 4,
+  perfis: 4,
   notaMaxima: 20,
 } as const;
 
@@ -95,9 +108,9 @@ export const PLANOS = [
 ] as const;
 export const PLANOS_LINHAS = [
   'Provas da escola e simulações dos alunos',
-  'Sala de prova, correção e revisão do professor',
-  'Pauta do trimestre e relatórios',
-  'Avisos e materiais',
+  'Salas de prova e correção',
+  'Plano e pauta do trimestre',
+  'Coordenação, avisos e materiais',
   'Condições combinadas para o conjunto das escolas',
 ] as const;
 
@@ -107,10 +120,10 @@ export const PROPOSTA_URL = CONTACT_EMAIL
   : '/contact';
 
 export const FAQ = [
-  { group: 'Professores', q: 'Como carrego as provas e os enunciados?', a: 'Carregas o enunciado e as respostas certas no Kixi, a partir de uma foto, de um PDF ou escrevendo no ecrã. Depois crias a sala de prova para a turma, os alunos respondem e a correção sai com explicação, para reveres antes de fechar a nota.' },
-  { group: 'Professores', q: 'Posso acompanhar o desempenho da minha turma?', a: 'Sim. O Kixi mostra o tempo de entrega e o desempenho de cada aluno e da turma, para veres onde estão as dificuldades antes da próxima aula.' },
-  { group: 'Alunos', q: 'Como é que o Kixi me ajuda a preparar uma prova?', a: 'No teu feed tens as provas carregadas pelos teus professores e os enunciados de anos anteriores, por tipo de prova e ano letivo. Fazes simulações com o tempo da prova e vês a explicação das respostas onde tiveste dificuldade.' },
-  { group: 'Alunos', q: 'Posso comparar-me com alunos de outras escolas?', a: 'Sim. Vês como alunos de outras escolas resolveram a mesma prova, comparas desempenhos e trocas ideias.' },
-  { group: 'Escolas', q: 'O Kixi substitui o sistema de gestão da escola?', a: 'Não, junta-se a ele. O Kixi trata das provas, da correção, das pautas e do feedback. As notas saem mais depressa e a escola gasta menos tempo em papéis.' },
-  { group: 'Escolas', q: 'Como se garante que a prova é justa?', a: 'O professor define as regras da prova, como o tempo de entrega, e o Kixi aplica-as a toda a turma da mesma maneira.' },
+  { group: 'Professores', q: 'Como crio uma prova?', a: 'No ecrã, ou a partir de uma foto da prova em papel. O Kixi lê a foto e tu revês antes de usar. Depois crias a sala de prova para a turma.' },
+  { group: 'Professores', q: 'Como se corrige?', a: 'As respostas de escolha saem corrigidas na hora. As abertas corrigem-se de uma vez, com a chave ao lado. Quando a escola ativa a correção assistida, os alunos recebem também uma explicação automática nas simulações.' },
+  { group: 'Alunos', q: 'Como é que o Kixi me ajuda a preparar uma prova?', a: 'No catálogo só aparecem as provas da tua escola. Fazes a simulação com o tempo da prova, vês a nota na hora com a explicação e treinas por temas o que falhaste. O tutor explica o caminho e não dá a resposta feita.' },
+  { group: 'Alunos', q: 'Posso estudar com colegas?', a: 'Sim, com publicações, comentários e perguntas na turma. Não há mensagens privadas. A tua posição no ranking só aparece se quiseres.' },
+  { group: 'Escolas', q: 'O Kixi substitui o sistema de gestão da escola?', a: 'Não, junta-se a ele. O Kixi trata das provas, da correção, do plano e da pauta do trimestre e do retorno ao aluno.' },
+  { group: 'Todos', q: 'Funciona sem internet?', a: 'Não. O Kixi precisa de internet. Os encarregados de educação ainda não têm conta própria.' },
 ] as const;

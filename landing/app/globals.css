@@ -68,6 +68,17 @@ a { color: inherit; }
 }
 @media (max-width: 520px) { .hero__actions .kx-btn-wrap, .hero__actions .kx-btn { width: 100%; } .hero__actions { width: 100%; } }
 
+/* o problema: duas frases e três números com fonte */
+.porque__lead { margin: var(--s2) 0 0; font: 400 clamp(18px, 1.8vw, 22px)/1.55 var(--font-sans); color: var(--lp-dim); max-width: 52ch; text-wrap: pretty; }
+.porque__numeros { margin: var(--s5) 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3) var(--col-gap); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.porque__item { margin: 0; }
+.porque__valor { font: 700 clamp(40px, 6vw, 88px)/1 var(--font-sans); letter-spacing: -0.04em; color: var(--primary); font-variant-numeric: tabular-nums; }
+.porque__rotulo { margin: var(--s1) 0 0; font-size: 15px; line-height: 1.45; color: var(--lp-dim); max-width: 24ch; }
+.porque__fonte { margin: var(--s3) 0 0; font-size: 14px; line-height: 1.5; color: var(--lp-dim); }
+.porque__fonte a { color: var(--primary); text-underline-offset: 3px; }
+@media (min-width: 960px) { .porque__texto { grid-column: 1 / span 8; } .porque__numeros, .porque__fonte { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .porque__numeros { grid-template-columns: 1fr; } }
+
 /* como funciona: o percurso do aluno. A linha desenha-se com o scroll (components/Scroll.tsx); sem JS fica inteira */
 .percurso__lista { position: relative; margin: var(--s5) 0 0; padding: 0; list-style: none; }
 .percurso__trilho { position: absolute; left: 7px; top: 12px; bottom: 12px; width: 2px; background: var(--line); }
@@ -154,6 +165,7 @@ a { color: inherit; }
 
 /* chamada final */
 .final__actions { margin-top: 32px; }
+.final__nota { margin: var(--s3) 0 0; font-size: 14px; color: var(--lp-dim); }
 .final__more { margin: 20px 0 0; font-size: 15px; color: var(--lp-dim); }
 /* (a final fica alinhada à esquerda, como o resto da página) */
 .final__link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; font-weight: 700; color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
