@@ -110,7 +110,7 @@ test('uma citação abre na página com o cartão do original incorporado; sem o
   const texto = `Original ${randomUUID().slice(0, 8)}`;
   const nota = `Citação ${randomUUID().slice(0, 8)}`;
   // O colega Nuno publica o original numa sessão à parte.
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
   const nuno = await ctx.newPage();
   await nuno.addInitScript(() => localStorage.setItem('kixi-consent', 'necessary'));
   await entrar(nuno, 'nuno.dias');
