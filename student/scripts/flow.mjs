@@ -301,6 +301,18 @@ async function main() {
       (r, final, status) => destinoOk(final, '/aluno/inicio', status),
     );
 
+    // 4 · a página do post (/post/[id]): o post em destaque com a conversa, e o endereço antigo /discussao a redirecionar.
+    // Depois da matrícula, a conta já vê as publicações da turma.
+    await passo('uma publicação de outra turma não se abre na página do post', 'GET', '/aluno/post/1', {}, async (r) => {
+      const texto = textoLegivel(await r.text());
+      return texto.includes('Conversa') ? 'abriu uma publicação fora do alcance da conta' : null;
+    });
+    await passo('uma publicação que não existe dá 404 na página do post', 'GET', '/aluno/post/999999', {}, async (r) => {
+      const texto = textoLegivel(await r.text());
+      return texto.includes('Conversa') ? 'abriu uma publicação que não existe' : null;
+    });
+    await passo('o endereço antigo /discussao leva ao /post', 'GET', '/aluno/discussao/1', { seguir: true }, (r, final, status) => destinoOk(final, '/aluno/post/1', status));
+
     // 4 · o perfil, com dados que nenhum administrador escreveu
     await passo('o perfil mostra nome e escola reais', 'GET', '/aluno/perfil', {}, async (r) => {
       const html = await r.text();
@@ -624,6 +636,20 @@ async function main() {
         return html.includes('Salas de prova (') ? 'o rótulo mostra convites que não existem' : null;
       },
     );
+
+    // Partilhar publicações (kixi#700): as dos colegas oferecem o botão com a contagem; a página de notificações,
+    // que agora lê as partilhas recebidas, continua a responder.
+    await passo(
+      'o início oferece «Partilhar» nas publicações dos colegas, com a contagem',
+      'GET', '/aluno/inicio', {},
+      async (r) => {
+        const html = await r.text();
+        if (!/aria-label="Partilhar, (ainda sem partilhas|\d+ partilhas?)"/.test(html)) return 'o início não tem o botão «Partilhar» nas publicações dos colegas';
+        if (!html.includes('data-share-trigger')) return 'o botão «Partilhar» perdeu o marcador do menu';
+        return null;
+      },
+    );
+    await passo('as notificações abrem com as partilhas recebidas', 'GET', '/aluno/notificacoes', {}, async (r) => (r.status === 200 ? null : `respondeu ${r.status}`));
 
     await passo(
       'com escola, Provas já não tem o filtro de escola e o início tem as abas Turma e Para ti',

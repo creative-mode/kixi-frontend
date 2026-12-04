@@ -15,6 +15,7 @@ import { attemptsLabel, itemKey, mergeRecommended, statementAction, statementMet
 import type { RecommendedItem } from '@/lib/recommended';
 import type { FeedAuthor } from '@/lib/feed-rules';
 import type { FeedPost, PostComment } from '@/lib/feed';
+import { isShareType, storyOf } from '@/lib/share-rules';
 
 /** O cartão de um enunciado sugerido: o que é e um botão para o abrir. Abre o detalhe (#19), onde se escolhe o modo. */
 function StatementCard({ item }: { item: Extract<RecommendedItem, { kind: 'statement_suggestion' }> }) {
@@ -79,9 +80,14 @@ export function RecommendedFeed({
   // recebe o foco — só depois de o cartão eliminado já ter saído da lista.
   const focusAfterDelete = useRef<{ deletedId: number; nextId: number | null } | null>(null);
   const [removed, setRemoved] = useState<number[]>([]);
+  // As partilhas que o aluno acabou de fazer: entram no topo do seu feed já, como as publicações dele (kixi#700).
+  const [made, setMade] = useState<FeedPost[]>([]);
 
-  const shown = mergeRecommended(items, extra).filter((i) => !(i.post && removed.includes(i.post.id)));
-  const ownShown = own.filter((p) => !removed.includes(p.id) && !shown.some((i) => i.post?.id === p.id));
+  const mergedOwn = [...made, ...own].filter((p, i, all) => all.findIndex((q) => q.id === p.id) === i);
+  const ownStories = new Set(mergedOwn.filter((p) => isShareType(p.type)).map((p) => storyOf(p)));
+  // O original e a minha partilha dele são a mesma história: fica a partilha, no topo, e o original não se repete mais abaixo.
+  const shown = mergeRecommended(items, extra).filter((i) => !(i.post && (removed.includes(i.post.id) || ownStories.has(storyOf(i.post)))));
+  const ownShown = mergedOwn.filter((p) => !removed.includes(p.id) && !shown.some((i) => i.post?.id === p.id));
 
   useEffect(() => {
     const pending = focusAfterDelete.current;
@@ -90,7 +96,7 @@ export function RecommendedFeed({
     if (stillThere) return;
     focusAfterDelete.current = null;
     const card = pending.nextId != null ? document.querySelector<HTMLElement>(`[data-post-id="${pending.nextId}"]`) : null;
-    const target = card?.querySelector<HTMLElement>('button[aria-label^="Comentar"]') ?? card;
+    const target = card?.querySelector<HTMLElement>('a[aria-label^="Comentar"]') ?? card;
     if (target) { target.focus(); return; }
     const composers = Array.from(document.querySelectorAll<HTMLElement>('[data-feed-composer]'));
     (composers.find((el) => el.getClientRects().length > 0) ?? document.getElementById('conteudo'))?.focus();
@@ -98,6 +104,35 @@ export function RecommendedFeed({
   const onDeleted = (nextId: number | null, deletedId: number) => {
     focusAfterDelete.current = { deletedId, nextId };
     setRemoved((list) => [...list, deletedId]);
+  };
+
+  // O foco depois de partilhar: o cartão original sai da lista (a partilha ocupa o seu lugar, no topo), por isso o foco
+  // vai para o botão da partilha nova, que diz «Já partilhaste».
+  const focusShare = useRef<number | null>(null);
+  useEffect(() => {
+    const id = focusShare.current;
+    if (id == null) return;
+    const target = document.querySelector<HTMLElement>(`[data-post-id="${id}"] [data-share-trigger]`);
+    if (!target) return;
+    focusShare.current = null;
+    window.requestAnimationFrame(() => target.focus());
+  });
+  const onShared = (share: FeedPost) => {
+    focusShare.current = share.id;
+    setMade((list) => [share, ...list.filter((p) => p.id !== share.id)]);
+  };
+  // Desfazer a partilha: o cartão da partilha sai do feed (e o foco vai para o vizinho, como ao eliminar).
+  const onUnshared = (postId: number) => {
+    const all = [...made, ...own, ...shown.flatMap((i) => (i.post ? [i.post] : []))];
+    const story = storyOf(all.find((p) => p.id === postId) ?? { id: postId });
+    const mine = all.filter((p) => p.type === 'share' && p.authorAccountId === myAccountId && storyOf(p) === story).map((p) => p.id);
+    if (mine.length === 0) return;
+    const card = document.querySelector(`[data-post-id="${mine[0]}"]`);
+    const neighbour = card?.nextElementSibling ?? card?.previousElementSibling;
+    const next = neighbour instanceof HTMLElement ? Number(neighbour.dataset.postId) : NaN;
+    focusAfterDelete.current = { deletedId: mine[0], nextId: Number.isInteger(next) ? next : null };
+    setRemoved((list) => [...list, ...mine]);
+    setMade((list) => list.filter((p) => !mine.includes(p.id)));
   };
 
   const loadMore = () => {
@@ -135,7 +170,7 @@ export function RecommendedFeed({
     <>
       <section aria-label="Para ti" className="flex flex-col md:rounded-[20px] md:border md:border-[#e9ebe7] md:bg-white md:px-6 md:py-1">
         {ownShown.map((post) => (
-          <PostCard key={`own-${post.id}`} post={post} onDeleted={onDeleted} initialComments={conversations[post.id]} myClassId={me?.currentClass?.id ?? null} myAccountId={myAccountId} myName={fullName(me)} myPhoto={photoUrl(me)} />
+          <PostCard key={`own-${post.id}`} post={post} onDeleted={onDeleted} onShared={onShared} onUnshared={onUnshared} initialComments={conversations[post.id]} myClassId={me?.currentClass?.id ?? null} myAccountId={myAccountId} myName={fullName(me)} myPhoto={photoUrl(me)} />
         ))}
         {shown.map((item) =>
           item.kind === 'post' ? (
@@ -144,6 +179,8 @@ export function RecommendedFeed({
               post={item.post}
               initialComments={conversations[item.post.id]}
               onDeleted={onDeleted}
+              onShared={onShared}
+              onUnshared={onUnshared}
               author={moreAuthors[item.post.authorAccountId] ?? authors[item.post.authorAccountId]}
               myClassId={me?.currentClass?.id ?? null}
               myAccountId={myAccountId}

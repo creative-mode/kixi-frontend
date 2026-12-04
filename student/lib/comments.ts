@@ -11,9 +11,9 @@ import { safePhoto } from './profile';
  * antigo, que não traz a chave, obriga a ir buscar uma foto por pessoa ao perfil. Partilhada entre a ação que o painel chama
  * ao abrir e o início, que lê já as primeiras conversas no servidor para o painel abrir sem esperar pela rede.
  */
-export async function readConversation(postId: number, page = 1, limit = 20): Promise<{ ok: true; comments: PostComment[] } | { ok: false; message: string }> {
+export async function readConversation(postId: number, page = 1, limit = 20): Promise<{ ok: true; comments: PostComment[] } | { ok: false; message: string; status: number }> {
   const result = await getComments(postId, page, limit);
-  if (!result.ok) return { ok: false, message: result.message };
+  if (!result.ok) return { ok: false, message: result.message, status: result.status };
   const withPhoto = result.data.every((c) => 'authorPhoto' in c);
   const photos = withPhoto ? {} : await loadPhotos(result.data.filter((c) => !c.mine).map((c) => c.authorAccountId)).catch(() => ({}) as Record<number, string>);
   return {

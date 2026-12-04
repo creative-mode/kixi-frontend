@@ -8,34 +8,38 @@ import { UserAvatar } from '@/components/user-avatar';
 import { PostBody, PostHeader } from '@/components/post-parts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { LoadingState } from '@/components/states';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { PostActionsMenu } from '@/components/post-actions-menu';
+import { ShareMenu } from '@/components/share-menu';
+import { SharedPostCard } from '@/components/shared-post-card';
+import { canShare, isShareType } from '@/lib/share-rules';
 import { sinceLabel } from '@/lib/attempt-history';
 import { useNow } from '@/lib/use-now';
 import { authorView, commentAuthorLabel, postTypeLabel, type FeedAuthor } from '@/lib/feed-rules';
-import { addCommentAction, deleteCommentAction, deletePostAction, getCommentsAction, reportPostAction, setReactionAction, updateCommentAction } from '@/lib/feed-actions';
+import { deleteCommentAction, deletePostAction, getCommentsAction, reportPostAction, setReactionAction, updateCommentAction } from '@/lib/feed-actions';
 import type { FeedPost, PostComment } from '@/lib/feed';
 import { MathText } from '@/lib/shared/math-text';
-import { IDLE, requestRead, settled, withComment, type Conversation } from '@/lib/feed-conversation';
+import { IDLE, requestRead, settled, type Conversation } from '@/lib/feed-conversation';
 import { FeedReaction, type ReactionSnapshot } from '@/lib/feed-reaction';
 
 /** Quantas conversas se leem em segundo plano numa página: as ações do servidor correm uma de cada vez, e uma fila de leituras
  *  em segundo plano faria esperar o «aplaudir» de quem tocou entretanto. As restantes leem-se ao tocar, ou ao aproximar o dedo. */
 const BACKGROUND_READS = 6;
 let backgroundReads = 0;
+/** Quantos comentários a pré-visualização do cartão mostra; a conversa completa vive em `/post/[id]`. */
+const PREVIEW_COMMENTS = 2;
+/** O que, dentro do cartão, tem comportamento próprio: um clique aí não abre a publicação. */
+const INTERACTIVE = 'a,button,input,textarea,select,label,form,img,video,audio,summary,[role="dialog"],[role="alertdialog"],[role="menu"],[role="radiogroup"]';
 
 /** Uma publicação da turma: autor, hora, texto, cartão de simulação e as ações (aplaudir, comentar, denunciar). */
-export function PostCard({ post, myAccountId, myName, myPhoto, author: authorProfile, myClassId = null, initialComments, onDeleted, commentsEnabled = true }: { post: FeedPost; initialComments?: PostComment[]; myAccountId: number | null; myName: string; myPhoto?: string | null; author?: FeedAuthor; myClassId?: number | null; onDeleted?: (nextId: number | null, deletedId: number) => void; /** Falso numa publicação de outra escola: aplaudir e denunciar abrem-se, a conversa não (o servidor responde 404). */ commentsEnabled?: boolean }) {
+export function PostCard({ post, myAccountId, myName, myPhoto, author: authorProfile, myClassId = null, initialComments, onDeleted, onShared, onUnshared, commentsEnabled = true }: { post: FeedPost; initialComments?: PostComment[]; myAccountId: number | null; myName: string; myPhoto?: string | null; author?: FeedAuthor; myClassId?: number | null; onDeleted?: (nextId: number | null, deletedId: number) => void; /** O aluno partilhou uma publicação (ou citou-a): o feed pode mostrá-la no topo (kixi#700). */ onShared?: (share: FeedPost) => void; /** O aluno desfez a partilha simples da publicação com este id. */ onUnshared?: (postId: number) => void; /** Falso numa publicação de outra escola: aplaudir e denunciar abrem-se, a conversa não (o servidor responde 404). */ commentsEnabled?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const now = useNow();
   const [reactionController] = useState(() => new FeedReaction(post.hasReacted, (target) => setReactionAction(post.id, target)));
   const [reaction, setReaction] = useState<ReactionSnapshot>(reactionController.snapshot);
   const [count, setCount] = useState(post.commentCount);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState('');
   const [commentError, setCommentError] = useState<string | null>(null);
   // A conversa só é lida quando se abre o painel, e as regras dessa leitura - uma vez
   // só, sem perder um pedido a meio de outro - estão em lib/feed-conversation.ts, onde
@@ -45,7 +49,6 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
   const start = initialComments ? { ...IDLE, comments: initialComments } : IDLE;
   const [conversation, setConversation] = useState(start);
   const conversationRef = useRef(start);
-  const [reading, startReading] = useTransition();
   const [reporting, setReporting] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reportContext, setReportContext] = useState('');
@@ -79,7 +82,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
     if (asked.state !== conversationRef.current) apply(asked.state);
     if (!asked.start) return;
 
-    startReading(async () => {
+    void (async () => {
       const result = await getCommentsAction(post.id);
       const done = settled(
         conversationRef.current,
@@ -88,36 +91,11 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
       );
       apply(done.state);
       if (done.chained) readComments(true);
-    });
+    })();
   };
 
   const toggleReaction = () => {
     startTransition(() => reactionController.toggle());
-  };
-
-  const sendComment = (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
-    setDraft('');
-    setCommentError(null);
-    startTransition(async () => {
-      const result = await addCommentAction(post.id, text);
-      // A contagem só sobe depois de o servidor dizer que aceitou. Antes subia na
-      // mesma hora e ficava um número a mais quando a escrita falhava; o texto também
-      // voltava, porque o aluno não escreve outra vez o que já escreveu.
-      if (!result.ok) {
-        setDraft(text);
-        setCommentError(result.message);
-        return;
-      }
-      setCount((c) => c + 1);
-      // A linha que o servidor acabou de criar entra já na lista - a issue pede o
-      // comentário de imediato, não depois de uma ida ao servidor - e a leitura
-      // seguinte serve para confirmar a ordem e o que mais apareceu entretanto.
-      apply(withComment(conversationRef.current, result.comment));
-      readComments(true);
-    });
   };
 
   const sendReport = (e: React.FormEvent) => {
@@ -192,16 +170,8 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
     return result;
   };
 
-  // Abrir e fechar é uma decisão do clique, não do updater: um efeito dentro de
-  // `setOpen(v => ...)` corre duas vezes em modo estrito e pediria a lista duas vezes.
-  const togglePanel = () => {
-    const next = !open;
-    setOpen(next);
-    if (next) readComments();
-  };
-
   // A conversa lê-se antes de ser pedida: ao aproximar o dedo ou o rato do botão (a intenção), e, para as primeiras
-  // publicações com comentários, quando entram no ecrã. Abrir o painel depois é instantâneo: a lista já lá está.
+  // publicações com comentários, quando entram no ecrã: é a pré-visualização dos primeiros comentários.
   const prefetch = () => readComments();
   useEffect(() => {
     const el = card.current;
@@ -220,11 +190,19 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post.id]);
 
+  /** Clicar no corpo do cartão abre a publicação com a conversa; os botões, ligações, imagens e opções tratam do seu próprio clique. */
+  const openPost = (e: React.MouseEvent<HTMLElement>) => {
+    if (isPublishing || e.defaultPrevented || e.button !== 0 || (e.target as HTMLElement).closest(INTERACTIVE) || window.getSelection()?.toString()) return;
+    router.push(`/post/${post.id}`);
+  };
+
   const author = authorView(post, myAccountId, authorProfile, myClassId, { name: myName, photo: myPhoto ?? null });
   const typeLabel = studyTip ? 'Dica de estudo' : postTypeLabel(post.type);
+  const sharing = isShareType(post.type);
+  const shareAllowed = canShare(post, myAccountId, myClassId != null).allowed;
 
   return (
-    <article ref={card} data-post-id={post.id} className="post rise">
+    <article ref={card} data-post-id={post.id} className={`post rise${isPublishing ? '' : ' cursor-pointer'}`} onClick={openPost}>
       <div className="min-w-0">
         <PostHeader
           author={{ name: author.name, photo: author.photo, verified: author.verified, classmate: author.classmate, href: author.mine ? undefined : `/u/${post.authorAccountId}` }}
@@ -240,13 +218,23 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
           correctionHref={post.authorAccountId === myAccountId && post.simulation?.simulationId != null ? `/resultado?prova=${post.simulation.simulationId}` : null}
         />
 
+        {sharing && post.sharedPost && <SharedPostCard shared={post.sharedPost} className="mt-2.5" />}
+
         <span className="acoes">
           {commentsEnabled ? (
-                      <button type="button" className="acao" aria-expanded={open} aria-label={`Comentar, ${count} ${count === 1 ? 'comentário' : 'comentários'}`} title="Comentar" disabled={isPublishing} onClick={togglePanel} onPointerEnter={prefetch} onTouchStart={prefetch} onFocus={prefetch}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 4 7.5L3 21l1.6-4.3A8.96 8.96 0 0 1 3 12Z" /></svg>{count}</button>
+          <Link prefetch={false} href={`/post/${post.id}#conversa`} className={`acao no-underline${isPublishing ? ' pointer-events-none opacity-50' : ''}`} aria-label={`Comentar, ${count} ${count === 1 ? 'comentário' : 'comentários'}`} title="Comentar" onPointerEnter={prefetch} onTouchStart={prefetch} onFocus={prefetch}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 4 7.5L3 21l1.6-4.3A8.96 8.96 0 0 1 3 12Z" /></svg>{count}</Link>
           ) : (
             <span className="acao" role="img" aria-label={`${count} ${count === 1 ? 'comentário' : 'comentários'}; os comentários são da escola do autor`} title="Os comentários são da escola do autor"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 4 7.5L3 21l1.6-4.3A8.96 8.96 0 0 1 3 12Z" /></svg>{count}</span>
           )}
           <button type="button" className="acao" aria-pressed={reaction.reacted} aria-label={reaction.reacted ? 'Aplaudido, tocar para retirar' : 'Aplaudir'} title="Aplaudir" disabled={isPublishing || pending || reaction.pending} aria-busy={reaction.pending} onClick={toggleReaction}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zm0 0 4-7a2 2 0 0 1 3.6 1.7L13 10h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H9a2 2 0 0 1-2-2" /></svg>{reaction.reacted ? 1 : ''}</button>
+          {shareAllowed && !isPublishing && (
+            <ShareMenu
+              post={post}
+              author={{ name: author.name, photo: author.photo }}
+              onShared={onShared}
+              onUnshared={onUnshared}
+            />
+          )}
           {/* Denunciar não aparece na própria publicação (#753), e o menu «...» só no que é do autor. */}
           {post.authorAccountId !== myAccountId && (
             <button type="button" className="acao ml-auto" aria-pressed={reporting || reported} aria-label="Denunciar publicação" title="Denunciar" disabled={isPublishing || reported} onClick={() => setReporting((v) => !v)}>
@@ -257,7 +245,7 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
             <PostActionsMenu
               what="publicação"
               className="ml-auto"
-              canEdit={!post.isAutoGenerated && post.type !== 'simulation'}
+              canEdit={!post.isAutoGenerated && post.type !== 'simulation' && !sharing}
               onEdit={() => router.push(`/publicar?editar=${post.id}`)}
               onDelete={removePost}
               deletedMessage="Publicação eliminada."
@@ -328,10 +316,10 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
       )}
 
       {commentsEnabled && conversation.comments && conversation.comments.length > 0 && (
-        <div className="mt-1 flex gap-3">
+        <div className="mt-5 flex gap-3">
           <div className="flex w-[38px] shrink-0 justify-center"><span className="w-0.5 self-stretch bg-[#dbe0da]" aria-hidden="true" /></div>
           <ol className="flex min-w-0 flex-1 flex-col gap-[18px]">
-            {conversation.comments.map((c) => {
+            {conversation.comments.slice(0, PREVIEW_COMMENTS).map((c) => {
               const who = commentAuthorLabel(c.displayName, c.mine);
               return (
                 <li key={c.id} className="flex flex-col gap-2.5">
@@ -377,22 +365,10 @@ export function PostCard({ post, myAccountId, myName, myPhoto, author: authorPro
         </div>
       )}
 
-      {commentsEnabled && open && (
-        <div className="grid gap-3 pt-3">
-          {conversation.error && (
-            <Alert variant="destructive">
-              <span className="flex-1">{conversation.error}</span>
-              <Button type="button" variant="outline" size="sm" onClick={() => readComments(true)}>Tentar de novo</Button>
-            </Alert>
-          )}
-          {reading && conversation.comments === null && <LoadingState label="A carregar os comentários…" lines={3} />}
-          <form className="flex items-center gap-2.5" onSubmit={sendComment}>
-            <UserAvatar name={myName} src={myPhoto} size={38} />
-            <Input className="h-11 rounded-full bg-secondary" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Escreve uma resposta" aria-label="Escrever um comentário" maxLength={500} />
-            <Button type="submit" variant="ghost" size="icon" aria-label="Enviar comentário" disabled={pending}><Ico name="send" size={22} /></Button>
-          </form>
-          {commentError && <Alert variant="destructive">{commentError}</Alert>}
-        </div>
+      {commentsEnabled && count > 0 && (
+        <Link prefetch={false} href={`/post/${post.id}#conversa`} className="mt-3 inline-flex min-h-10 items-center self-start text-sm font-bold text-primary no-underline hover:underline">
+          Ver conversa completa<span className="sr-only">, {count} {count === 1 ? 'comentário' : 'comentários'}</span>
+        </Link>
       )}
       </div>
     </article>
