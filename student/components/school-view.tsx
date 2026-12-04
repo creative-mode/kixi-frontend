@@ -29,12 +29,6 @@ export function SchoolView({ school, teachers, statements }: { school: SchoolPro
         </div>
       </ProfileHero>
 
-      {/* Denunciar a escola (#323). Não há bloqueio: uma escola bloqueia-se a si
-          própria e não há nada de simétrico para fazer. */}
-      <div className="border-t pt-4">
-        <SchoolActions institutionId={school.id} nome={school.name} />
-      </div>
-
       <Tabs defaultValue="Professores">
         <TabsList aria-label="Escola">
           <TabsTrigger value="Professores">Professores</TabsTrigger>
@@ -43,7 +37,7 @@ export function SchoolView({ school, teachers, statements }: { school: SchoolPro
 
         <TabsContent value="Professores" className="flex flex-col">
           {teachers.length === 0 ? (
-            <EmptyState title="Nenhum professor listado" message="Os professores desta escola aparecem aqui." />
+            <EmptyState title="Nenhum professor listado" />
           ) : (
             teachers.map((t) => {
               const row = (
@@ -67,7 +61,7 @@ export function SchoolView({ school, teachers, statements }: { school: SchoolPro
 
         <TabsContent value="Enunciados" className="flex flex-col">
           {statements.length === 0 ? (
-            <EmptyState title="Ainda não há enunciados" message="Os enunciados publicados por esta escola aparecem aqui." />
+            <EmptyState title="Ainda não há enunciados" />
           ) : (
             statements.map((e) => (
               // O enunciado abre o detalhe, como no catálogo (#494): `/prova/{id}` é a
@@ -80,6 +74,12 @@ export function SchoolView({ school, teachers, statements }: { school: SchoolPro
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Denunciar a escola (#323): fica no fim, onde não compete com o conteúdo. Não há bloqueio: uma escola bloqueia-se
+          a si própria e não há nada de simétrico para fazer. */}
+      <div className="px-4 pt-6">
+        <SchoolActions institutionId={school.id} nome={school.name} />
+      </div>
     </Page>
   );
 }

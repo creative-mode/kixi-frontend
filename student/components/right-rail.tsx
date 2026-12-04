@@ -30,7 +30,7 @@ export function RightRail({ data }: { me: Me; data: SocialData }) {
     <>
       <section className="sheet px-5 pt-5 pb-2" aria-label="Os teus temas">
         <h2 className="m-0 mb-1 text-base font-extrabold">Os teus temas</h2>
-        <span className="lbl">{temas.length > 0 ? 'O que tens de treinar, do mais fraco ao mais forte' : 'Faz uma prova para veres os temas'}</span>
+        {temas.length === 0 && <span className="lbl">Faz uma prova para veres os temas</span>}
         {temas.length > 0 && (
           <div className="mt-3">
             {temas.map((t, i) => {

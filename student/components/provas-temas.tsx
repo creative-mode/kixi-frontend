@@ -32,8 +32,7 @@ export function ProvasTemas({ items, total, materia }: { items: CatalogItem[]; t
         </nav>
       )}
 
-      <h1 className="m-0 mt-8 text-[26px] leading-tight font-extrabold tracking-[-0.02em]">O que sai na prova</h1>
-      <p className="m-0 mt-1 mb-5 text-sm text-[#617066]">Clica numa prova para treinar só essa</p>
+      <h1 className="m-0 mt-8 mb-5 text-[26px] leading-tight font-extrabold tracking-[-0.02em]">O que sai na prova</h1>
 
       <ul className="m-0 flex list-none flex-col border-t border-[#e4e7e1] p-0">
         {lista.map(({ item, estado, label, pct }) => (
@@ -44,7 +43,8 @@ export function ProvasTemas({ items, total, materia }: { items: CatalogItem[]; t
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className={`text-[17px] leading-tight ${estado === 'fra' ? 'font-bold' : ''}`}>{item.title}</span>
-                <span className="text-sm" style={estado === 'fra' ? { color: '#c2383e', fontWeight: 600 } : { color: '#617066' }}>{label}</span>
+                {/* «Ainda não treinaste» em todas as linhas é ruído: só se diz o que já tem estado. */}
+                {estado !== 'nov' && <span className="text-sm" style={estado === 'fra' ? { color: '#c2383e', fontWeight: 600 } : { color: '#617066' }}>{label}</span>}
               </span>
               {pct != null && <span className="text-sm text-[#617066]">{pct}%</span>}
             </Link>

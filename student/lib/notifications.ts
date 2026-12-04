@@ -105,7 +105,7 @@ export const loadNotifications = cache(async (me: Me, withReplies = true, comNot
   // Avisos da escola: o «lido» vem do servidor (abriu o aviso, ou «Marcar tudo como lido» depois de emitido).
   const avisoLido = new Set(avisos.filter((a) => a.read).map((a) => `aviso-${a.id}`));
   for (const a of avisos) {
-    items.push({ key: `aviso-${a.id}`, kind: 'notice', who: null, text: `Aviso de ${a.institutionName}: ${a.title}`, href: '/avisos', at: a.createdAt });
+    items.push({ key: `aviso-${a.id}`, kind: 'notice', who: null, text: `Aviso de ${a.institutionName}: ${a.title}`, href: '/notificacoes?aba=avisos', at: a.createdAt });
   }
   for (const b of badges) {
     items.push({ key: `badge-${b.code}-${b.unlockedAt}`, kind: 'badge', who: null, text: `Desbloqueaste a medalha ${b.name}`, href: '/perfil', at: b.unlockedAt });
