@@ -83,9 +83,9 @@ export function StatementCommunity({
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between gap-3">
+      <CardHeader className="flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle className="flex items-center gap-2"><Users className="size-[18px]" aria-hidden />Comunidade</CardTitle>
-        <Button type="button" size="sm" variant={shared ? 'outline' : 'default'} disabled={pending} onClick={shared ? unshare : share}>
+        <Button type="button" size="sm" variant={shared ? 'outline' : 'default'} disabled={pending} onClick={shared ? unshare : share} className="w-full sm:w-auto">
           <Share2 />{shared ? 'Deixar de partilhar' : 'Partilhar a minha resolução'}
         </Button>
       </CardHeader>
@@ -125,11 +125,11 @@ export function StatementCommunity({
         )}
 
         <div className="grid gap-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h3 className="text-sm font-semibold">Resoluções partilhadas</h3>
             {schools.length > 0 && (
               <NativeSelect
-                className="h-9 w-auto" aria-label="Filtrar por escola"
+                className="h-9 w-full min-w-0 sm:ml-auto sm:w-auto sm:max-w-[55%]" aria-label="Filtrar por escola"
                 value={institutionId ?? ''} onChange={(e) => filterBySchool(e.target.value)}
               >
                 <option value="">Todas as escolas</option>
