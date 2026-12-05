@@ -24,7 +24,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function largura(page: Page) {
-  return page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, janela: window.innerWidth }));
+  return page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    // Em emulação mobile o `innerWidth` é o layout viewport e cresce com o conteúdo —
+    // comparar com ele dava sempre certo. O `clientWidth` é o ecrã.
+    janela: document.documentElement.clientWidth,
+  }));
 }
 
 test('aluno: nenhuma rota principal desliza na horizontal em 375px', async ({ page }) => {
@@ -55,4 +60,28 @@ test('gestor: nenhuma rota principal desliza na horizontal em 375px', async ({ p
     if (scroll > janela) falhas.push(`${rota}: ${scroll}px > ${janela}px`);
   }
   expect(falhas).toEqual([]);
+});
+
+
+/**
+ * #929: o detalhe da prova entrava no teste acima já sem as estatísticas abertas, por isso
+ * o select de escolas (318 px de largura intrínseca) nunca era medido. Abrir o `<details>`
+ * é o que reproduz o cenário real e o que faria este teste falhar antes da correção.
+ */
+test('aluno: as estatísticas da turma abertas não alargam a página', async ({ page }) => {
+  await page.goto('/aluno/entrar');
+  await page.getByLabel('Utilizador ou email').fill('12345');
+  await page.locator('#password').fill(PASSWORD);
+  await page.getByTestId('aluno-entrar-submeter').click();
+  await expect(page).toHaveURL(/\/aluno\/inicio/);
+
+  for (const width of [390, 375, 360, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/aluno/prova/1/detalhe', { waitUntil: 'networkidle' });
+    await page.locator('summary', { hasText: 'Estatísticas da turma' }).click();
+    // O filtro de escolas é o que empurrava o cartão; sem ele este teste deixava de cobrir o caso.
+    await expect(page.getByLabel('Filtrar por escola')).toBeVisible();
+    const { scroll, janela } = await largura(page);
+    expect(scroll, `estatísticas abertas a ${width}px`).toBeLessThanOrEqual(janela);
+  }
 });
