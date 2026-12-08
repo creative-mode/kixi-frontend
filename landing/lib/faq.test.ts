@@ -1,10 +1,12 @@
 // node --test lib/faq.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FAQ, SITE_URL } from './content.ts';
+import { FAQ, SITE_URL, TRUST_LINKS } from './content.ts';
 import { faqGroups, faqMarkdown, groupSlug } from './faq.ts';
 import { itemText, parse } from './markdown-parse.ts';
+import { llmsTxt } from './markdown.ts';
 import { faqPageLd } from './structured-data.ts';
+import { contactMd } from './trust-pages.ts';
 
 /** A página `/faq` (#963): o HTML, o Markdown e o JSON-LD saem do mesmo `FAQ`, e o que a
  *  página mostra é o que os outros dois dizem. */
@@ -57,4 +59,16 @@ test('o JSON-LD FAQPage da /faq diz o mesmo que a página, e tem o seu próprio 
   assert.equal(ld['@id'], `${SITE_URL}/faq#perguntas`);
   // Na página inicial o nó continua a ser o de sempre.
   assert.equal((faqPageLd() as { '@id': string })['@id'], `${SITE_URL}/#perguntas`);
+});
+
+test('o contacto manda para a /faq, e não para o llms.txt, que é um ficheiro para agentes', () => {
+  assert.ok(contactMd.includes(`${SITE_URL}/faq`));
+  assert.ok(!contactMd.includes('llms.txt'), 'uma pessoa não tem de ler o llms.txt');
+});
+
+test('o rodapé e o llms.txt levam à /faq', () => {
+  assert.ok(TRUST_LINKS.some((l) => l.href === '/faq'));
+  assert.ok(llmsTxt().includes(`${SITE_URL}/faq`));
+  // O llms.txt continua a trazer as perguntas, para o agente que o lê sem seguir links.
+  for (const f of FAQ) assert.ok(llmsTxt().includes(f.q));
 });

@@ -35,10 +35,12 @@ export const CONTACT_PHONE = process.env.NEXT_PUBLIC_CONTACT_PHONE ?? '';
  * ninguém consegue encontrar a partir da navegação é uma página que ninguém lê. São
  * as duas que faltavam para um agente poder verificar quem está por trás da
  * plataforma antes de a recomendar a uma escola — a privacidade e os cookies já têm
- * página e ligação no rodapé desde o #300, e não são repetidas aqui.</p> */
+ * página e ligação no rodapé desde o #300, e não são repetidas aqui. As perguntas
+ * frequentes (#963) juntam-se a elas: são a resposta a «o que é isto», para pessoas.</p> */
 export const TRUST_LINKS = [
   { href: '/about', label: 'Sobre' },
   { href: '/contact', label: 'Contacto' },
+  { href: '/faq', label: 'Perguntas frequentes' },
 ] as const;
 
 export const NAV = [
