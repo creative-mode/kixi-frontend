@@ -8,6 +8,7 @@
  */
 
 import { SITE_URL } from '@/lib/content';
+import { faqMarkdown } from '@/lib/faq.ts';
 import { donateMarkdown, homeMarkdown, notFoundMarkdown } from '@/lib/markdown.ts';
 import { trustMarkdown } from '@/lib/trust-pages';
 
@@ -38,6 +39,7 @@ function pageFor(pathname: string): string | null {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return homeMarkdown();
   if (path === '/doar') return donateMarkdown();
+  if (path === '/faq') return faqMarkdown();
   return trustMarkdown(path);
 }
 
