@@ -16,7 +16,7 @@ export type FaqGroup = { group: string; slug: string; items: FaqItem[] };
 export function groupSlug(group: string): string {
   return group
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/\p{M}+/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
