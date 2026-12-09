@@ -1,7 +1,7 @@
 // node --test lib/markdown-parse.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parse } from './markdown-parse.ts';
+import { itemText, paragraphText, parse } from './markdown-parse.ts';
 
 /** O parser das páginas de confiança. O que não sabe tem de lançar: um bloco que não
  *  percebe e passa em silêncio vira um parágrafo de texto normal e ninguém sabe que o
@@ -22,6 +22,28 @@ test('um sub-item fica dentro do item que o precede', () => {
   const list = blocks[0];
   assert.equal(list.kind, 'ul');
   assert.equal(list.kind === 'ul' ? list.items[0].sub[0] : '', 'e a continuação');
+});
+
+test('as linhas de continuação de um item juntam-se à frase, não viram parágrafos (#963)', () => {
+  // A captura de `/contact`: «… de um enunciado» / «antigo. É a forma…» saíam como dois
+  // parágrafos, com o espaço de um parágrafo no meio da frase.
+  const blocks = parse('- **Quero doar uma prova** — https://exemplo.ao/doar aceita um PDF de um enunciado\n  antigo. É a forma mais concreta de ajudar.\n- **Outro** — uma linha só');
+  const list = blocks[0];
+  assert.equal(list.kind, 'ul');
+  if (list.kind !== 'ul') return;
+  assert.equal(
+    itemText(list.items[0]),
+    '**Quero doar uma prova** — https://exemplo.ao/doar aceita um PDF de um enunciado antigo. É a forma mais concreta de ajudar.',
+  );
+  assert.equal(itemText(list.items[1]), '**Outro** — uma linha só');
+});
+
+test('as linhas de um parágrafo juntam-se com um espaço, e não coladas (#963)', () => {
+  // A `/about` mostrava «ITELpara alunos»: o texto quebra a linha a seguir a «ITEL».
+  const [bloco] = parse('feita por alunos do ITEL\npara alunos. Resolve um problema\nconcreto.');
+  assert.equal(bloco.kind, 'p');
+  if (bloco.kind !== 'p') return;
+  assert.equal(paragraphText(bloco.lines), 'feita por alunos do ITEL para alunos. Resolve um problema concreto.');
 });
 
 test('linhas em branco não criam blocos vazios', () => {

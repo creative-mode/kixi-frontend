@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTACT_EMAIL, FAQ, MODULES, SITE_URL } from './content.ts';
 import { TRUST_PAGES, trustMarkdown } from './trust-pages.ts';
+import { faqMarkdown } from './faq.ts';
 import { donateMarkdown, homeMarkdown, llmsTxt, notFoundMarkdown } from './markdown.ts';
 
 /** A landing em texto (#218). O que interesta: que diga o que a página diz, e que
@@ -52,13 +53,13 @@ test('o 404 em Markdown tem corpo, saída e o mapa do site', () => {
 });
 
 test('cada página em Markdown só anuncia páginas que existem', () => {
-  for (const md of [homeMarkdown(), donateMarkdown(), notFoundMarkdown('/x')]) {
+  for (const md of [homeMarkdown(), donateMarkdown(), faqMarkdown(), notFoundMarkdown('/x')]) {
     // Aspas e acentos graves andam no texto; o que interessa é o endereço.
     for (const url of md.match(/https?:\/\/[^\s"'`)[\]}]+/g) ?? []) {
       // O ponto final de uma frase entra no endereço; não é um caminho.
       const path = new URL(url.replace(/[.,;:]+$/, '')).pathname;
       assert.ok(
-        ['/', '/doar', '/about', '/contact', '/privacidade', '/cookies', '/sitemap.xml', '/llms.txt'].includes(path) || path.startsWith('/aluno'),
+        ['/', '/doar', '/about', '/contact', '/faq', '/privacidade', '/cookies', '/sitemap.xml', '/llms.txt'].includes(path) || path.startsWith('/aluno'),
         `anuncia uma página que não existe: ${path}`,
       );
     }
