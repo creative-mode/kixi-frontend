@@ -1523,11 +1523,78 @@ test.describe('landing sem derreter (#514)', () => {
   });
 });
 
+/** As perguntas frequentes (#963): antes só estavam no `llms.txt`, e o contacto mandava lá as pessoas. */
+test.describe('perguntas frequentes (#963)', () => {
+  test('a /faq mostra as perguntas por público e o JSON-LD diz o mesmo que a página', async ({ page }) => {
+    await page.goto('/faq');
+    await expect(page.getByRole('heading', { level: 1, name: 'Perguntas frequentes' })).toBeVisible();
+    for (const grupo of ['Professores', 'Alunos', 'Escolas', 'Todos']) {
+      await expect(page.getByRole('heading', { level: 2, name: grupo, exact: true })).toBeVisible();
+    }
+    const perguntas = await page.locator('main h3').allTextContents();
+    expect(perguntas.length, 'perguntas na página').toBeGreaterThanOrEqual(6);
+
+    // O FAQPage só é honesto se as perguntas estiverem visíveis: as do JSON-LD são as do ecrã.
+    const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent()) ?? '{}') as {
+      '@graph': { '@type': string; '@id': string; mainEntity?: { name: string; acceptedAnswer: { text: string } }[] }[];
+    };
+    const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage');
+    expect(faq, 'o FAQPage').toBeTruthy();
+    expect(faq!['@id']).toMatch(/\/faq#perguntas$/);
+    expect(faq!.mainEntity!.map((q) => q.name)).toEqual(perguntas);
+    const respostas = await page.locator('main h3 + p').allTextContents();
+    expect(faq!.mainEntity!.map((q) => q.acceptedAnswer.text)).toEqual(respostas);
+  });
+
+  test('o rodapé leva à /faq, e o contacto indica-a em vez do llms.txt', async ({ page }) => {
+    await page.goto('/contact');
+    const texto = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+    expect(texto).toMatch(/perguntas frequentes estão em \S+\/faq/);
+    expect(texto).not.toContain('llms.txt');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Perguntas frequentes' }).click();
+    await expect(page).toHaveURL(/\/faq$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Perguntas frequentes' })).toBeVisible();
+  });
+
+  test('as frases quebradas no texto não se partem no ecrã (/contact e /about)', async ({ page }) => {
+    await page.goto('/contact');
+    // Uma linha de continuação de um item de lista é a mesma frase, não um parágrafo dentro do item.
+    await expect(page.locator('main li p')).toHaveCount(0);
+    await expect(page.locator('main li').filter({ hasText: 'Quero doar uma prova' })).toContainText(/enunciado antigo\./);
+    await page.goto('/about');
+    // Num parágrafo de várias linhas, as linhas juntam-se com um espaço: «ITEL para alunos», e não «ITELpara».
+    const sobre = await page.locator('main').innerText();
+    expect(sobre).not.toContain('ITELpara');
+    expect(sobre).toContain('ITEL para alunos');
+  });
+
+  test('no telemóvel cabe sem deslocação horizontal e sem violações graves de acessibilidade', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/faq');
+    await expect(page.getByRole('heading', { level: 1, name: 'Perguntas frequentes' })).toBeVisible();
+    const transborda = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(transborda, 'scroll horizontal na /faq').toBe(false);
+    expect(await graves(page)).toEqual([]);
+  });
+
+  test('em Markdown, no sitemap e no llms.txt a /faq existe', async ({ request }) => {
+    const md = await request.get('/faq', { headers: { Accept: 'text/markdown' } });
+    expect(md.ok()).toBeTruthy();
+    expect(md.headers()['content-type'] ?? '').toContain('text/markdown');
+    const corpo = await md.text();
+    expect(corpo).toContain('# Perguntas frequentes');
+    expect(corpo).toContain('## Professores');
+    expect(corpo).not.toContain('<html');
+    expect(await (await request.get('/sitemap.xml')).text()).toMatch(/<loc>[^<]*\/faq<\/loc>/);
+    expect(await (await request.get('/llms.txt')).text()).toMatch(/\/faq/);
+  });
+});
+
 /** Cache da landing (#522): HTML público com s-maxage, Markdown e raiz sem cache
  *  partilhada. Tudo por `request`, sem browser: são cabeçalhos, não pixels. */
 test.describe('cache da landing (#522)', () => {
   test('HTML público sai com s-maxage e stale-while-revalidate', async ({ request }) => {
-    for (const rota of ['/doar', '/privacidade', '/cookies', '/about', '/contact']) {
+    for (const rota of ['/doar', '/privacidade', '/cookies', '/about', '/contact', '/faq']) {
       const r = await request.get(rota, { headers: { Accept: 'text/html' } });
       expect(r.ok(), rota).toBeTruthy();
       const cc = r.headers()['cache-control'] ?? '';
