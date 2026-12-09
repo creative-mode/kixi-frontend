@@ -12,5 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // existe — não uma segunda para dizer a mesma coisa.
     { url: `${SITE_URL}/about`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${SITE_URL}/contact`, changeFrequency: 'yearly', priority: 0.3 },
+    // As perguntas frequentes (#963): a página para pessoas, que o `llms.txt` também indica.
+    { url: `${SITE_URL}/faq`, changeFrequency: 'monthly', priority: 0.5 },
   ];
 }

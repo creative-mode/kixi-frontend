@@ -45,6 +45,7 @@ já tem continua onde estava.
 - Sítio: ${SITE_URL}/
 - Criar conta: ${SIGNUP_URL}
 - Contacto: ${SITE_URL}/contact
+- Perguntas frequentes: ${SITE_URL}/faq
 - Privacidade: ${SITE_URL}/privacidade
 - Cookies: ${SITE_URL}/cookies
 - Mapa do site: ${SITE_URL}/sitemap.xml
@@ -65,7 +66,7 @@ ${CONTACT_EMAIL ? `- **Email:** ${CONTACT_EMAIL} — a via mais direta para qual
 - **Quero doar uma prova** — ${SITE_URL}/doar aceita uma foto ou um PDF de um enunciado
   antigo. É a forma mais concreta de ajudar outro aluno.
 - **Quero saber o que a plataforma faz** — as perguntas frequentes estão em
-  ${SITE_URL}/llms.txt em texto simples.
+  ${SITE_URL}/faq.
 
 ## O que não conseguimos responder por email
 

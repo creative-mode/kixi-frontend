@@ -124,10 +124,11 @@ export function webPageLd(name: string, path: string, description: string): Json
  *  A regra do Google é que as perguntas e respostas venham do conteúdo visível: um
  *  FAQPage com perguntas que a página não mostra não é enriquecimento, é propaganda
  *  com `application/ld+json` em vez de HTML. Por isso isto lê `FAQ` e nada mais. */
-export function faqPageLd(): JsonLd {
+export function faqPageLd(path = '/'): JsonLd {
   return {
     '@type': 'FAQPage',
-    '@id': `${SITE_URL}/#perguntas`,
+    // Na página inicial o nó chama-se `/#perguntas`, como sempre; noutra página é o dela.
+    '@id': path === '/' ? `${SITE_URL}/#perguntas` : `${SITE_URL}${path}#perguntas`,
     mainEntity: FAQ.map((f) => ({
       '@type': 'Question',
       name: f.q,

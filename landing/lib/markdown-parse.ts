@@ -44,6 +44,28 @@ function blocoNaoSuportado(line: string): string | null {
   return null;
 }
 
+/**
+ * O texto de um item de lista, com as linhas de continuação juntas por um espaço.
+ *
+ * <p>No Markdown, uma linha indentada a seguir a um item continua o mesmo parágrafo (o texto
+ * foi só quebrado para caber na largura do ficheiro). Desenhar cada linha como um parágrafo à
+ * parte, como o renderizador fazia, partia a frase a meio e abria um espaço de parágrafo no
+ * meio dela (#963).</p>
+ */
+export function itemText(item: { text: string; sub: string[] }): string {
+  return [item.text, ...item.sub].join(' ');
+}
+
+/**
+ * O texto de um parágrafo: as linhas do ficheiro juntas por um espaço.
+ *
+ * <p>O renderizador desenhava as linhas coladas, e a `/about` publicada mostrava «ITELpara
+ * alunos» onde o Markdown diz «ITEL» e, na linha seguinte, «para alunos».</p>
+ */
+export function paragraphText(lines: string[]): string {
+  return lines.join(' ');
+}
+
 export function parse(markdown: string): Block[] {
   const blocks: Block[] = [];
   const lines = markdown.split('\n');
